@@ -1,0 +1,2 @@
+[C nominal true seed 0] pilot                  JSR  +9.0 dB: standard 0.336  lmmse 0.084  true_soft 0.013  true_prb_soft 0.013  p_r_e_shrink 0.013  true_shrink 0.013  nomap_prb 0.017  nomap_cell 0.018  nomap_shrink 0.017  evm_shrink 0.084  nomap_pw 0.014
+Wrote results/v14/d2_9/recovery/recovery_C_snr8_dmrs2.csv and the main, ablation and map-source figures (.pdf/.png)
