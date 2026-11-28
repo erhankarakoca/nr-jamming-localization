@@ -163,6 +163,10 @@ RECEIVERS = {
     # Ablations of the general U-Net (experiments/input_ablation): no EVM input, or a residual CNN
     "pr_shrink": ("no_evm_gen", "soft"),
     "resnet_shrink": ("resnet_gen", "soft"),
+    # Paper v14 (experiments/paper_v14): the pilot weights without any jamming estimate, and
+    # shrinkage with the map of the classical block test, which also tests the pilots
+    "nomap_pw": (None, "cell"),
+    "block_shrink": ("block_test", "soft"),
 }
 # Data-aided passes after the first decoding (jamloc.recovery); three take most of the gain
 DATA_AIDED = {
@@ -217,6 +221,9 @@ OPTIONS = {
     "p_r_e_prb4": {"scale": 4.0},
     "true_prb_shrink": {"cellwise": "shrink"},
     "gen_shrink": {"cellwise": "shrink"},
+    # Every pilot weighted by its residual as in nomap_shrink, but no jamming power on the data
+    "nomap_pw": {"cellwise": "shrink", "pilot_weights": "all", "scale": 0.0},
+    "block_shrink": {"cellwise": "shrink"},
 }
 DETECTORS = (
     "power_threshold",
@@ -767,7 +774,7 @@ def simulate(
         whole += ("p_r_e_cell", "true_cell", "p_r_e_shrink", "true_shrink", "cell_shrink")
         whole += RESOLUTION
         whole += tuple(DATA_AIDED)
-        whole += ("gen_soft", "gen_shrink", "pr_shrink", "resnet_shrink")
+        whole += ("gen_soft", "gen_shrink", "pr_shrink", "resnet_shrink", "block_shrink")
         cases.append(("pilot", True, whole))  # per PRB = exact here
     else:  # a pulsed or hopping pilot attack is the nominal one (it has a single OFDM symbol)
         cases = [(attack, False, tuple(RECEIVERS)) for attack in ("data", "partial")]

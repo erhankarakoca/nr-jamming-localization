@@ -1969,8 +1969,11 @@ def unet_process(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = N
     arrow((0.52, (lo1 + hi1) / 2), (x1, (lo1 + hi1) / 2))
     text(0.61, (lo1 + hi1) / 2 + 0.08, "6 ch.", fontsize=5.3)
     xo = width - map_w - 0.08
-    arrow((x4 + w4, (lo4 + hi4) / 2 + 0.15), (xo, height - 0.27 - map_h / 2))
-    text((x4 + w4 + xo) / 2 + 0.02, (lo4 + hi4) / 2 + 0.38, "1x1\nconv.", fontsize=5.3)
+    start, end = (x4 + w4, (lo4 + hi4) / 2 + 0.15), (xo, height - 0.27 - map_h / 2)
+    arrow(start, end)
+    # left of the arrow's middle, which rises to the right, so the line does not cross the label
+    mid = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+    text(mid[0] - 0.04, mid[1] + 0.06, "1x1\nconv.", fontsize=5.3, ha="right")
 
     # (c) The score of every cell and the map after the threshold, with the jammed cells outlined
     text(xo + map_w / 2, height - 0.07, "(c) Output", fontsize=6.5)
@@ -1979,7 +1982,7 @@ def unet_process(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = N
     ax.pcolormesh(x_edges, y_edges, prob, cmap="Reds", vmin=0, vmax=1)
     _outline(ax, truth, color="black", lw=0.5)
     map_y = score_y - 0.3 - map_h
-    arrow((xo + map_w / 2, score_y - 0.02), (xo + map_w / 2, map_y + map_h + 0.11))
+    arrow((xo + map_w / 2, score_y - 0.02), (xo + map_w / 2, map_y + map_h + 0.15))
     text(xo + map_w / 2 - 0.04, score_y - 0.1, "threshold", fontsize=5.3, ha="right")
     ax = grid_axes(xo, map_y, "Map")
     codes = np.where(marked, 2, np.where(dmrs, 1, 0))

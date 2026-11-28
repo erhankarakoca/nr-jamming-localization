@@ -135,6 +135,7 @@ def test_recovery_script_runs(tmp_path, monkeypatch):
         "p_r_e_shrink",
         "true_shrink",
         "cell_shrink",
+        "block_shrink",  # the classical map of paper v14
         *recovery.DATA_AIDED,
         *recovery.RESOLUTION,
     }
