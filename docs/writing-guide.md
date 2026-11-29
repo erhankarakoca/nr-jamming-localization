@@ -78,6 +78,29 @@ these rules.
 - **Scope survives the abstract.** Keep the modulation, JSR, attack and comparator of every number,
   and keep the abstract near 250 words.
 
+### Equations that simplify (29 November 2026)
+
+The author read the method of v14 and found it hard to follow, because its claims about means,
+variances and models were stated only in words, so the reader had to build each formula in their
+head. The author also asked that the added equations should not complicate the text.
+`conference-v15.tex` applied these rules.
+
+- **Show the step, not the theory.** A display earns its place when it lets the reader see a step
+  at a glance, for example the LS value as channel plus disturbance, the mean of the residual, or
+  the variance of the excess power for QPSK against QAM. Each display is one short line in textbook
+  notation and replaces prose instead of sitting next to it.
+- **Write the model before the estimator.** Give the received power that the estimator relies on
+  (signal plus jamming plus noise) before the estimator, and the random-effects model before the
+  shrinkage rule. The estimator then reads as a consequence and not as a definition.
+- **Name the common thread.** The pilot variance and the effective noise variance both add an
+  estimated jamming power to the noise. Writing them in the same units lets one idea carry the
+  section.
+- **Say what an equation does to the decoder.** For example, assigning a jamming power scales every
+  LLR of the symbol by the ratio of the noise variance without and with it, which is about 0.005 on
+  a cell jammed 9 dB above the signal at 15 dB SNR.
+- **Keep what a reader does not need in words or out.** The sinc correlation of the delay prior,
+  the training loss and the feature clipping stay in words or in the code.
+
 ## 4. Exemplar papers
 
 | Paper | What to copy |
