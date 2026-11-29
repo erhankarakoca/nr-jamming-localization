@@ -36,3 +36,33 @@ slots under a pilot-only attack (`experiments.one_unet`, `f1_pilot`).
 
 No new figures. Figs. 3 and 4 already show the steps, and their captions now point to the
 equations. The paper is ten pages in Times, the tenth holding references.
+
+## v16, a picture of the subspace
+
+The author asked whether the equations needed pictures, since much of the method rests on the
+delay subspace. Most displays already had one (Fig. 3 for the fit, the residual and the channel
+estimate, Fig. 4 for shrinkage, Fig. 2 for the EVM map). What had none was the subspace itself,
+why the smooth fit keeps only 18 of the 72 directions on the pilots and why noise and jamming
+fill the rest. `conference-v16.tex` adds that as the first panel of Fig. 3
+(`figures.pilot_subspace`, `figures/v16/pilot_subspace.pdf`).
+
+The panel plots the energy of the LS values along each eigenvector of the pilots' correlation,
+largest eigenvalue first, with and without the jammer's received signal (the link keeps it as
+`y_jam`, so the clean trace has the same channel and noise), against the channel's expected energy
+along each eigenvector (its eigenvalue), all relative to the noise of one LS value. In the slot of
+Fig. 3, about 13 eigenvalues are large, as the pilots span 4.32 MHz and 4.32 MHz x 3 us is about
+13, and beyond the 18th the channel's expected energy lies more than 20 dB below the noise. Outside
+the span the LS values carry the noise energy on average without jamming and about 19 dB more with
+the jammer on PRBs 10 to 13. The low-rank solve of the cost section uses the same cliff on all 144
+subcarriers but keeps all but 1e-9 of the trace, hence 21 eigenvectors. `tests/test_v16.py` pins
+13, 18 and 21.
+
+The other panels and the numbers in the caption are unchanged (residuals 20.3 to 25.6 dB on the
+jammed PRBs, NMSE gains of 7.6 and 9.2 dB). The default `pilot_weights` figure still gives the
+three-panel figure of v12 to v15. A visual for the QAM spread (14) was left out, because page 10
+has only about a quarter of a column left and the variance (14) with its five-to-six ratio
+carries the point.
+
+v16 also fixes a gap in the layout of v15, where the Section III heading had moved below
+Algorithm 1 with empty space around it. The algorithm now floats from the opening of Pilot Weights,
+which now begins with its point.

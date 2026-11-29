@@ -417,5 +417,12 @@ uv run python -m jamloc.experiments.paper_v14 table results/v14 > results/v14/ta
 JAMLOC_RESULTS_DIR="$PWD/results/v14" uv run python -m jamloc.experiments.figures --unet all --only unet_process
 ```
 
+**Paper v16.** Fig. 3 gains a first panel that shows the delay subspace from the eigenvectors of
+the pilots' correlation (`plan-v15.md`). It takes a few seconds on the CPU.
+
+```bash
+JAMLOC_RESULTS_DIR="$PWD/results/v16" uv run python -m jamloc.experiments.figures --only pilot_subspace  # Fig. 3
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
-`plan-v10.md` to `plan-v14.md` list what each revision of the paper adds.
+`plan-v10.md` to `plan-v15.md` list what each revision of the paper adds.
