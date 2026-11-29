@@ -2543,3 +2543,78 @@ Pd at -15 dB agrees with section 30 (0.50 and 0.58).
 shrinkage figure (Fig. 4), the cost subsection with Table II and the low-rank estimate (8), the
 detection curves (Fig. 7), the 3GPP and O-RAN sentences, a third contribution and Algorithm 1, the
 receiver for one slot with the equation of every step. The Times build is eight pages.
+
+## 32. What each part contributes, and a classical map that tests the pilots (paper v14)
+
+Round of 28 Nov 2026 (`plan-v14.md`). Codex reviewed v13 as a TPC member (2 of 5, weak reject) and
+asked two things the paper could not answer. How much of the gain over the baseline comes from our
+interpolator, the pilot weights and the jamming estimate, and does the U-Net beat a classical map
+that also tests the pilots? Two receivers were added (`experiments.recovery`). `nomap_pw` weights
+every pilot by its residual like `nomap_shrink` but puts no jamming power on the data (``scale``
+0), and `block_shrink` uses the map of the block test (section 11) with shrinkage. `lmmse` already
+existed.
+
+**Runs.** `experiments.paper_v14` repeats every +9 dB case of v11 with the same options on the Mac
+(CPU) and decodes every receiver of v11 together with the new ones, three seeds, 70 block errors or
+160 batches. The two-DMRS case decodes only the pilot attack. The block test's nulls come from
+one-DMRS QPSK data (`val`), so it runs only with QPSK. The whole run took about six hours on the
+M1 Pro, most of it in the no-jammer points of 16-QAM and 64-QAM.
+
+Two lessons. The +9 dB runs of v11 drew their slots on Colab's GPU, so their slots cannot be
+reproduced on the CPU and new receivers cannot be paired with them (the canary `nomap_shrink`
+differed on 120 of 512 slots). And within one run every receiver sees the same slots, but the slots
+of later batches depend on which receivers are still decoding, so two runs with different receiver
+sets drift apart after the first batches (pulsed seed 0, QAM hopping seeds). A first, smaller run
+(`results/v14/_first`, kept locally, not committed) agreed with the full one only where the receiver
+sets let it. Pair only within one run.
+
+**Table III of the paper** (BLER %, +9 dB JSR, `python -m jamloc.experiments.paper_v14 table
+results/v14`). Columns are the baseline, `lmmse`, `nomap_pw`, `nomap_shrink`, then shrinkage with
+the EVM, block-test, U-Net and true maps.
+
+| Case | Base. | LMMSE | +W | +S | EVM | Block | U-Net | True |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| QPSK, block, pilot | 44.9 | 20.9 | 3.36 | 3.54 | 20.9 | 3.28 | 2.72 | 2.72 |
+| QPSK, block, data | 88.5 | 86.7 | 87.0 | 8.76 | 67.7 | 8.11 | 8.07 | 8.07 |
+| QPSK, block, both | 92.2 | 89.1 | 75.5 | 12.4 | 82.8 | 24.9 | 11.0 | 10.6 |
+| QPSK, hopping, data | 57.3 | 54.3 | 54.7 | 2.12 | 24.6 | 2.73 | 1.51 | 1.45 |
+| QPSK, hopping, both | 79.2 | 72.4 | 69.5 | 8.00 | 49.4 | 21.5 | 5.53 | 5.23 |
+| QPSK, pulsed, both | 65.1 | 57.8 | 43.8 | 3.30 | 35.2 | 16.1 | 3.25 | 2.70 |
+| QPSK, every pilot | 90.1 | 62.5 | 48.6 | 52.1 | 62.5 | 49.5 | 49.3 | 48.6 |
+| 16-QAM, block, both | 99.5 | 99.2 | 96.9 | 39.5 | 93.2 | -- | 26.1 | 26.0 |
+| 16-QAM, hopping, both | 99.0 | 97.9 | 97.9 | 34.1 | 71.1 | -- | 19.2 | 17.3 |
+| 64-QAM, block, both | 100 | 100 | 98.4 | 50.5 | 96.9 | -- | 22.9 | 22.3 |
+| 64-QAM, hopping, both | 99.2 | 99.2 | 99.0 | 48.8 | 70.3 | -- | 15.6 | 14.3 |
+
+All BLERs and paired differences of every case are in `results/v14/numbers.md`.
+
+Reading.
+- **Each part handles one kind of attack.** With a jammed block of QPSK pilots the interpolator
+  alone halves the baseline's BLER (44.9% to 20.9%, paired -24.0) and the pilot weights bring it to
+  3.36% (-17.7). With a jammed block of data the jamming estimate takes it from 87.0% to 8.76%
+  (-77.3), while the interpolator and the pilot weights do nothing there (+0.26, -0.74 to +1.30).
+- **The jamming estimate hurts when only the pilots are jammed.** `nomap_shrink` minus `nomap_pw`
+  is +0.30 (0.11 to 0.50) on a QPSK pilot block, +2.64 with 16-QAM, +10.24 (8.52 to 12.06) with
+  64-QAM, and +4.69 (2.74 to 6.62) with every QPSK pilot jammed at +9 dB. With every pilot jammed
+  the true map is the same receiver as `nomap_pw` (identical outcomes on every slot), so its gain
+  over no map comes entirely from the data cells.
+- **The block test.** On a data-only block it is as good as the U-Net (8.11% against 8.07%,
+  -0.04, -0.20 to +0.12), on a pilot-only block it lies between no map and the U-Net (3.28%
+  against 3.54% and 2.72%). With pilots and data jammed it fails on 24.9% of the blocks against
+  12.4% without a map (+13.2) and 11.0% for the U-Net, and likewise under hopping (21.5% against
+  8.0%) and pulsed jamming (16.1% against 3.3%). On 64 slots of the block pilot + data attack at
+  +9 dB and 8 dB SNR it left 33 of 256 jammed data rows entirely unmarked (26 slots had at least
+  one), and an unmarked jammed row is trusted as if it were clean.
+- **The U-Net map never does worse than no map** in Table III. Its gain with QPSK is 0.95 to 2.12
+  points when the pilots are hit and 3.91 (1.87 to 5.93) with every pilot jammed. With 16-QAM it is
+  15.8 and 14.9 points, with 64-QAM 27.3 and 33.5 (block and hopping, pilots and data). Without a
+  jammer, shrinkage without a map loses 0.15 (16-QAM) and 0.36 (64-QAM) points against it.
+- Numbers that moved from v11 to v14 (different slots). Shrinkage without a map is within 2.3
+  points of the true map under hopping at +9 dB (v11 1.4), the U-Net gain with every pilot jammed is
+  3.9 points (v11 7.8), and the largest U-Net gain is 34 points (v11 37).
+
+**For the paper.** `conference-v14.tex` adds Table III, the subsection "What Each Part
+Contributes", the block-test paragraph, the scope and caption fixes of `plan-v14.md`, a sentence on
+the closest estimators in the introduction and the redrawn U-Net figure. Every +9 dB number in the
+text now comes from these runs, and the curves of Fig. 6 from the sweeps of v11. The Times build is
+nine pages.

@@ -1,0 +1,5 @@
+[C nominal true seed 0] none                   JSR  +9.0 dB: standard 0.006  lmmse 0.001  true_soft 0.001  true_prb_soft 0.001  p_r_e_shrink 0.001  true_shrink 0.001  nomap_prb 0.005  nomap_cell 0.012  nomap_shrink 0.005  evm_shrink 0.001  nomap_pw 0.002
+[C nominal true seed 0] pilot                  JSR  +9.0 dB: standard 0.961  lmmse 0.859  true_soft 0.062  true_prb_soft 0.062  p_r_e_shrink 0.064  true_shrink 0.062  nomap_prb 0.219  nomap_cell 0.281  nomap_shrink 0.219  evm_shrink 0.852  nomap_pw 0.125
+[C nominal true seed 0] data                   JSR  +9.0 dB: standard 1.000  lmmse 1.000  true_soft 0.172  true_prb_soft 0.172  p_r_e_shrink 0.172  true_shrink 0.172  nomap_prb 0.273  nomap_cell 0.625  nomap_shrink 0.289  evm_shrink 0.495  nomap_pw 1.000
+[C nominal true seed 0] partial                JSR  +9.0 dB: standard 1.000  lmmse 1.000  true_soft 0.231  true_prb_soft 0.231  p_r_e_shrink 0.244  true_shrink 0.237  nomap_prb 0.490  nomap_cell 0.727  nomap_shrink 0.495  evm_shrink 0.984  nomap_pw 0.984
+Wrote results/v14/m64_9/recovery/recovery_C_snr18_mcs17.csv and recovery_C_snr18_mcs17_paired.csv (no figure)

@@ -1,0 +1,3 @@
+[C hopping true seed 0] data                   JSR  +9.0 dB: standard 0.969  lmmse 0.938  true_soft 0.038  true_prb_soft 0.992  p_r_e_shrink 0.039  true_shrink 0.038  nomap_prb 0.992  nomap_cell 0.095  nomap_shrink 0.096  evm_shrink 0.277  nomap_pw 0.945
+[C hopping true seed 0] partial                JSR  +9.0 dB: standard 1.000  lmmse 0.977  true_soft 0.141  true_prb_soft 1.000  p_r_e_shrink 0.165  true_shrink 0.137  nomap_prb 1.000  nomap_cell 0.324  nomap_shrink 0.332  evm_shrink 0.758  nomap_pw 0.984
+Wrote results/v14/m16_9hop/recovery/recovery_C_hopping_mcs13.csv and recovery_C_hopping_mcs13_paired.csv (no figure)

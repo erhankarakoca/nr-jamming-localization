@@ -37,6 +37,7 @@ from jamloc.plotting import COLUMN_WIDTH, PARULA, new_figure, paper_style, save
 from jamloc.receiver import data_positions
 from jamloc.theory import threshold
 from jamloc.train import checkpoint_path, load_model
+from jamloc.ue import take_allocation
 
 CFG = SimConfig()
 ALLOC = (6, 12)  # example allocation used by the explanatory figures: PRBs 6-17
@@ -1439,6 +1440,13 @@ def _pilot_weight_example(jsr_db: float, snr_db: float) -> dict:
     true channel and the LMMSE estimates with every pilot trusted alike and with the pilot weights
     of the receiver without a map, on every subcarrier of the allocation. ``"nmse"`` gives their
     normalized squared errors in dB as {(estimate, "jammed" or "clean"): value}.
+
+    The delay subspace seen from its own coordinates, the eigenvectors of the pilots' correlation
+    ``C_pp`` with the largest eigenvalue first: ``"eig"`` is the channel's expected energy along
+    each (its eigenvalue) and ``"along"`` the energy of the LS values along each, ``"jammed"`` as
+    received and ``"clean"`` without the jammer's received signal (same channel, same noise), all
+    relative to the noise variance of one LS value. The first ``"kept"`` eigenvectors span the
+    smooth fit, and the rest hold the rough part of the residual.
     """
     from jamloc.features import dmrs_residuals
     from jamloc.recovery import MapAwareReceiver, lmmse_interpolation
@@ -1462,6 +1470,19 @@ def _pilot_weight_example(jsr_db: float, snr_db: float) -> dict:
     residual = dmrs_residuals(h_ls, pilot_sc, no, pilot_power, CFG, 1)[0, 0]
     true = out.h_ue[0, CFG.dmrs_symbol]
 
+    # The same frequency correlation as delay_subspace, with every eigenvector kept. The clean LS
+    # values come from the same slot without the jammer's received signal.
+    sc_np = pilot_sc.cpu().numpy()
+    x = np.subtract.outer(sc_np, sc_np) * CFG.scs * CFG.tau_max
+    eigval, eigvec = np.linalg.eigh(np.exp(-1j * np.pi * x) * np.sinc(x))
+    eigval, eigvec = eigval[::-1], eigvec[:, ::-1]  # largest first
+    s2 = float(no[0]) / pilot_power
+    h_clean = dmrs_ls(y - take_allocation(out.y_jam, a0, n)[:, None, None], out.tx)[0]
+    along = {
+        name: np.abs(eigvec.conj().T @ h[0].cpu().numpy().astype(complex)) ** 2 / s2
+        for name, h in (("jammed", h_ls), ("clean", h_clean))
+    }
+
     true, weighted, alike = (v.cpu().numpy() for v in (true, weighted, alike))
     ls, smooth, sc = h_ls[0].cpu().numpy(), smooth.cpu().numpy(), pilot_sc.cpu().numpy()
     r_db = 10 * np.log10(residual.cpu().numpy())
@@ -1484,13 +1505,76 @@ def _pilot_weight_example(jsr_db: float, snr_db: float) -> dict:
         "alike": alike,
         "weighted": weighted,
         "nmse": nmse,
+        "eig": eigval / s2,
+        "along": along,
+        "kept": basis.shape[1],
     }
 
 
-def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0):
+# Lowest energy that the subspace panel shows (dB below the noise of one LS value)
+SUBSPACE_FLOOR_DB = -20.0
+
+
+def _subspace_panel(ax, ex: dict) -> None:
+    """The energy of the LS values along each eigenvector of the pilots' correlation, with and
+    without jamming, against the channel's expected energy, with the smooth fit's eigenvectors
+    shaded."""
+    kept, eig, along = ex["kept"], ex["eig"], ex["along"]
+    i = np.arange(1, eig.size + 1)
+
+    def db(v):
+        return np.maximum(10 * np.log10(np.maximum(v, 1e-30)), SUBSPACE_FLOOR_DB)
+
+    ax.axvspan(0.5, kept + 0.5, color="0.9", lw=0)
+    shown = eig > 10 ** (SUBSPACE_FLOOR_DB / 10)
+    ax.plot(i[shown], db(eig[shown]), color="0.45", lw=1.0, label="Channel, expected")
+    ax.plot(
+        i,
+        db(along["clean"]),
+        "o",
+        ms=2.2,
+        mfc="none",
+        mew=0.5,
+        color=CLEAN_COLOR,
+        label="Without jamming",
+    )
+    ax.plot(i, db(along["jammed"]), "s", ms=2.2, mec="none", color=JAM_COLOR, label="With jamming")
+    ax.axhline(0, color="black", lw=0.6)
+    for name, color in (("clean", CLEAN_COLOR), ("jammed", JAM_COLOR)):
+        mean = 10 * np.log10(along[name][kept:].mean())
+        ax.hlines(mean, kept + 0.5, eig.size + 0.5, color=color, ls="--", lw=0.8)
+    # The region names sit below the data, and the legend in one row above it
+    low = SUBSPACE_FLOOR_DB + 3
+    for x, name in (
+        (kept / 2 + 0.5, f"smooth fit, {kept}"),
+        ((kept + eig.size) / 2 + 0.5, f"rough part, {eig.size - kept}"),
+    ):
+        ax.text(x, low, name, ha="center", va="center", fontsize=6)
+    ax.set(
+        xlabel=r"Eigenvector of $\mathbf{C}_\mathrm{pp}$, largest eigenvalue first",
+        ylabel="Energy (dB)",
+        xlim=(0.5, eig.size + 0.5),
+        ylim=(SUBSPACE_FLOOR_DB - 1, 52),
+        xticks=[1, kept, 36, eig.size],
+        yticks=[-20, 0, 20, 40],
+    )
+    ax.grid(False)
+    ax.set_title("(a) LS values along each eigenvector, 0 dB with noise alone", loc="left")
+    ax.legend(
+        ncols=3,
+        fontsize=6,
+        loc="upper center",
+        handlelength=1.3,
+        columnspacing=0.8,
+        borderaxespad=0.3,
+    )
+
+
+def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = False):
     """One slot with pilot jamming on PRBs ``JAM``: the LS value of every pilot against the
     smooth fit, the residual of each PRB, and the channel estimate with every pilot trusted alike
-    and with the pilot weights of the receiver without a map."""
+    and with the pilot weights of the receiver without a map. With ``subspace``, a first panel
+    shows the delay subspace from its eigenvectors (paper v16), and the other panels move down."""
     a0, n = ALLOC
     ex = _pilot_weight_example(jsr_db, snr_db)
     ls, smooth, sc, r_db = ex["ls"], ex["smooth"], ex["sc"], ex["r_db"]
@@ -1500,9 +1584,19 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0):
     x_all = a0 - 0.5 + (np.arange(num_sc) + 0.5) / 12
     x_p = x_all[sc]
     jammed_p = jammed_prb[sc // 12]
+    letters = "bcd" if subspace else "abc"
 
     with paper_style():
-        fig, (fit, res, est) = new_figure(COLUMN_WIDTH, 3.1, nrows=3, sharex=True)
+        if subspace:
+            fig, (eig_ax, fit, res, est) = new_figure(
+                COLUMN_WIDTH, 4.3, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
+            )
+            for ax in (fit, res):
+                ax.sharex(est)
+                ax.tick_params(labelbottom=False)
+            _subspace_panel(eig_ax, ex)
+        else:
+            fig, (fit, res, est) = new_figure(COLUMN_WIDTH, 3.1, nrows=3, sharex=True)
         for ax in (fit, res, est):
             ax.axvspan(JAM[0] - 0.5, sum(JAM) - 0.5, color=JAM_COLOR, alpha=0.15, lw=0)
             ax.grid(False)
@@ -1529,13 +1623,13 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0):
             label="Jammed pilots",
         )
         fit.set(ylabel="Magnitude", ylim=(0, None))
-        fit.set_title("(a) LS value of every pilot", loc="left")
+        fit.set_title(f"({letters[0]}) LS value of every pilot", loc="left")
         fit.legend(ncols=2, fontsize=6, loc="upper left", handlelength=1.3, columnspacing=0.8)
 
         res.bar(numbers, r_db, width=0.6, color=np.where(jammed_prb, JAM_COLOR, CLEAN_COLOR))
         res.axhline(0, color="black", lw=0.6)
         res.set(ylabel=r"$R_b$ (dB)")
-        res.set_title("(b) Residual of each PRB, 0 dB with noise alone", loc="left")
+        res.set_title(f"({letters[1]}) Residual of each PRB, 0 dB with noise alone", loc="left")
 
         est.plot(x_all, np.abs(true), label="True channel", **true_style)
         est.plot(x_all, np.abs(alike), color=JAM_COLOR, ls="--", lw=0.9, label="Pilots alike")
@@ -1547,19 +1641,34 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0):
             ylim=(0, None),
             xlim=(a0 - 0.5, a0 + n - 0.5),
         )
-        est.set_title("(c) Channel estimate", loc="left")
+        est.set_title(f"({letters[2]}) Channel estimate", loc="left")
         est.legend(ncols=3, fontsize=6, loc="upper left", handlelength=1.3, columnspacing=0.8)
 
     nmse = ex["nmse"]
+    first = ""
+    if subspace:
+        kept, eig, along = ex["kept"], ex["eig"], ex["along"]
+        first = (
+            f"(a) The energy of the LS values along each of the {eig.size} eigenvectors of the "
+            "pilots' correlation, with and without the jammer's received signal (same channel "
+            "and noise), against the channel's expected energy (the eigenvalue), all relative to "
+            f"the noise of one LS value. The first {kept} eigenvectors (shaded) span the smooth "
+            "fit. Beyond them, the channel's expected energy falls more than "
+            f"{-10 * np.log10(eig[kept]):.0f} dB below the noise, so the others hold only noise and "
+            "jamming, the rough part, on average "
+            f"{_fmt_db(10 * np.log10(along['clean'][kept:].mean()))} without jamming and "
+            f"{_fmt_db(10 * np.log10(along['jammed'][kept:].mean()))} with it (dashed). "
+        )
+    a, b, c = letters
     caption = (
         f"Pilot weights in one slot with pilot-only jamming of PRBs {JAM[0]}-{sum(JAM) - 1} "
         f"({jsr_db:+g} dB JSR, TDL-C, {snr_db:g} dB SNR, the UE on PRBs {a0}-{a0 + n - 1}). "
-        "(a) The LS value of every pilot, the smoothest frequency response that a channel with "
+        f"{first}({a}) The LS value of every pilot, the smoothest frequency response that a channel with "
         "delays up to 3 us can have (the projection onto the delay subspace) and the true channel. "
-        "(b) The residual of each PRB, the pilot energy outside the subspace over its value "
+        f"({b}) The residual of each PRB, the pilot energy outside the subspace over its value "
         f"without jamming, {r_db[jammed_prb].min():.1f} to {r_db[jammed_prb].max():.1f} dB on the "
         f"jammed PRBs and {r_db[~jammed_prb].min():.1f} to {r_db[~jammed_prb].max():.1f} dB on the "
-        "others. (c) The LMMSE channel estimate with every pilot trusted alike and with each "
+        f"others. ({c}) The LMMSE channel estimate with every pilot trusted alike and with each "
         "pilot's noise variance multiplied by the residual of its PRB. On the jammed PRBs, the "
         f"normalized squared error is {nmse['alike', 'jammed']:.1f} dB with the pilots alike and "
         f"{nmse['weighted', 'jammed']:.1f} dB with the weights, and on the other PRBs "
@@ -1969,8 +2078,11 @@ def unet_process(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = N
     arrow((0.52, (lo1 + hi1) / 2), (x1, (lo1 + hi1) / 2))
     text(0.61, (lo1 + hi1) / 2 + 0.08, "6 ch.", fontsize=5.3)
     xo = width - map_w - 0.08
-    arrow((x4 + w4, (lo4 + hi4) / 2 + 0.15), (xo, height - 0.27 - map_h / 2))
-    text((x4 + w4 + xo) / 2 + 0.02, (lo4 + hi4) / 2 + 0.38, "1x1\nconv.", fontsize=5.3)
+    start, end = (x4 + w4, (lo4 + hi4) / 2 + 0.15), (xo, height - 0.27 - map_h / 2)
+    arrow(start, end)
+    # left of the arrow's middle, which rises to the right, so the line does not cross the label
+    mid = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+    text(mid[0] - 0.04, mid[1] + 0.06, "1x1\nconv.", fontsize=5.3, ha="right")
 
     # (c) The score of every cell and the map after the threshold, with the jammed cells outlined
     text(xo + map_w / 2, height - 0.07, "(c) Output", fontsize=6.5)
@@ -1979,7 +2091,7 @@ def unet_process(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = N
     ax.pcolormesh(x_edges, y_edges, prob, cmap="Reds", vmin=0, vmax=1)
     _outline(ax, truth, color="black", lw=0.5)
     map_y = score_y - 0.3 - map_h
-    arrow((xo + map_w / 2, score_y - 0.02), (xo + map_w / 2, map_y + map_h + 0.11))
+    arrow((xo + map_w / 2, score_y - 0.02), (xo + map_w / 2, map_y + map_h + 0.15))
     text(xo + map_w / 2 - 0.04, score_y - 0.1, "threshold", fontsize=5.3, ha="right")
     ax = grid_axes(xo, map_y, "Map")
     codes = np.where(marked, 2, np.where(dmrs, 1, 0))
@@ -2013,6 +2125,7 @@ FIGURES = {
     "attack_maps": attack_maps,
     "shrinkage_example": shrinkage_example,
     "pilot_weights": pilot_weights,
+    "pilot_subspace": lambda: pilot_weights(subspace=True),
     "after_decoding": after_decoding,
     "system_views": system_views,
     "data_aided_passes": data_aided_passes,

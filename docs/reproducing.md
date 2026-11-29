@@ -404,5 +404,25 @@ uv run python -m jamloc.experiments.figures --only pilot_weights shrinkage_examp
 uv run python -m jamloc.experiments.detection_curves               # Fig. 7
 ```
 
+**Paper v14 (section 32).** The +9 dB cases of v11 again, on the CPU, with every receiver of v11
+plus `lmmse`, `nomap_pw` and `block_shrink` (`plan-v14.md`). About six hours on a 10-core M1 Pro.
+The U-Net figure is redrawn with its label off the arrow.
+
+```bash
+mkdir -p results/v14 && ln -sfn ../models results/v14/models
+uv run python -m jamloc.experiments.paper_v14 run results/v14 --parallel 8
+uv run python -m jamloc.experiments.paper_v14 pool results/v14
+uv run python -m jamloc.experiments.paper_v14 numbers results/v14 > results/v14/numbers.md
+uv run python -m jamloc.experiments.paper_v14 table results/v14 > results/v14/table_iii.tex  # Table III
+JAMLOC_RESULTS_DIR="$PWD/results/v14" uv run python -m jamloc.experiments.figures --unet all --only unet_process
+```
+
+**Paper v16.** Fig. 3 gains a first panel that shows the delay subspace from the eigenvectors of
+the pilots' correlation (`plan-v15.md`). It takes a few seconds on the CPU.
+
+```bash
+JAMLOC_RESULTS_DIR="$PWD/results/v16" uv run python -m jamloc.experiments.figures --only pilot_subspace  # Fig. 3
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
-`plan-v10.md` to `plan-v12.md` list what each revision of the paper adds.
+`plan-v10.md` to `plan-v15.md` list what each revision of the paper adds.

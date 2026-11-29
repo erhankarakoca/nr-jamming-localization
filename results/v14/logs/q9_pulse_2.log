@@ -1,0 +1,3 @@
+[C pulsed true seed 2] data                   JSR  +9.0 dB: standard 0.495  lmmse 0.453  true_soft 0.013  true_prb_soft 0.055  p_r_e_shrink 0.013  true_shrink 0.013  nomap_prb 0.061  nomap_cell 0.015  nomap_shrink 0.014  evm_shrink 0.206  nomap_pw 0.464  block_shrink 0.014
+[C pulsed true seed 2] partial                JSR  +9.0 dB: standard 0.648  lmmse 0.586  true_soft 0.028  true_prb_soft 0.050  p_r_e_shrink 0.031  true_shrink 0.029  nomap_prb 0.056  nomap_cell 0.033  nomap_shrink 0.032  evm_shrink 0.367  nomap_pw 0.458  block_shrink 0.161
+Wrote results/v14/q9_pulse/recovery/recovery_C_pulsed_snr8.csv and the main, ablation and map-source figures (.pdf/.png)
