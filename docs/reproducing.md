@@ -424,5 +424,17 @@ the pilots' correlation (`plan-v15.md`). It takes a few seconds on the CPU.
 JAMLOC_RESULTS_DIR="$PWD/results/v16" uv run python -m jamloc.experiments.figures --only pilot_subspace  # Fig. 3
 ```
 
+**Paper v17.** The seven-page version, with every figure redrawn in one style (`plan-v17.md`).
+Fig. 2 needs the trained U-Nets of v11, and Fig. 5 the sweeps of v11. The figures of v16 and
+earlier come from the tag `paper-v16`.
+
+```bash
+mkdir -p results/v17 && ln -sfn ../models results/v17/models
+JAMLOC_RESULTS_DIR="$PWD/results/v17" uv run python -m jamloc.experiments.figures --unet all \
+    --only attack_maps pilot_subspace shrinkage_example                       # Figs. 2 to 4
+uv run python -m jamloc.experiments.resolution sweep-v17 results/v11 \
+    --out results/v17/figures/resolution_sweep                               # Fig. 5
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
-`plan-v10.md` to `plan-v15.md` list what each revision of the paper adds.
+`plan-v10.md` to `plan-v17.md` list what each revision of the paper adds.

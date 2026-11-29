@@ -210,3 +210,25 @@ A fresh reader of this plan asked four questions. Each was settled without the a
 4. Where the second-DMRS results go. One sentence from the v14 runs (see Figures).
 
 It also found that the cut table adds up to 6.45 columns, not 6.02 as first written.
+
+## Outcome
+
+`conference-v17.tex` is seven pages in the Times build, references included, with about six lines
+to spare and no overfull lines. The abstract has 158 words instead of 253, the references number
+22 instead of 35, and the captions run to two or three lines. Every figure was redrawn from
+existing results and no number changed. The tables and figures were renumbered, so the BLER table
+is now Table I and the BLER figure Fig. 5.
+
+Where the build departed from the plan, all to reach seven pages without shrinking a figure.
+
+- Fig. 1 lost its link inset (the first fallback) and shows the receiver alone, with the equation
+  of each step in its block, which takes over the job of Algorithm 1.
+- The detection table became one sentence in the U-Net subsection, since its two rows of numbers
+  read as well in the text.
+- The delay-subspace solve of the cost section is described in words without its display, which
+  dated from v12 and was not one of the displays added in v15.
+- Text the plan did not protect went, namely the comparison with the narrower U-Net, the cost of
+  shrinkage without a jammer for QAM, the spillover of the residual onto the next PRBs, the LDPC
+  comparison and the detailed rule of the block test.
+- Figs. 2 to 5 kept every planned panel, slightly shorter than first drawn, and the legends of
+  Fig. 3 sit in a row above the data of each panel.
