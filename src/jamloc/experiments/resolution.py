@@ -24,7 +24,14 @@ from pathlib import Path
 import numpy as np
 from matplotlib.figure import Figure
 
-from jamloc.plotting import new_figure, paper_style, plot_bler, save, zero_error_handle
+from jamloc.plotting import (
+    RECEIVER_STYLE,
+    new_figure,
+    paper_style,
+    plot_bler,
+    save,
+    zero_error_handle,
+)
 
 # map: {estimate: receiver}
 ARMS = {
@@ -259,10 +266,20 @@ SWEEP_RECEIVERS_V11 = {
 }
 
 
-def sweep_grid(root: Path, layout, out: Path, receivers=SWEEP_RECEIVERS_V11) -> None:
+def sweep_grid(
+    root: Path,
+    layout,
+    out: Path,
+    receivers=SWEEP_RECEIVERS_V11,
+    row_height: float = 1.5,
+    legend_cols: int = 4,
+    xticks=None,
+) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
-    files are in ``root/case/recovery``. Every panel shares one y axis."""
+    files are in ``root/case/recovery``. Every panel shares one y axis. A receiver's style is
+    ``(label, colour, marker, line style)``, optionally followed by whether its marker is
+    filled."""
     data = {}
     for row in layout:
         for _, panels in row:
@@ -270,20 +287,21 @@ def sweep_grid(root: Path, layout, out: Path, receivers=SWEEP_RECEIVERS_V11) -> 
                 for key, v in pooled(root / case / "recovery", stem).items():
                     data[(case, stem, *key)] = v
     with paper_style():
-        fig = Figure(figsize=(7.16, 1.5 * len(layout) + 0.35), layout="constrained")
+        fig = Figure(figsize=(7.16, row_height * len(layout) + 0.35), layout="constrained")
         row_figs = np.atleast_1d(fig.subfigures(len(layout), 1, hspace=0.02))
-        axes, specs = [], []
+        axes, specs, row_starts = [], [], []
         for row_fig, row in zip(row_figs, layout, strict=True):
+            row_starts.append(len(axes))
             widths = [len(panels) for _, panels in row]
             group_figs = np.atleast_1d(
                 row_fig.subfigures(1, len(row), width_ratios=widths, wspace=0.01)
             )
             for sub, width, (label, panels) in zip(group_figs, widths, row, strict=True):
-                sub.suptitle(label, fontsize=7)
+                sub.suptitle(label)
                 axes += list(np.atleast_1d(sub.subplots(1, width, sharey=True)))
                 specs += panels
         for ax, (case, stem, attack, title) in zip(axes, specs, strict=True):
-            for rx, (label, color, marker, ls) in receivers.items():
+            for rx, (label, color, marker, ls, *filled) in receivers.items():
                 points = sorted(
                     (float(k[4]), v)
                     for k, v in data.items()
@@ -291,12 +309,17 @@ def sweep_grid(root: Path, layout, out: Path, receivers=SWEEP_RECEIVERS_V11) -> 
                 )
                 if not points:
                     continue
-                style = {"color": color, "marker": marker, "ls": ls, "ms": 3, "lw": 1}
+                style = {"color": color, "marker": marker, "ls": ls}
+                if filled and not filled[0]:
+                    style["mfc"] = "white"
                 x = [p[0] for p in points]
                 plot_bler(ax, x, [p[1][0] for p in points], [p[1][1] for p in points], style, label)
             ax.set_yscale("log")
-            ax.set_xlabel("JSR per jammed RE [dB]", fontsize=6)
-            ax.set_title(title, fontsize=7)
+            ax.set_title(title)
+            if xticks is not None:
+                ax.set_xticks(xticks)
+        for row_fig in row_figs:  # one axis title per row
+            row_fig.supxlabel("JSR per jammed resource element (dB)")
         drawn = [y for ax in axes for line in ax.get_lines() for y in line.get_ydata() if y > 0]
         # the decade below the lowest point drawn (bler_floor would keep the axis down to 1e-4)
         floor = 10.0 ** np.floor(np.log10(min(drawn, default=1e-4)))
@@ -306,10 +329,11 @@ def sweep_grid(root: Path, layout, out: Path, receivers=SWEEP_RECEIVERS_V11) -> 
             for ax in axes
             for line in ax.get_lines()
         )
-        first = {id(ax.figure): ax for ax in axes[::-1]}  # first panel of each group
-        for ax in axes:
+        decades = 10.0 ** np.arange(np.log10(floor), 0.5)
+        for k, ax in enumerate(axes):
             ax.set_ylim(floor, 1.2)
-            if first[id(ax.figure)] is ax:
+            ax.set_yticks(decades)  # every decade labelled
+            if k in row_starts:  # one axis title per row
                 ax.set_ylabel("BLER")
         legend = {}
         for ax in axes:
@@ -320,7 +344,7 @@ def sweep_grid(root: Path, layout, out: Path, receivers=SWEEP_RECEIVERS_V11) -> 
         if zero_points:
             handles.append(zero_error_handle())
             labels.append(handles[-1].get_label())
-        fig.legend(handles, labels, loc="outside lower center", ncols=4, fontsize=6)
+        fig.legend(handles, labels, loc="outside lower center", ncols=legend_cols)
     save(fig, out)
 
 
@@ -384,6 +408,29 @@ V11_LAYOUT = [
 ]
 
 
+# Paper v17: one row of four panels, the attacks that carry the story, with the receivers in the
+# styles shared by every figure of the paper
+# (in legend order, filled column by column: the receivers without a map on the first row of
+# the legend and those with a map on the second)
+SWEEP_RECEIVERS_V17 = {
+    rx: RECEIVER_STYLE[rx]
+    for rx in ("standard", "evm_shrink", "nomap_prb", "p_r_e_shrink", "nomap_shrink", "true_shrink")
+}
+V17_LAYOUT = [
+    [
+        (
+            "QPSK at 8 dB SNR",
+            [
+                _panel("q_nom", "pilot", "(a) Block, pilot only"),
+                _panel("q_hop", "partial", "(b) Hopping, pilot + data"),
+            ],
+        ),
+        ("16-QAM at 15 dB SNR", [_panel("m16_hop", "partial", "(c) Hopping, pilot + data")]),
+        ("64-QAM at 18 dB SNR", [_panel("m64_hop", "partial", "(d) Hopping, pilot + data")]),
+    ],
+]
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = p.add_subparsers(dest="command", required=True)
@@ -400,6 +447,9 @@ def main(argv=None):
     g = sub.add_parser("sweep-v11", help="BLER against JSR, the two rows of paper v11")
     g.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
     g.add_argument("--out", type=Path, default=None)
+    h = sub.add_parser("sweep-v17", help="BLER against JSR, the one row of paper v17")
+    h.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
+    h.add_argument("--out", type=Path, required=True)
     args = p.parse_args(argv)
     if args.command == "merge":
         problems = merge(args.out, args.folders)
@@ -408,6 +458,17 @@ def main(argv=None):
         out = args.out or args.root / "resolution_sweep"
         sweep_grid(args.root, V11_LAYOUT, out)
         print(f"Wrote {out}.pdf/.png")
+    elif args.command == "sweep-v17":
+        sweep_grid(
+            args.root,
+            V17_LAYOUT,
+            args.out,
+            SWEEP_RECEIVERS_V17,
+            row_height=1.65,
+            legend_cols=3,
+            xticks=[-9, 0, 9],
+        )
+        print(f"Wrote {args.out}.pdf/.png")
     elif args.command == "table":
         cases = QAM_CASES if args.qam else CASES
         print(markdown(table(args.folder, cases), cases))

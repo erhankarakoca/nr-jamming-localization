@@ -33,7 +33,17 @@ from jamloc.link import JammedPUSCHLink, Scenario, seed_everything
 from jamloc.metrics import threshold_at_fa
 from jamloc.model import VARIANTS, select_inputs
 from jamloc.paths import data_dir, results_dir
-from jamloc.plotting import COLUMN_WIDTH, PARULA, new_figure, paper_style, save
+from jamloc.plotting import (
+    CLEAN,
+    COLUMN_WIDTH,
+    DMRS_BG,
+    JAMMED,
+    PARULA,
+    RECEIVER_STYLE,
+    new_figure,
+    paper_style,
+    save,
+)
 from jamloc.receiver import data_positions
 from jamloc.theory import threshold
 from jamloc.train import checkpoint_path, load_model
@@ -45,10 +55,12 @@ ALLOC = (6, 12)  # example allocation used by the explanatory figures: PRBs 6-17
 UNET = "general"
 JAM = (10, 4)  # example jammer block: PRBs 10-13 (inside the allocation)
 
-# Colours (Okabe-Ito) shared by the explanatory figures
-# Resource-grid colors in the plain style of NR figures: gray allocation, dark DMRS, red jamming
-ALLOC_COLOR, DMRS_COLOR, JAM_COLOR = "#D9D9D9", "#1F3F8F", "#CC0000"
-CLEAN_COLOR = "#0033CC"
+# Colours with one meaning in every figure (plotting.py): light grey allocation, pale blue-grey
+# DMRS, vermilion for jamming and blue for clean
+ALLOC_COLOR, DMRS_COLOR, JAM_COLOR = "#E3E3E3", DMRS_BG, JAMMED
+CLEAN_COLOR = CLEAN
+# Our receiver without a map and the PRB average, in their styles of the BLER figure
+SHRINK_COLOR, PRB_COLOR = RECEIVER_STYLE["nomap_shrink"][1], RECEIVER_STYLE["nomap_prb"][1]
 
 
 def _example_batch(
@@ -1527,7 +1539,7 @@ def _subspace_panel(ax, ex: dict) -> None:
 
     ax.axvspan(0.5, kept + 0.5, color="0.9", lw=0)
     shown = eig > 10 ** (SUBSPACE_FLOOR_DB / 10)
-    ax.plot(i[shown], db(eig[shown]), color="0.45", lw=1.0, label="Channel, expected")
+    ax.plot(i[shown], db(eig[shown]), color="0.45", lw=1.0, label="Expected channel")
     ax.plot(
         i,
         db(along["clean"]),
@@ -1536,33 +1548,29 @@ def _subspace_panel(ax, ex: dict) -> None:
         mfc="none",
         mew=0.5,
         color=CLEAN_COLOR,
-        label="Without jamming",
+        label="No jammer",
     )
-    ax.plot(i, db(along["jammed"]), "s", ms=2.2, mec="none", color=JAM_COLOR, label="With jamming")
+    ax.plot(i, db(along["jammed"]), "s", ms=2.2, mec="none", color=JAM_COLOR, label="With jammer")
     ax.axhline(0, color="black", lw=0.6)
     for name, color in (("clean", CLEAN_COLOR), ("jammed", JAM_COLOR)):
         mean = 10 * np.log10(along[name][kept:].mean())
         ax.hlines(mean, kept + 0.5, eig.size + 0.5, color=color, ls="--", lw=0.8)
     # The region names sit below the data, and the legend in one row above it
     low = SUBSPACE_FLOOR_DB + 3
-    for x, name in (
-        (kept / 2 + 0.5, f"smooth fit, {kept}"),
-        ((kept + eig.size) / 2 + 0.5, f"rough part, {eig.size - kept}"),
-    ):
-        ax.text(x, low, name, ha="center", va="center", fontsize=6)
+    ax.text(1.5, low, f"smooth fit, {kept}", ha="left", va="center", fontsize=8)
+    ax.text(kept + 2, low, f"rough part, {eig.size - kept}", ha="left", va="center", fontsize=8)
     ax.set(
         xlabel=r"Eigenvector of $\mathbf{C}_\mathrm{pp}$, largest eigenvalue first",
         ylabel="Energy (dB)",
         xlim=(0.5, eig.size + 0.5),
-        ylim=(SUBSPACE_FLOOR_DB - 1, 52),
+        ylim=(SUBSPACE_FLOOR_DB - 1, 62),
         xticks=[1, kept, 36, eig.size],
         yticks=[-20, 0, 20, 40],
     )
     ax.grid(False)
-    ax.set_title("(a) LS values along each eigenvector, 0 dB with noise alone", loc="left")
+    ax.set_title("(a) LS values along each eigenvector", loc="left")
     ax.legend(
         ncols=3,
-        fontsize=6,
         loc="upper center",
         handlelength=1.3,
         columnspacing=0.8,
@@ -1589,7 +1597,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
     with paper_style():
         if subspace:
             fig, (eig_ax, fit, res, est) = new_figure(
-                COLUMN_WIDTH, 4.3, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
+                COLUMN_WIDTH, 3.95, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
             )
             for ax in (fit, res):
                 ax.sharex(est)
@@ -1602,7 +1610,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
             ax.grid(False)
         true_style = {"color": "0.7", "lw": 2.2, "solid_capstyle": "butt"}
         fit.plot(x_all, np.abs(true), label="True channel", **true_style)
-        fit.plot(x_p, np.abs(smooth), color="black", lw=0.8, label="Smooth fit")
+        fit.plot(x_p, np.abs(smooth), color="black", lw=0.8, label="Fit")
         fit.plot(
             x_p[~jammed_p],
             np.abs(ls[~jammed_p]),
@@ -1611,7 +1619,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
             mfc="none",
             mew=0.5,
             color=CLEAN_COLOR,
-            label="Clean pilots",
+            label="Clean",
         )
         fit.plot(
             x_p[jammed_p],
@@ -1620,11 +1628,18 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
             ms=2.4,
             mec="none",
             color=JAM_COLOR,
-            label="Jammed pilots",
+            label="Jammed",
         )
-        fit.set(ylabel="Magnitude", ylim=(0, None))
+        fit.set(ylabel="Magnitude", ylim=(0, 1.6 * np.abs(ls).max()))
         fit.set_title(f"({letters[0]}) LS value of every pilot", loc="left")
-        fit.legend(ncols=2, fontsize=6, loc="upper left", handlelength=1.3, columnspacing=0.8)
+        fit.legend(
+            ncols=4,
+            loc="upper center",
+            handlelength=1.0,
+            columnspacing=0.7,
+            handletextpad=0.3,
+            borderaxespad=0.1,
+        )
 
         res.bar(numbers, r_db, width=0.6, color=np.where(jammed_prb, JAM_COLOR, CLEAN_COLOR))
         res.axhline(0, color="black", lw=0.6)
@@ -1633,16 +1648,23 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
 
         est.plot(x_all, np.abs(true), label="True channel", **true_style)
         est.plot(x_all, np.abs(alike), color=JAM_COLOR, ls="--", lw=0.9, label="Pilots alike")
-        est.plot(x_all, np.abs(weighted), color=CLEAN_COLOR, lw=0.9, label="Pilot weights")
+        est.plot(x_all, np.abs(weighted), color=SHRINK_COLOR, lw=1.0, label="Pilot weights")
         est.set(
             ylabel="Magnitude",
             xlabel="PRB",
             xticks=numbers,
-            ylim=(0, None),
+            ylim=(0, 1.6 * max(np.abs(alike).max(), np.abs(true).max())),
             xlim=(a0 - 0.5, a0 + n - 0.5),
         )
         est.set_title(f"({letters[2]}) Channel estimate", loc="left")
-        est.legend(ncols=3, fontsize=6, loc="upper left", handlelength=1.3, columnspacing=0.8)
+        est.legend(
+            ncols=3,
+            loc="upper center",
+            handlelength=1.0,
+            columnspacing=0.7,
+            handletextpad=0.3,
+            borderaxespad=0.1,
+        )
 
     nmse = ex["nmse"]
     first = ""
@@ -1704,7 +1726,7 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
     with paper_style():
         fig, axes = new_figure(
             COLUMN_WIDTH,
-            2.3,
+            2.15,
             nrows=2,
             ncols=2,
             sharex="col",
@@ -1734,7 +1756,7 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
                 capsize=1.2,
                 label="Cell estimate",
             )
-            ax.axhline(est["prb"][r, sym[0]], color="0.2", ls="--", lw=0.8, label="PRB average")
+            ax.axhline(est["prb"][r, sym[0]], color=PRB_COLOR, ls="--", lw=1.0, label="PRB average")
             # An arrow from each cell estimate to its value after shrinkage, where they differ
             for s, a, b in zip(sym, own, shrunk, strict=True):
                 if abs(b - a) > 0.12:
@@ -1744,19 +1766,19 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
                         xytext=(s, a),
                         arrowprops={
                             "arrowstyle": "-|>",
-                            "color": CLEAN_COLOR,
+                            "color": SHRINK_COLOR,
                             "lw": 0.6,
                             "shrinkA": 2.5,
                             "shrinkB": 2.0,
                             "mutation_scale": 5,
                         },
                     )
-            ax.plot(sym, shrunk, "s", ms=2.6, color=CLEAN_COLOR, label="Shrinkage")
+            ax.plot(sym, shrunk, "D", ms=2.8, color=SHRINK_COLOR, label="Shrinkage")
             ax.set_title(f"{title}, PRB {ALLOC[0] + r}")
             ax.grid(False)
-            wax.bar(sym, est["weight"][r, sym], width=0.6, color=CLEAN_COLOR)
+            wax.bar(sym, est["weight"][r, sym], width=0.6, color=SHRINK_COLOR)
             if np.nanmax(est["weight"][r, sym]) < 0.02:
-                wax.text(6.5, 0.5, "every weight is 0", ha="center", va="center", fontsize=6.5)
+                wax.text(6.5, 0.5, "every weight is 0", ha="center", va="center", fontsize=8)
             wax.set(xlabel="OFDM symbol", xticks=[0, 4, 8, 13], ylim=(0, 1), yticks=[0, 1])
             wax.grid(False)
         axes[0, 0].set_ylabel("Jamming power")
@@ -1770,7 +1792,6 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
             [labels[i] for i in order],
             loc="outside lower center",
             ncols=4,
-            fontsize=6.5,
             handlelength=1.3,
             handletextpad=0.4,
             columnspacing=0.8,
@@ -1793,10 +1814,10 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
 
 
 # The attacks of the attack-map figure: (row title, jammer settings, attack)
+# (the pulsed row of v12 to v16 left in v17, see tag paper-v16)
 ATTACK_MAP_ROWS = (
     ("Block,\npilot only", {}, "pilot"),
     ("Hopping,\npilot + data", {"jammer_hopping": True}, "partial"),
-    ("Pulsed,\npilot + data", {"jammer_duty": 0.5}, "partial"),
 )
 TEXT_WIDTH = 7.16  # IEEE two-column layout, both columns [inch]
 
@@ -1840,16 +1861,13 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     dmrs = np.zeros((n, CFG.num_symbols), dtype=bool)
     dmrs[:, list(CFG.dmrs_symbols)] = True
 
-    width, height = TEXT_WIDTH, 3.0
+    width = TEXT_WIDTH
+    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.56, 0.1, 0.76, 0.26
+    panel_w = (width - left - right - 3 * gap) / 4
+    height = bottom + len(rows) * panel_h + (len(rows) - 1) * row_gap + top
     fig = Figure(figsize=(width, height))
-    left, panel_w, gap, panel_h, row_gap, bottom = 0.62, 1.5, 0.14, 0.62, 0.13, 0.6
     # Columns: the two power panels side by side, then the two maps
-    titles = (
-        "(a) Jamming power received",
-        "(b) Jamming power estimated",
-        "(c) U-Net map",
-        "(d) EVM map",
-    )
+    titles = ("(a) Received jamming", "(b) Estimated jamming", "(c) U-Net map", "(d) EVM map")
     x_edges, y_edges = np.arange(CFG.num_symbols + 1) - 0.5, np.arange(n + 1) - 0.5
     binary = ListedColormap([ALLOC_COLOR, DMRS_COLOR, JAM_COLOR])
     vmax = 1.5
@@ -1866,7 +1884,7 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
             )
             if j < 2:
                 heat = ax.pcolormesh(
-                    x_edges, y_edges, np.ma.masked_invalid(img), cmap=PARULA, vmin=0, vmax=vmax
+                    x_edges, y_edges, np.ma.masked_invalid(img), cmap="cividis", vmin=0, vmax=vmax
                 )
             else:
                 codes = np.where(img, 2, np.where(dmrs, 1, 0))
@@ -1877,10 +1895,12 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
                     cmap=binary,
                     vmin=-0.5,
                     vmax=2.5,
-                    edgecolors="#B3B3B3",
-                    linewidth=0.2,
+                    edgecolors="white",
+                    linewidth=0.3,
                 )
-            _outline(ax, truth, color="black", lw=0.7)
+            # The jammed cells, dark on a thin white underlay so the outline shows on any colour
+            _outline(ax, truth, color="white", lw=1.6)
+            _outline(ax, truth, color="black", lw=0.75)
             ax.set(
                 xlim=(-0.5, CFG.num_symbols - 0.5),
                 ylim=(-0.5, n - 0.5),
@@ -1893,17 +1913,16 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
                 direction="in",
                 length=2,
                 width=0.5,
-                pad=1.5,
-                labelsize=6,
+                pad=2,
                 labelleft=j == 0,
                 labelbottom=i == len(rows) - 1,
             )
             if i == 0:
-                ax.set_title(titles[j], fontsize=7, pad=3)
+                ax.set_title(titles[j], pad=3)
             if i == len(rows) - 1:
-                ax.set_xlabel("OFDM symbol", fontsize=6.5, labelpad=1)
+                ax.set_xlabel("OFDM symbol", labelpad=1)
             if j == 0:
-                ax.set_ylabel("PRB", fontsize=6.5, labelpad=-4)
+                ax.set_ylabel("PRB", labelpad=-6)
                 fig.text(
                     0.2 / width,
                     (y0 + panel_h / 2) / height,
@@ -1911,18 +1930,17 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
                     rotation=90,
                     ha="center",
                     va="center",
-                    fontsize=7,
                     linespacing=1.1,
                 )
-    # A color bar under the two power panels and a legend under the two maps
+    # A colour bar under the two power panels and a legend under the two maps
     cax = fig.add_axes(
-        ((left + 0.35) / width, 0.12 / height, (2 * panel_w + gap - 0.7) / width, 0.06 / height)
+        ((left + 0.35) / width, 0.16 / height, (2 * panel_w + gap - 0.7) / width, 0.07 / height)
     )
     bar = fig.colorbar(heat, cax=cax, orientation="horizontal", extend="max")
-    bar.ax.tick_params(labelsize=6, length=1.5, pad=1)
-    bar.ax.set_title(
-        "Jamming power in units of the jammer's power per resource element", fontsize=6.5, pad=2
-    )
+    bar.set_ticks([0, 0.5, 1.0, 1.5])
+    bar.ax.tick_params(length=1.5, pad=1)
+    bar.outline.set_linewidth(0.5)
+    bar.ax.set_title(r"Jamming power relative to $S_J$", fontsize=8, pad=2)
     fig.legend(
         handles=[
             Patch(facecolor=JAM_COLOR, label="Marked"),
@@ -1934,7 +1952,6 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
         bbox_to_anchor=((left + 2 * (panel_w + gap) + panel_w + gap / 2) / width, 0.02),
         ncols=4,
         frameon=False,
-        fontsize=6.5,
         handlelength=1.2,
         columnspacing=1.0,
     )
@@ -1942,7 +1959,7 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     misses = [int((r[1] & ~r[3]).sum()) for r in rows]
     false = [int((r[4] & ~r[1]).sum()) for r in rows]
     caption = (
-        f"One slot under three attacks at {jsr_db:+g} dB JSR and {snr_db:g} dB SNR (TDL-C, the "
+        f"One slot under {len(rows)} attacks at {jsr_db:+g} dB JSR and {snr_db:g} dB SNR (TDL-C, the "
         f"UE on PRBs {a0}-{a0 + n - 1}), with the jammed cells outlined. Columns (a) and (b) "
         "show the jamming power that reached each cell and the power the receiver assigns "
         "without a map, from shrinkage on the data cells and from the pilot residual on the "

@@ -139,12 +139,13 @@ def test_data_figures_and_gallery(tmp_path, monkeypatch):
     ):
         fig, caption = figures.FIGURES[name]()
         assert fig.axes and caption.count(". ") >= 1 and len(caption) > 120, name
-        if name == "attack_maps":  # three attacks x (power, estimate, U-Net, EVM), and a colorbar
-            panels = fig.axes[:12]
-            assert len(fig.axes) == 13
+        if name == "attack_maps":  # each attack x (power, estimate, U-Net, EVM), and a colorbar
+            rows = len(figures.ATTACK_MAP_ROWS)
+            panels = fig.axes[: 4 * rows]
+            assert len(fig.axes) == 4 * rows + 1
             assert [ax.get_title() for ax in panels[:4]] == [
-                "(a) Jamming power received",
-                "(b) Jamming power estimated",
+                "(a) Received jamming",
+                "(b) Estimated jamming",
                 "(c) U-Net map",
                 "(d) EVM map",
             ]

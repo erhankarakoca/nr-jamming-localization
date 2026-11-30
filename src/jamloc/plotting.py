@@ -1,4 +1,5 @@
-"""Shared figure style: IEEE column width, colorblind-safe colors plus markers per attack.
+"""Shared figure style: IEEE column width, colour-blind-safe colours with one meaning, markers
+per attack and per receiver, and lettering of at least 8 pt at print size.
 
 Figures are built with ``matplotlib.figure.Figure`` directly (no pyplot), so they render the
 same way on every OS and on headless machines such as Colab.
@@ -16,6 +17,29 @@ COLUMN_WIDTH = 3.5  # IEEE two-column layout, single column [inch]
 # also gets its own marker shape and line style, so a figure still reads in grayscale.
 RED, BLUE, BLACK, GREEN = "#CC0000", "#0033CC", "#000000", "#008000"
 MAGENTA, CYAN, BROWN, GRAY = "#CC00CC", "#0099CC", "#8B4513", "#666666"
+
+# Colours with one meaning in every figure of the paper (from v17), from the Okabe-Ito set, which
+# stays apart for colour-blind readers. Clean cells are blue with open markers, jammed cells
+# vermilion with filled ones, DMRS cells a pale blue-grey, and a jammed span a light tint.
+CLEAN = "#0072B2"
+JAMMED = "#D55E00"
+DMRS_BG = "#B9C8DA"
+JAM_TINT = "#F8E8DF"
+CHARCOAL = "#333333"
+GRID_COLOR = "#DADADA"
+OKABE_ITO = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#333333"]
+
+# One style per receiver wherever it appears: (label, colour, marker, line style, filled marker).
+# Marker and dash keep the curves apart in grayscale. The hollow downward triangle is reserved
+# for points without a block error (``plot_bler``).
+RECEIVER_STYLE = {
+    "standard": ("Baseline receiver", "#000000", "x", ":", True),
+    "nomap_prb": ("No map, PRB average", "#8C8C8C", "s", "--", False),
+    "nomap_shrink": ("No map, shrinkage", "#009E73", "D", "-", True),
+    "evm_shrink": ("EVM map, shrinkage", "#CC79A7", "P", "-.", True),
+    "p_r_e_shrink": ("U-Net map, shrinkage", "#0072B2", "o", "-", True),
+    "true_shrink": ("True map, shrinkage", CHARCOAL, "^", (0, (2.5, 1.5)), False),
+}
 
 # MATLAB's parula colormap (nine samples), for feature maps
 PARULA = LinearSegmentedColormap.from_list(
@@ -46,15 +70,15 @@ RC = {
     "font.family": "serif",
     "font.serif": ["STIXGeneral", "Times New Roman", "Times", "DejaVu Serif"],
     "mathtext.fontset": "stix",
-    "font.size": 8,
-    "axes.labelsize": 8,
-    "axes.titlesize": 8,
-    "legend.fontsize": 7,
-    "xtick.labelsize": 7,
-    "ytick.labelsize": 7,
+    "font.size": 9,
+    "axes.labelsize": 9,
+    "axes.titlesize": 9,
+    "legend.fontsize": 8,
+    "xtick.labelsize": 8,
+    "ytick.labelsize": 8,
     "axes.linewidth": 0.6,
-    "lines.linewidth": 1.0,
-    "lines.markersize": 3.5,
+    "lines.linewidth": 1.1,
+    "lines.markersize": 3.6,
     "xtick.direction": "in",
     "ytick.direction": "in",
     "xtick.major.width": 0.6,
@@ -62,15 +86,18 @@ RC = {
     "xtick.major.size": 3,
     "ytick.major.size": 3,
     "axes.grid": True,
-    "axes.prop_cycle": mpl.cycler(color=[BLUE, RED, BLACK, GREEN, MAGENTA, CYAN, BROWN, GRAY]),
-    "grid.color": "0.85",
-    "grid.linewidth": 0.5,
+    "axes.prop_cycle": mpl.cycler(color=OKABE_ITO),
+    "grid.color": GRID_COLOR,
+    "grid.linewidth": 0.4,
     "grid.linestyle": "-",
+    "legend.frameon": True,
+    "legend.framealpha": 0.85,
     "legend.fancybox": False,
-    "legend.edgecolor": "black",
+    "legend.edgecolor": "none",
     "patch.linewidth": 0.5,
-    "legend.framealpha": 1.0,
     "legend.borderpad": 0.3,
+    "legend.handlelength": 1.6,
+    "legend.columnspacing": 1.0,
     "pdf.fonttype": 42,  # embed TrueType fonts (editable text in the PDF)
     "savefig.dpi": 300,
 }
@@ -123,5 +150,5 @@ def zero_error_handle():
         mfc="none",
         mec="black",
         ms=4,
-        label="no block error: 95% upper bound",
+        label="No block error (95% upper bound)",
     )
