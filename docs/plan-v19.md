@@ -16,7 +16,9 @@ references on page 7, about 1.3 columns too long. No number changed and no simul
   Sections III, IV and V carry the same.
 - **Figures.** Fig. 3 is 3.3 in tall instead of 3.95, Fig. 4 1.8 in instead of 2.15, and the rows of
   Fig. 5 1.38 in instead of 1.55. Fig. 2 keeps its panel height, since the two row labels collide
-  below 0.56 in, and only its margins shrink. Lettering stays at 8 pt or more.
+  below 0.56 in, and only its margins shrink. Lettering stays at 8 pt or more. Fig. 4 names its unit
+  on the axis ("Power / S_J"), since the shorter caption no longer does, and Fig. 3(a) gets a
+  little more of the figure's height so its region labels sit clear of the frame.
 - **Equations.** The attack map and the target power share one display, (5).
 - **Text.** The contributions are three short bullets, the cost subsection drops the cliff
   reference and the deployment detail, the setup gives the two sets of runs in one sentence, and

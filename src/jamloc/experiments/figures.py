@@ -1555,15 +1555,15 @@ def _subspace_panel(ax, ex: dict) -> None:
     for name, color in (("clean", CLEAN_COLOR), ("jammed", JAM_COLOR)):
         mean = 10 * np.log10(along[name][kept:].mean())
         ax.hlines(mean, kept + 0.5, eig.size + 0.5, color=color, ls="--", lw=0.8)
-    # The region names sit below the data, and the legend in one row above it
-    low = SUBSPACE_FLOOR_DB + 3
+    # The region names sit below the data, clear of the frame, and the legend in one row above it
+    low = SUBSPACE_FLOOR_DB - 5
     ax.text(1.5, low, f"smooth fit, {kept}", ha="left", va="center", fontsize=8)
     ax.text(kept + 2, low, f"rough part, {eig.size - kept}", ha="left", va="center", fontsize=8)
     ax.set(
         xlabel=r"Eigenvector of $\mathbf{C}_\mathrm{pp}$, largest eigenvalue first",
         ylabel="Energy (dB)",
         xlim=(0.5, eig.size + 0.5),
-        ylim=(SUBSPACE_FLOOR_DB - 1, 62),
+        ylim=(SUBSPACE_FLOOR_DB - 13, 62),
         xticks=[1, kept, 36, eig.size],
         yticks=[-20, 0, 20, 40],
     )
@@ -1597,7 +1597,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
     with paper_style():
         if subspace:
             fig, (eig_ax, fit, res, est) = new_figure(
-                COLUMN_WIDTH, 3.3, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
+                COLUMN_WIDTH, 3.3, nrows=4, gridspec_kw={"height_ratios": (1.5, 1, 1, 1)}
             )
             for ax in (fit, res):
                 ax.sharex(est)
@@ -1781,7 +1781,7 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
                 wax.text(6.5, 0.5, "every weight is 0", ha="center", va="center", fontsize=8)
             wax.set(xlabel="OFDM symbol", xticks=[0, 4, 8, 13], ylim=(0, 1), yticks=[0, 1])
             wax.grid(False)
-        axes[0, 0].set_ylabel("Jamming power")
+        axes[0, 0].set_ylabel("Power / $S_J$")
         axes[1, 0].set_ylabel(r"$\alpha_{b,l}$")
         handles, labels = axes[0, 1].get_legend_handles_labels()
         order = [
