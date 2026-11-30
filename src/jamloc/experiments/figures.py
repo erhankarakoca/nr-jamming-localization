@@ -1597,7 +1597,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
     with paper_style():
         if subspace:
             fig, (eig_ax, fit, res, est) = new_figure(
-                COLUMN_WIDTH, 3.95, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
+                COLUMN_WIDTH, 3.3, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
             )
             for ax in (fit, res):
                 ax.sharex(est)
@@ -1726,7 +1726,7 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
     with paper_style():
         fig, axes = new_figure(
             COLUMN_WIDTH,
-            2.15,
+            1.8,
             nrows=2,
             ncols=2,
             sharex="col",
@@ -1862,7 +1862,7 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     dmrs[:, list(CFG.dmrs_symbols)] = True
 
     width = TEXT_WIDTH
-    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.56, 0.1, 0.76, 0.26
+    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.56, 0.08, 0.72, 0.24
     panel_w = (width - left - right - 3 * gap) / 4
     height = bottom + len(rows) * panel_h + (len(rows) - 1) * row_gap + top
     fig = Figure(figsize=(width, height))

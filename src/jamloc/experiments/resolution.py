@@ -468,7 +468,7 @@ def main(argv=None):
             V17_LAYOUT,
             args.out,
             SWEEP_RECEIVERS_V17,
-            row_height=1.55,
+            row_height=1.38,
             legend_cols=3,
             xticks=[-9, 0, 9],
             h_pad=0.03,

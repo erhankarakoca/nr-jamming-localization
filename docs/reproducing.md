@@ -445,5 +445,16 @@ uv run python -m jamloc.experiments.resolution sweep-v17 results/v11 \
     --out results/v18/figures/resolution_sweep                               # Fig. 5
 ```
 
+**Paper v19.** The six-page version, with Figs. 3 to 5 a little shorter and Fig. 2 with smaller
+margins (`plan-v19.md`). The figures of v18 come from the tag `paper-v18`.
+
+```bash
+mkdir -p results/v19 && ln -sfn ../models results/v19/models
+JAMLOC_RESULTS_DIR="$PWD/results/v19" uv run python -m jamloc.experiments.figures --unet all \
+    --only attack_maps pilot_subspace shrinkage_example                       # Figs. 2 to 4
+uv run python -m jamloc.experiments.resolution sweep-v17 results/v11 \
+    --out results/v19/figures/resolution_sweep                               # Fig. 5
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
-`plan-v10.md` to `plan-v18.md` list what each revision of the paper adds.
+`plan-v10.md` to `plan-v19.md` list what each revision of the paper adds.
