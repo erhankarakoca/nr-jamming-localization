@@ -39,6 +39,7 @@ from jamloc.plotting import (
     DMRS_BG,
     JAMMED,
     PARULA,
+    RECEIVER_STYLE,
     new_figure,
     paper_style,
     save,
@@ -58,6 +59,8 @@ JAM = (10, 4)  # example jammer block: PRBs 10-13 (inside the allocation)
 # DMRS, vermilion for jamming and blue for clean
 ALLOC_COLOR, DMRS_COLOR, JAM_COLOR = "#E3E3E3", DMRS_BG, JAMMED
 CLEAN_COLOR = CLEAN
+# Our receiver without a map and the PRB average, in their styles of the BLER figure
+SHRINK_COLOR, PRB_COLOR = RECEIVER_STYLE["nomap_shrink"][1], RECEIVER_STYLE["nomap_prb"][1]
 
 
 def _example_batch(
@@ -1594,7 +1597,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
     with paper_style():
         if subspace:
             fig, (eig_ax, fit, res, est) = new_figure(
-                COLUMN_WIDTH, 4.05, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
+                COLUMN_WIDTH, 3.95, nrows=4, gridspec_kw={"height_ratios": (1.25, 1, 1, 1)}
             )
             for ax in (fit, res):
                 ax.sharex(est)
@@ -1645,7 +1648,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
 
         est.plot(x_all, np.abs(true), label="True channel", **true_style)
         est.plot(x_all, np.abs(alike), color=JAM_COLOR, ls="--", lw=0.9, label="Pilots alike")
-        est.plot(x_all, np.abs(weighted), color=CLEAN_COLOR, lw=0.9, label="Pilot weights")
+        est.plot(x_all, np.abs(weighted), color=SHRINK_COLOR, lw=1.0, label="Pilot weights")
         est.set(
             ylabel="Magnitude",
             xlabel="PRB",
@@ -1753,7 +1756,7 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
                 capsize=1.2,
                 label="Cell estimate",
             )
-            ax.axhline(est["prb"][r, sym[0]], color="0.2", ls="--", lw=0.8, label="PRB average")
+            ax.axhline(est["prb"][r, sym[0]], color=PRB_COLOR, ls="--", lw=1.0, label="PRB average")
             # An arrow from each cell estimate to its value after shrinkage, where they differ
             for s, a, b in zip(sym, own, shrunk, strict=True):
                 if abs(b - a) > 0.12:
@@ -1763,17 +1766,17 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
                         xytext=(s, a),
                         arrowprops={
                             "arrowstyle": "-|>",
-                            "color": CLEAN_COLOR,
+                            "color": SHRINK_COLOR,
                             "lw": 0.6,
                             "shrinkA": 2.5,
                             "shrinkB": 2.0,
                             "mutation_scale": 5,
                         },
                     )
-            ax.plot(sym, shrunk, "s", ms=2.6, color=CLEAN_COLOR, label="Shrinkage")
+            ax.plot(sym, shrunk, "D", ms=2.8, color=SHRINK_COLOR, label="Shrinkage")
             ax.set_title(f"{title}, PRB {ALLOC[0] + r}")
             ax.grid(False)
-            wax.bar(sym, est["weight"][r, sym], width=0.6, color=CLEAN_COLOR)
+            wax.bar(sym, est["weight"][r, sym], width=0.6, color=SHRINK_COLOR)
             if np.nanmax(est["weight"][r, sym]) < 0.02:
                 wax.text(6.5, 0.5, "every weight is 0", ha="center", va="center", fontsize=8)
             wax.set(xlabel="OFDM symbol", xticks=[0, 4, 8, 13], ylim=(0, 1), yticks=[0, 1])
@@ -1859,12 +1862,12 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     dmrs[:, list(CFG.dmrs_symbols)] = True
 
     width = TEXT_WIDTH
-    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.6, 0.1, 0.76, 0.26
+    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.56, 0.1, 0.76, 0.26
     panel_w = (width - left - right - 3 * gap) / 4
     height = bottom + len(rows) * panel_h + (len(rows) - 1) * row_gap + top
     fig = Figure(figsize=(width, height))
     # Columns: the two power panels side by side, then the two maps
-    titles = ("(a) Power received", "(b) Power estimated", "(c) U-Net map", "(d) EVM map")
+    titles = ("(a) Received jamming", "(b) Estimated jamming", "(c) U-Net map", "(d) EVM map")
     x_edges, y_edges = np.arange(CFG.num_symbols + 1) - 0.5, np.arange(n + 1) - 0.5
     binary = ListedColormap([ALLOC_COLOR, DMRS_COLOR, JAM_COLOR])
     vmax = 1.5

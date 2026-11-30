@@ -267,7 +267,13 @@ SWEEP_RECEIVERS_V11 = {
 
 
 def sweep_grid(
-    root: Path, layout, out: Path, receivers=SWEEP_RECEIVERS_V11, row_height: float = 1.5
+    root: Path,
+    layout,
+    out: Path,
+    receivers=SWEEP_RECEIVERS_V11,
+    row_height: float = 1.5,
+    legend_cols: int = 4,
+    xticks=None,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
@@ -310,6 +316,8 @@ def sweep_grid(
                 plot_bler(ax, x, [p[1][0] for p in points], [p[1][1] for p in points], style, label)
             ax.set_yscale("log")
             ax.set_title(title)
+            if xticks is not None:
+                ax.set_xticks(xticks)
         for row_fig in row_figs:  # one axis title per row
             row_fig.supxlabel("JSR per jammed resource element (dB)")
         drawn = [y for ax in axes for line in ax.get_lines() for y in line.get_ydata() if y > 0]
@@ -336,7 +344,7 @@ def sweep_grid(
         if zero_points:
             handles.append(zero_error_handle())
             labels.append(handles[-1].get_label())
-        fig.legend(handles, labels, loc="outside lower center", ncols=4)
+        fig.legend(handles, labels, loc="outside lower center", ncols=legend_cols)
     save(fig, out)
 
 
@@ -402,9 +410,11 @@ V11_LAYOUT = [
 
 # Paper v17: one row of four panels, the attacks that carry the story, with the receivers in the
 # styles shared by every figure of the paper
+# (in legend order, filled column by column: the receivers without a map on the first row of
+# the legend and those with a map on the second)
 SWEEP_RECEIVERS_V17 = {
     rx: RECEIVER_STYLE[rx]
-    for rx in ("standard", "nomap_prb", "evm_shrink", "nomap_shrink", "p_r_e_shrink", "true_shrink")
+    for rx in ("standard", "evm_shrink", "nomap_prb", "p_r_e_shrink", "nomap_shrink", "true_shrink")
 }
 V17_LAYOUT = [
     [
@@ -449,7 +459,15 @@ def main(argv=None):
         sweep_grid(args.root, V11_LAYOUT, out)
         print(f"Wrote {out}.pdf/.png")
     elif args.command == "sweep-v17":
-        sweep_grid(args.root, V17_LAYOUT, args.out, SWEEP_RECEIVERS_V17, row_height=1.65)
+        sweep_grid(
+            args.root,
+            V17_LAYOUT,
+            args.out,
+            SWEEP_RECEIVERS_V17,
+            row_height=1.65,
+            legend_cols=3,
+            xticks=[-9, 0, 9],
+        )
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command == "table":
         cases = QAM_CASES if args.qam else CASES
