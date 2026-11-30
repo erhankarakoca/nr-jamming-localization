@@ -144,8 +144,8 @@ def test_data_figures_and_gallery(tmp_path, monkeypatch):
             panels = fig.axes[: 4 * rows]
             assert len(fig.axes) == 4 * rows + 1
             assert [ax.get_title() for ax in panels[:4]] == [
-                "(a) Power received",
-                "(b) Power estimated",
+                "(a) Received jamming",
+                "(b) Estimated jamming",
                 "(c) U-Net map",
                 "(d) EVM map",
             ]
