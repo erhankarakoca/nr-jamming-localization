@@ -436,5 +436,14 @@ uv run python -m jamloc.experiments.resolution sweep-v17 results/v11 \
     --out results/v17/figures/resolution_sweep                               # Fig. 5
 ```
 
+**Paper v18.** Fig. 5 letters its group titles and its axis title at the size of the panel titles
+and sits closer to its caption (`plan-v18.md`). Figs. 2 to 4 are those of v17. The Fig. 5 of v17
+comes from the tag `paper-v17`.
+
+```bash
+uv run python -m jamloc.experiments.resolution sweep-v17 results/v11 \
+    --out results/v18/figures/resolution_sweep                               # Fig. 5
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
-`plan-v10.md` to `plan-v17.md` list what each revision of the paper adds.
+`plan-v10.md` to `plan-v18.md` list what each revision of the paper adds.
