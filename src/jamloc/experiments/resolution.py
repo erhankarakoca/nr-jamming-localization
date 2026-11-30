@@ -274,12 +274,14 @@ def sweep_grid(
     row_height: float = 1.5,
     legend_cols: int = 4,
     xticks=None,
+    h_pad: float | None = None,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
     files are in ``root/case/recovery``. Every panel shares one y axis. A receiver's style is
     ``(label, colour, marker, line style)``, optionally followed by whether its marker is
-    filled."""
+    filled. ``h_pad`` (inches) narrows the vertical gaps between the titles, the panels, the
+    axis title and the legend."""
     data = {}
     for row in layout:
         for _, panels in row:
@@ -288,6 +290,8 @@ def sweep_grid(
                     data[(case, stem, *key)] = v
     with paper_style():
         fig = Figure(figsize=(7.16, row_height * len(layout) + 0.35), layout="constrained")
+        if h_pad is not None:
+            fig.get_layout_engine().set(h_pad=h_pad, hspace=0.0)
         row_figs = np.atleast_1d(fig.subfigures(len(layout), 1, hspace=0.02))
         axes, specs, row_starts = [], [], []
         for row_fig, row in zip(row_figs, layout, strict=True):
@@ -464,9 +468,10 @@ def main(argv=None):
             V17_LAYOUT,
             args.out,
             SWEEP_RECEIVERS_V17,
-            row_height=1.65,
+            row_height=1.38,
             legend_cols=3,
             xticks=[-9, 0, 9],
+            h_pad=0.03,
         )
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command == "table":

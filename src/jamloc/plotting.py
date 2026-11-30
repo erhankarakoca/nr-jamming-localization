@@ -76,6 +76,9 @@ RC = {
     "legend.fontsize": 8,
     "xtick.labelsize": 8,
     "ytick.labelsize": 8,
+    # titles and axis labels shared by several panels stay at the size of the panel titles
+    "figure.titlesize": 9,
+    "figure.labelsize": 9,
     "axes.linewidth": 0.6,
     "lines.linewidth": 1.1,
     "lines.markersize": 3.6,
