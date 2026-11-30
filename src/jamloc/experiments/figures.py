@@ -1563,7 +1563,7 @@ def _subspace_panel(ax, ex: dict) -> None:
         xlabel=r"Eigenvector of $\mathbf{C}_\mathrm{pp}$, largest eigenvalue first",
         ylabel="Energy (dB)",
         xlim=(0.5, eig.size + 0.5),
-        ylim=(SUBSPACE_FLOOR_DB - 13, 62),
+        ylim=(SUBSPACE_FLOOR_DB - 13, 70),
         xticks=[1, kept, 36, eig.size],
         yticks=[-20, 0, 20, 40],
     )
@@ -1597,7 +1597,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
     with paper_style():
         if subspace:
             fig, (eig_ax, fit, res, est) = new_figure(
-                COLUMN_WIDTH, 3.3, nrows=4, gridspec_kw={"height_ratios": (1.5, 1, 1, 1)}
+                COLUMN_WIDTH, 3.55, nrows=4, gridspec_kw={"height_ratios": (1.5, 1, 1, 1)}
             )
             for ax in (fit, res):
                 ax.sharex(est)
@@ -1630,7 +1630,8 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
             color=JAM_COLOR,
             label="Jammed",
         )
-        fit.set(ylabel="Magnitude", ylim=(0, 1.6 * np.abs(ls).max()))
+        # headroom above the data for the legend
+        fit.set(ylabel="Magnitude", ylim=(0, 2.15 * np.abs(ls).max()), yticks=[0, 5])
         fit.set_title(f"({letters[0]}) LS value of every pilot", loc="left")
         fit.legend(
             ncols=4,
@@ -1653,7 +1654,7 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
             ylabel="Magnitude",
             xlabel="PRB",
             xticks=numbers,
-            ylim=(0, 1.6 * max(np.abs(alike).max(), np.abs(true).max())),
+            ylim=(0, 1.9 * max(np.abs(alike).max(), np.abs(true).max())),
             xlim=(a0 - 0.5, a0 + n - 0.5),
         )
         est.set_title(f"({letters[2]}) Channel estimate", loc="left")
@@ -1862,7 +1863,7 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     dmrs[:, list(CFG.dmrs_symbols)] = True
 
     width = TEXT_WIDTH
-    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.56, 0.08, 0.72, 0.24
+    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.56, 0.06, 0.52, 0.22
     panel_w = (width - left - right - 3 * gap) / 4
     height = bottom + len(rows) * panel_h + (len(rows) - 1) * row_gap + top
     fig = Figure(figsize=(width, height))
@@ -1932,15 +1933,23 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
                     va="center",
                     linespacing=1.1,
                 )
-    # A colour bar under the two power panels and a legend under the two maps
+    # A colour bar under the two power panels, named on its left, and a legend under the two maps
     cax = fig.add_axes(
-        ((left + 0.35) / width, 0.16 / height, (2 * panel_w + gap - 0.7) / width, 0.07 / height)
+        ((left + 0.75) / width, 0.12 / height, (2 * panel_w + gap - 1.0) / width, 0.07 / height)
     )
     bar = fig.colorbar(heat, cax=cax, orientation="horizontal", extend="max")
     bar.set_ticks([0, 0.5, 1.0, 1.5])
     bar.ax.tick_params(length=1.5, pad=1)
     bar.outline.set_linewidth(0.5)
-    bar.ax.set_title(r"Jamming power relative to $S_J$", fontsize=8, pad=2)
+    bar.ax.text(
+        -0.03,
+        0.5,
+        r"Power / $S_J$",
+        transform=bar.ax.transAxes,
+        ha="right",
+        va="center",
+        fontsize=8,
+    )
     fig.legend(
         handles=[
             Patch(facecolor=JAM_COLOR, label="Marked"),
@@ -1949,7 +1958,7 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
             Patch(fill=False, edgecolor="black", label="Jammed cells"),
         ],
         loc="lower center",
-        bbox_to_anchor=((left + 2 * (panel_w + gap) + panel_w + gap / 2) / width, 0.02),
+        bbox_to_anchor=((left + 2 * (panel_w + gap) + panel_w + gap / 2) / width, 0.0),
         ncols=4,
         frameon=False,
         handlelength=1.2,

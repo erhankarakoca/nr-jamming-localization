@@ -19,6 +19,11 @@ references on page 7, about 1.3 columns too long. No number changed and no simul
   below 0.56 in, and only its margins shrink. Lettering stays at 8 pt or more. Fig. 4 names its unit
   on the axis ("Power / S_J"), since the shorter caption no longer does, and Fig. 3(a) gets a
   little more of the figure's height so its region labels sit clear of the frame.
+- **After the author's check.** The author confirmed six pages on Overleaf and asked to move height
+  from Fig. 2 to Fig. 3, whose legends overlapped the data. Fig. 2 now names its colour bar on the
+  left ("Power / S_J") and has a lower bottom strip, about 0.24 in shorter. Fig. 3 is 3.55 in
+  tall, and its panels (a), (b) and (d) have more headroom above the data, so every legend sits
+  clear of it. The paper stays at six pages.
 - **Equations.** The attack map and the target power share one display, (5).
 - **Text.** The contributions are three short bullets, the cost subsection drops the cliff
   reference and the deployment detail, the setup gives the two sets of runs in one sentence, and
