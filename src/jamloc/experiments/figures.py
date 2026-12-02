@@ -34,12 +34,20 @@ from jamloc.metrics import threshold_at_fa
 from jamloc.model import VARIANTS, select_inputs
 from jamloc.paths import data_dir, results_dir
 from jamloc.plotting import (
+    CELL_LINE,
     CLEAN,
     COLUMN_WIDTH,
     DMRS_BG,
+    DMRS_CELL,
+    HEAT_CMAP,
+    HEAT_FLOOR,
+    HEAT_MAX,
     JAMMED,
+    MARKED,
     PARULA,
     RECEIVER_STYLE,
+    boxed_legend,
+    matlab_axes,
     new_figure,
     paper_style,
     save,
@@ -935,6 +943,60 @@ def _outline(ax, mask, **style):
         ):
             if not padded[b + 1 + db, s + 1 + ds]:
                 ax.plot([x0, x1], [y0, y1], solid_capstyle="projecting", **style)
+
+
+# --- Grids of cells in the MATLAB look of paper v20 -------------------------------------------
+
+
+def _grid_background(ax, dmrs):
+    """White cells with the DMRS symbol in light grey: the first mesh of every grid panel."""
+    rows, cols = dmrs.shape
+    ax.pcolormesh(
+        np.arange(cols + 1) - 0.5,
+        np.arange(rows + 1) - 0.5,
+        dmrs.astype(int),
+        cmap=ListedColormap(["white", DMRS_CELL]),
+        vmin=0,
+        vmax=1,
+    )
+
+
+def _heat_cells(ax, values, dmrs):
+    """The jamming power of every cell [rows, symbols] on the heat map, over the background.
+    Cells without a value or below ``HEAT_FLOOR`` show the background, and the scale stops at
+    ``HEAT_MAX``. Returns the mesh of the power, for a colour bar."""
+    _grid_background(ax, dmrs)
+    values = np.asarray(values, dtype=float)
+    hidden = ~np.isfinite(values) | (np.nan_to_num(values) < HEAT_FLOOR)
+    rows, cols = values.shape
+    return ax.pcolormesh(
+        np.arange(cols + 1) - 0.5,
+        np.arange(rows + 1) - 0.5,
+        np.ma.masked_where(hidden, values),
+        cmap=HEAT_CMAP,
+        vmin=0,
+        vmax=HEAT_MAX,
+    )
+
+
+def _marked_cells(ax, marked, dmrs):
+    """A detector's map: every marked cell [rows, symbols] filled over the background."""
+    _grid_background(ax, dmrs)
+    for b, s in np.argwhere(marked):
+        ax.add_patch(Rectangle((s - 0.5, b - 0.5), 1, 1, facecolor=MARKED, lw=0))
+
+
+def _cell_lines(ax, num_rows, num_cols):
+    """Thin lines between the cells, as MATLAB's pcolor draws them."""
+    ax.vlines(np.arange(1, num_cols) - 0.5, -0.5, num_rows - 0.5, color=CELL_LINE, lw=0.25)
+    ax.hlines(np.arange(1, num_rows) - 0.5, -0.5, num_cols - 0.5, color=CELL_LINE, lw=0.25)
+
+
+def _jammed_outline(ax, truth):
+    """The outline of the jammed cells, black on a white underlay so that it shows on any
+    colour."""
+    _outline(ax, truth, color="white", lw=1.7)
+    _outline(ax, truth, color="black", lw=0.9)
 
 
 def _constellation(ax, points, jammed_prb, title, reliability=None):
@@ -1863,15 +1925,13 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     dmrs[:, list(CFG.dmrs_symbols)] = True
 
     width = TEXT_WIDTH
-    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 0.56, 0.06, 0.52, 0.22
+    left, right, gap, panel_h, row_gap, bottom, top = 0.78, 0.06, 0.16, 1.0, 0.1, 0.62, 0.22
     panel_w = (width - left - right - 3 * gap) / 4
     height = bottom + len(rows) * panel_h + (len(rows) - 1) * row_gap + top
     fig = Figure(figsize=(width, height))
     # Columns: the two power panels side by side, then the two maps
     titles = ("(a) Received jamming", "(b) Estimated jamming", "(c) U-Net map", "(d) EVM map")
-    x_edges, y_edges = np.arange(CFG.num_symbols + 1) - 0.5, np.arange(n + 1) - 0.5
-    binary = ListedColormap([ALLOC_COLOR, DMRS_COLOR, JAM_COLOR])
-    vmax = 1.5
+    heat = None
     for i, (name, truth, power, unet, evm, soft) in enumerate(rows):
         y0 = bottom + (len(rows) - 1 - i) * (panel_h + row_gap)
         for j, img in enumerate((power, soft, unet, evm)):
@@ -1884,24 +1944,12 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
                 )
             )
             if j < 2:
-                heat = ax.pcolormesh(
-                    x_edges, y_edges, np.ma.masked_invalid(img), cmap="cividis", vmin=0, vmax=vmax
-                )
+                mesh = _heat_cells(ax, img, dmrs)
+                heat = mesh if heat is None else heat
             else:
-                codes = np.where(img, 2, np.where(dmrs, 1, 0))
-                ax.pcolormesh(
-                    x_edges,
-                    y_edges,
-                    codes,
-                    cmap=binary,
-                    vmin=-0.5,
-                    vmax=2.5,
-                    edgecolors="white",
-                    linewidth=0.3,
-                )
-            # The jammed cells, dark on a thin white underlay so the outline shows on any colour
-            _outline(ax, truth, color="white", lw=1.6)
-            _outline(ax, truth, color="black", lw=0.75)
+                _marked_cells(ax, img, dmrs)
+            _cell_lines(ax, n, CFG.num_symbols)
+            _jammed_outline(ax, truth)
             ax.set(
                 xlim=(-0.5, CFG.num_symbols - 0.5),
                 ylim=(-0.5, n - 0.5),
@@ -1910,14 +1958,8 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
                 yticklabels=[a0, a0 + n - 1],
             )
             ax.grid(False)
-            ax.tick_params(
-                direction="in",
-                length=2,
-                width=0.5,
-                pad=2,
-                labelleft=j == 0,
-                labelbottom=i == len(rows) - 1,
-            )
+            matlab_axes(ax)
+            ax.tick_params(pad=2, labelleft=j == 0, labelbottom=i == len(rows) - 1)
             if i == 0:
                 ax.set_title(titles[j], pad=3)
             if i == len(rows) - 1:
@@ -1939,8 +1981,8 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     )
     bar = fig.colorbar(heat, cax=cax, orientation="horizontal", extend="max")
     bar.set_ticks([0, 0.5, 1.0, 1.5])
-    bar.ax.tick_params(length=1.5, pad=1)
-    bar.outline.set_linewidth(0.5)
+    bar.ax.tick_params(length=1.5, pad=1, direction="in")
+    bar.outline.set_linewidth(0.6)
     bar.ax.text(
         -0.03,
         0.5,
@@ -1950,17 +1992,16 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
         va="center",
         fontsize=8,
     )
-    fig.legend(
-        handles=[
-            Patch(facecolor=JAM_COLOR, label="Marked"),
-            Patch(facecolor=DMRS_COLOR, label="DMRS"),
-            Patch(facecolor=ALLOC_COLOR, label="Data"),
-            Patch(fill=False, edgecolor="black", label="Jammed cells"),
+    boxed_legend(
+        fig,
+        [
+            Patch(facecolor=MARKED, label="Marked"),
+            Patch(facecolor=DMRS_CELL, edgecolor="#999999", lw=0.4, label="DMRS"),
+            Patch(facecolor="white", edgecolor="black", lw=1.0, label="Jammed cells"),
         ],
-        loc="lower center",
-        bbox_to_anchor=((left + 2 * (panel_w + gap) + panel_w + gap / 2) / width, 0.0),
-        ncols=4,
-        frameon=False,
+        loc="lower right",
+        bbox_to_anchor=(0.997, 0.005),
+        ncols=3,
         handlelength=1.2,
         columnspacing=1.0,
     )
