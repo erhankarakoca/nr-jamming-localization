@@ -95,3 +95,62 @@ def test_marked_cells_fill_exactly_the_marked_cells():
     _marked_cells(ax, marked, dmrs)
     filled = [p for p in ax.patches if p.get_facecolor()[:3] == to_rgb(MARKED)]
     assert sorted(tuple(p.get_xy()) for p in filled) == [(4.5, 2.5), (4.5, 3.5)]
+
+
+def test_numbers_bler_reads_the_v14_table():
+    from jamloc.experiments.figures import V14_NUMBERS, _numbers_bler
+
+    assert _numbers_bler(V14_NUMBERS, "q9_hop", "data 9.0", "nomap_prb") == 59.9
+    assert _numbers_bler(V14_NUMBERS, "q9_hop", "data 9.0", "nomap_shrink") == 2.12
+    for args in (("q9_hop", "data 9.0", "no_such_receiver"), ("no_case", "data 9.0", "nomap_prb")):
+        with pytest.raises(KeyError):
+            _numbers_bler(V14_NUMBERS, *args)
+
+
+def test_hopping_zoom_needs_the_v14_numbers(tmp_path, monkeypatch):
+    from jamloc.experiments import figures
+
+    monkeypatch.setattr(figures, "V14_NUMBERS", tmp_path / "missing.md")
+    with pytest.raises(figures.MissingInput):
+        figures.hopping_zoom()
+
+
+def test_zoom_row_takes_the_strongest_row_hit_two_to_four_times():
+    from jamloc.experiments.figures import _zoom_row
+
+    truth, power = np.zeros((8, 14), bool), np.zeros((8, 14))
+    data = np.ones(14, bool)
+    data[2] = False
+    hits = ((1, [4, 6, 8], 1.0), (3, [5, 9], 2.0), (5, range(3, 9), 5.0), (7, [2], 9.0))
+    for row, symbols, p in hits:
+        truth[row, list(symbols)] = True
+        power[row, list(symbols)] = p
+    assert _zoom_row(truth, power, data) == 3  # row 5 is hit 6 times, row 7 only on the DMRS
+
+
+def test_zoom_row_falls_back_to_any_row_hit_on_some_symbols():
+    from jamloc.experiments.figures import _zoom_row
+
+    truth, power = np.zeros((4, 14), bool), np.zeros((4, 14))
+    data = np.ones(14, bool)
+    data[2] = False
+    truth[0, 3:9], power[0, 3:9] = True, 1.0
+    truth[1, 5], power[1, 5] = True, 3.0
+    assert _zoom_row(truth, power, data) == 1
+    with pytest.raises(ValueError):
+        _zoom_row(np.zeros((4, 14), bool), np.zeros((4, 14)), data)
+
+
+def test_hopping_zoom_draws_the_grid_and_one_row():
+    from jamloc.experiments.figures import hopping_zoom
+
+    fig, caption = hopping_zoom()
+    grid, row = fig.axes
+    assert np.size(grid.collections[0].get_array()) == 12 * 14
+    centres = [bar.get_x() + bar.get_width() / 2 for bar in row.containers[0]]
+    assert centres == [s for s in range(14) if s != 2]  # every data symbol, not the DMRS
+    assert [len(line.get_xdata()) for line in row.get_lines()][:2] == [13, 13]
+    texts = [t.get_text() for t in fig.legends[0].get_texts()]
+    assert any("BLER 60%" in t for t in texts) and any("BLER 2%" in t for t in texts)
+    assert "60%" in caption and "2%" in caption
+    assert min(_lettering(fig)) >= 8

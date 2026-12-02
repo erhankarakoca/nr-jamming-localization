@@ -32,7 +32,7 @@ from jamloc.jammer import ATTACKS, cell_mask
 from jamloc.link import JammedPUSCHLink, Scenario, seed_everything
 from jamloc.metrics import threshold_at_fa
 from jamloc.model import VARIANTS, select_inputs
-from jamloc.paths import data_dir, results_dir
+from jamloc.paths import REPO_ROOT, data_dir, results_dir
 from jamloc.plotting import (
     CELL_LINE,
     CLEAN,
@@ -43,6 +43,7 @@ from jamloc.plotting import (
     HEAT_FLOOR,
     HEAT_MAX,
     JAMMED,
+    M_BLUE,
     MARKED,
     PARULA,
     RECEIVER_STYLE,
@@ -2020,6 +2021,185 @@ def attack_maps(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = No
     return fig, caption
 
 
+# BLER of the decoding runs behind Table I (paper v14 to v20), in percent
+V14_NUMBERS = REPO_ROOT / "results" / "v14" / "numbers.md"
+
+
+def _numbers_bler(path, case: str, point: str, receiver: str) -> float:
+    """BLER in percent of ``receiver`` at ``point`` (for example "data 9.0") of the decoding
+    case ``case`` (for example "q9_hop"), read from the markdown table under the heading
+    ``### <case>`` of a ``numbers.md``. An unknown case, point or receiver raises KeyError."""
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    if f"### {case}" not in lines:
+        raise KeyError(case)
+    table = []
+    for line in lines[lines.index(f"### {case}") + 1 :]:
+        if line.startswith("### "):
+            break
+        if line.startswith("|"):
+            table.append([cell.strip() for cell in line.strip().strip("|").split("|")])
+    if not table or receiver not in table[0]:
+        raise KeyError(receiver)
+    column = table[0].index(receiver)
+    for row in table[2:]:  # after the header and its --- line
+        if row[0] == point:
+            return float(row[column])
+    raise KeyError(point)
+
+
+def _zoom_row(truth: np.ndarray, power: np.ndarray, data: np.ndarray) -> int:
+    """The row of a grid [rows, symbols] that Fig. 1 zooms into: of the rows that the jammer
+    hits on two to four data symbols, the one with the highest mean power over its hits.
+    Without such a row, any row hit on some of its data symbols but not on all of them."""
+    hits = truth & data[None, :]
+    count = hits.sum(axis=1)
+    candidates = np.flatnonzero((count >= 2) & (count <= 4))
+    if not len(candidates):
+        candidates = np.flatnonzero((count >= 1) & (count < data.sum()))
+    if not len(candidates):
+        raise ValueError("the jammer hits no row on only some of its data symbols")
+    strength = [power[r][hits[r]].mean() for r in candidates]
+    return int(candidates[int(np.argmax(strength))])
+
+
+def hopping_zoom(jsr_db: float = 9.0, snr_db: float = 8.0, seed: int | None = None):
+    """Fig. 1 of paper v20: one slot of the hopping jammer on the data, on the grid of the
+    allocation, and one PRB of it as a line plot. The plot shows the jamming that hit each data
+    symbol, the power that a receiver assumes with one value per PRB and with shrinkage, and
+    the BLER of both over all test slots of Table I's runs."""
+    import dataclasses
+
+    from matplotlib.patches import ConnectionPatch
+
+    if not V14_NUMBERS.is_file():
+        raise MissingInput(f"needs the BLER of Table I's runs in {V14_NUMBERS}")
+    bler = {
+        rx: _numbers_bler(V14_NUMBERS, "q9_hop", "data 9.0", rx)
+        for rx in ("nomap_prb", "nomap_shrink")
+    }
+    # The slot, with the estimates of the receiver without a map
+    cfg = dataclasses.replace(CFG, jammer_hopping=True)
+    seed = _example_seed("C") if seed is None else seed
+    out = _example_batch("data", jsr_db, snr_db, "C", seed, cfg=cfg)
+    est = {k: v[0] for k, v in _soft_estimates(out, cfg, jsr_db).items()}
+    a0, n = ALLOC
+    num_sym = CFG.num_symbols
+    dmrs = np.zeros((n, num_sym), dtype=bool)
+    dmrs[:, list(CFG.dmrs_symbols)] = True
+    data = ~dmrs[0]
+    truth, power = est["truth"], est["power"]
+    row = _zoom_row(truth, power, data)
+    hit = np.flatnonzero(truth[row] & data)
+
+    width, height, gy, gh = 3.5, 2.2, 0.92, 1.0
+    fig = Figure(figsize=(width, height))
+
+    # (a) The jammer on the grid, with the zoomed PRB boxed in blue
+    ax = fig.add_axes((0.36 / width, gy / height, 1.0 / width, gh / height))
+    _heat_cells(ax, power, dmrs)
+    _cell_lines(ax, n, num_sym)
+    _jammed_outline(ax, truth)
+    ax.add_patch(
+        Rectangle((-0.5, row - 0.5), num_sym, 1, fill=False, edgecolor=M_BLUE, lw=1.2, zorder=6)
+    )
+    yticks = sorted({0, row, n - 1})
+    ax.set(
+        xlim=(-0.5, num_sym - 0.5),
+        ylim=(-0.5, n - 0.5),
+        xticks=[0, CFG.dmrs_symbol, num_sym - 1],
+        yticks=yticks,
+        yticklabels=[a0 + t for t in yticks],
+    )
+    ax.get_yticklabels()[yticks.index(row)].set_color(M_BLUE)
+    ax.grid(False)
+    matlab_axes(ax)
+    ax.tick_params(pad=2)
+    ax.set_title("(a) Hopping jammer", pad=3)
+    ax.set_ylabel("PRB", labelpad=-2)
+    ax.set_xlabel("OFDM symbol", labelpad=1)
+
+    # (b) That PRB along the slot: the jamming that hit it and the power each receiver assumes
+    ax2 = fig.add_axes((1.62 / width, gy / height, 1.5 / width, gh / height))
+    sym = np.arange(num_sym)
+    top = max(1.6, 1.1 * float(np.nanmax(power[row])))
+    ax2.axvspan(CFG.dmrs_symbol - 0.5, CFG.dmrs_symbol + 0.5, color=DMRS_CELL, lw=0)
+    ax2.text(CFG.dmrs_symbol, 0.95 * top, "DMRS", ha="center", va="top", fontsize=8, color="0.35")
+    h_bar = ax2.bar(
+        sym[data],
+        power[row][data],
+        width=0.75,
+        color="#C8C8C8",
+        edgecolor="#555555",
+        lw=0.4,
+        label="Jamming that hit the PRB",
+    )
+    _, prb_color, prb_marker, prb_ls, _ = RECEIVER_STYLE["nomap_prb"]
+    _, sh_color, sh_marker, _, _ = RECEIVER_STYLE["nomap_shrink"]
+    (h_prb,) = ax2.plot(
+        sym[data],
+        est["prb"][row][data],
+        color=prb_color,
+        ls=prb_ls,
+        marker=prb_marker,
+        mfc="white",
+        ms=3.2,
+        lw=1.0,
+        label=f"Assumed with one value per PRB, BLER {bler['nomap_prb']:.0f}%",
+    )
+    (h_sh,) = ax2.plot(
+        sym[data],
+        est["shrink"][row][data],
+        color=sh_color,
+        ls="none",
+        marker=sh_marker,
+        ms=3.8,
+        label=f"Assumed with shrinkage, BLER {bler['nomap_shrink']:.0f}%",
+    )
+    labelled = {0, CFG.dmrs_symbol, num_sym - 1, *hit.tolist()}
+    ax2.set(xlim=(-0.6, num_sym - 0.4), ylim=(0, top), xticks=list(sym))
+    ax2.set_xticklabels([str(k) if k in labelled else "" for k in sym])
+    ax2.grid(False)
+    ax2.grid(True, axis="y", color="#DDDDDD", lw=0.4)
+    ax2.set_axisbelow(True)
+    matlab_axes(ax2)
+    ax2.tick_params(pad=2, labelleft=False, labelright=True)
+    ax2.yaxis.set_label_position("right")
+    ax2.set_title(f"(b) PRB {a0 + row}", pad=3, color=M_BLUE)
+    ax2.set_xlabel("OFDM symbol", labelpad=1)
+    ax2.set_ylabel(r"Power / $S_J$", labelpad=2)
+    for spine in ax2.spines.values():
+        spine.set_edgecolor(M_BLUE)
+
+    # Zoom lines from the box to the line plot
+    for ya, yb in ((row + 0.5, top), (row - 0.5, 0)):
+        fig.add_artist(
+            ConnectionPatch(
+                xyA=(num_sym - 0.5, ya),
+                coordsA=ax.transData,
+                xyB=(-0.6, yb),
+                coordsB=ax2.transData,
+                color=M_BLUE,
+                lw=0.6,
+            )
+        )
+    boxed_legend(
+        fig, [h_bar, h_prb, h_sh], loc="lower center", bbox_to_anchor=(0.5, 0.0), handlelength=1.8
+    )
+
+    caption = (
+        f"One slot of a hopping jammer that hits a block of {JAM[1]} PRBs in the data symbols "
+        f"({jsr_db:+g} dB JSR, QPSK at {snr_db:g} dB SNR, TDL-C, the UE on PRBs {a0}-{a0 + n - 1}). "
+        "(a) The jamming power that reached each cell, with the jammed cells outlined and PRB "
+        f"{a0 + row} boxed. (b) Along PRB {a0 + row}, the jamming that hit each data symbol "
+        "(bars) and the power that a receiver assumes with one value per PRB (dashed) and with "
+        "shrinkage (diamonds), in units of the jammer's power per resource element. Over all "
+        f"test slots at {jsr_db:+g} dB, one value per PRB fails on {bler['nomap_prb']:.0f}% of "
+        f"the blocks and shrinkage on {bler['nomap_shrink']:.0f}% (the runs of Table I)."
+    )
+    return fig, caption
+
+
 def unet_process(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = None):
     """How the U-Net works on one slot of the hopping jammer on pilots and data: the three feature
     maps of the carrier, the network with its channel counts and grid sizes, the score of every
@@ -2187,6 +2367,7 @@ def unet_process(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = N
 
 
 FIGURES = {
+    "hopping_zoom": hopping_zoom,
     "unet_process": unet_process,
     "jamming_estimates": jamming_estimates,
     "attack_maps": attack_maps,

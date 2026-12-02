@@ -16,6 +16,7 @@ MODEL_FREE = [
     "constellations",
     "shrinkage_example",
     "pilot_weights",
+    "hopping_zoom",
 ]
 
 
