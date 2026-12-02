@@ -178,3 +178,23 @@ def test_shrinkage_example_in_the_matlab_look():
     assert to_rgb(SHADE) in colours and to_rgb("#D55E00") not in colours
     assert fig.legends[0].get_frame().get_edgecolor() == to_rgba("black")
     assert min(_lettering(fig)) >= 8
+
+
+def test_channel_error_shows_as_excess_power():
+    from jamloc.experiments.figures import channel_error_excess
+
+    d = channel_error_excess()
+    assert list(d["prb"]) == list(range(6, 18))
+    np.testing.assert_allclose(d["shortfall"], d["true"] - d["estimated"] - d["error"])
+    assert np.all(np.abs(d["excess"] - d["shortfall"]) < 0.1)  # excess power measures the shortfall
+    jammed = (d["prb"] >= 10) & (d["prb"] <= 13)
+    assert np.abs(d["shortfall"][jammed]).max() > 0.1
+    assert np.all((d["weight"] >= 0) & (d["weight"] <= 1)) and np.all(d["assigned"] >= 0)
+
+
+def test_lmmse_passes_less_jamming_than_linear_interpolation():
+    from jamloc.experiments.figures import jamming_passed
+
+    d = jamming_passed()
+    assert 0.55 < d["linear"] < 0.95
+    assert d["lmmse"] < 0.5 * d["linear"]

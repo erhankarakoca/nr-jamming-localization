@@ -1767,6 +1767,81 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
     return fig, caption
 
 
+def channel_error_excess(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = None):
+    """M1 of plan-v20, on the slot of the attack maps with pilot jamming of PRBs ``JAM``: how
+    far the channel power that the receiver without a map expects, |h_hat|^2 + e, falls short
+    of the true one on each PRB of the allocation, and the excess power and the shrinkage
+    estimate that this leaves on its data cells. Every entry holds one value per PRB, and
+    ``assigned`` is in units of the jammer's power per resource element."""
+    from jamloc.recovery import MapAwareReceiver, lmmse_interpolation
+
+    a0, n = ALLOC
+    seed = _example_seed("C") if seed is None else seed
+    out = _example_batch("pilot", jsr_db, snr_db, "C", seed, keep_channel=True)
+    y, no = out.y_alloc, out.no
+    # The receiver without a map: every pilot weighted by its residual, then LMMSE
+    rx = MapAwareReceiver(out.tx, CFG)
+    rx._pilot_weights = "all"
+    h_ls, pilot_sc, pilot_power = dmrs_ls(y, out.tx)
+    clean, pilot_var, _, _ = rx._pilots(h_ls, pilot_sc, pilot_power, no, None, "cell")
+    h_sc, err_sc = lmmse_interpolation(
+        h_ls, pilot_sc, clean, pilot_var, y.shape[-1], CFG.scs, CFG.tau_max
+    )
+    with torch.no_grad():
+        excess = rx._excess_energy(y, no, h_sc, err_sc)[0]
+    grid = torch.full((CFG.num_symbols, y.shape[-1]), float("nan"), device=excess.device)
+    grid[rx.data_sym, rx.data_sc] = excess
+
+    def per_prb(values):
+        return values.reshape(n, 12).mean(1).cpu().numpy()
+
+    true = per_prb((out.h_ue[0].abs() ** 2).mean(0))  # averaged over the slot
+    estimated, error = per_prb(h_sc[0].abs() ** 2), per_prb(err_sc[0])
+    soft = _soft_estimates(out, CFG, jsr_db)
+    return {
+        "prb": np.arange(a0, a0 + n),
+        "true": true,
+        "estimated": estimated,
+        "error": error,
+        "shortfall": true - estimated - error,
+        "excess": np.nanmean(grid.reshape(CFG.num_symbols, n, 12).cpu().numpy(), axis=(0, 2)),
+        "assigned": np.nanmean(soft["shrink"][0], axis=1),
+        "weight": np.nanmean(soft["weight"][0], axis=1),
+    }
+
+
+def jamming_passed(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = None):
+    """M2 of plan-v20, on the slot of the pilot figure: the share of the jamming energy of the
+    jammed pilots that each interpolator passes into the channel estimate of the jammed PRBs.
+    Both interpolators are linear, so each is applied to the jamming part of the LS values
+    alone: linear interpolation over the subcarriers, as in the baseline receiver, and the
+    LMMSE interpolator with every pilot trusted alike."""
+    from jamloc.recovery import MapAwareReceiver, lmmse_interpolation
+
+    a0, n = ALLOC
+    seed = _example_seed("C") if seed is None else seed
+    out = _example_batch("pilot", jsr_db, snr_db, "C", seed)
+    y, no = out.y_alloc, out.no
+    h_ls, pilot_sc, pilot_power = dmrs_ls(y, out.tx)
+    h_clean = dmrs_ls(y - take_allocation(out.y_jam, a0, n)[:, None, None], out.tx)[0]
+    jam = h_ls - h_clean  # the jamming part of the LS values
+    rx = MapAwareReceiver(out.tx, CFG)
+    rx._pilot_weights = "all"
+    clean, _, _, _ = rx._pilots(h_ls, pilot_sc, pilot_power, no, None, "cell")
+    num_sc = y.shape[-1]
+    lmmse = lmmse_interpolation(
+        jam, pilot_sc, clean, no / pilot_power, num_sc, CFG.scs, CFG.tau_max
+    )[0][0].cpu().numpy()
+    sc, j, k = pilot_sc.cpu().numpy(), jam[0].cpu().numpy(), np.arange(num_sc)
+    linear = np.interp(k, sc, j.real) + 1j * np.interp(k, sc, j.imag)
+    jammed = (a0 + k // 12 >= JAM[0]) & (a0 + k // 12 < sum(JAM))
+    energy = np.mean(np.abs(j[jammed[sc]]) ** 2)
+    return {
+        name: float(np.mean(np.abs(est[jammed]) ** 2) / energy)
+        for name, est in (("linear", linear), ("lmmse", lmmse))
+    }
+
+
 def _eigen_panel(ax, ex: dict, title: str) -> None:
     """Why the smooth fit misses jamming (paper v20): the energy of the LS values along each
     eigenvector of the pilots' correlation, with and without the jammer, against the channel's
