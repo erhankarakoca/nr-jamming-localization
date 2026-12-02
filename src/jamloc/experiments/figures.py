@@ -1812,19 +1812,20 @@ def channel_error_excess(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | 
 
 def jamming_passed(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None = None):
     """M2 of plan-v20, on the slot of the pilot figure: the share of the jamming energy of the
-    jammed pilots that each interpolator passes into the channel estimate of the jammed PRBs.
-    Both interpolators are linear, so each is applied to the jamming part of the LS values
-    alone: linear interpolation over the subcarriers, as in the baseline receiver, and the
-    LMMSE interpolator with every pilot trusted alike."""
+    jammed pilots that each channel estimator passes into the estimate of the jammed PRBs. Both
+    are linear, so each is applied to the jamming alone: ``baseline`` is the estimator of the
+    baseline receiver (Sionna's LS estimator, which averages neighbouring pilots and then
+    interpolates linearly), ``lmmse`` the LMMSE interpolator with every pilot trusted alike."""
+    from jamloc.receiver import PUSCHReceiverChain
     from jamloc.recovery import MapAwareReceiver, lmmse_interpolation
 
     a0, n = ALLOC
     seed = _example_seed("C") if seed is None else seed
     out = _example_batch("pilot", jsr_db, snr_db, "C", seed)
     y, no = out.y_alloc, out.no
+    jam_y = take_allocation(out.y_jam, a0, n)[:, None, None]  # the received jamming alone
     h_ls, pilot_sc, pilot_power = dmrs_ls(y, out.tx)
-    h_clean = dmrs_ls(y - take_allocation(out.y_jam, a0, n)[:, None, None], out.tx)[0]
-    jam = h_ls - h_clean  # the jamming part of the LS values
+    jam = h_ls - dmrs_ls(y - jam_y, out.tx)[0]  # the jamming part of the LS values
     rx = MapAwareReceiver(out.tx, CFG)
     rx._pilot_weights = "all"
     clean, _, _, _ = rx._pilots(h_ls, pilot_sc, pilot_power, no, None, "cell")
@@ -1832,13 +1833,14 @@ def jamming_passed(jsr_db: float = 6.0, snr_db: float = 15.0, seed: int | None =
     lmmse = lmmse_interpolation(
         jam, pilot_sc, clean, no / pilot_power, num_sc, CFG.scs, CFG.tau_max
     )[0][0].cpu().numpy()
+    h_base, _ = PUSCHReceiverChain(out.tx).channel_estimator(jam_y, no)
+    baseline = h_base.reshape(-1, CFG.num_symbols, num_sc)[0, CFG.dmrs_symbol].cpu().numpy()
     sc, j, k = pilot_sc.cpu().numpy(), jam[0].cpu().numpy(), np.arange(num_sc)
-    linear = np.interp(k, sc, j.real) + 1j * np.interp(k, sc, j.imag)
     jammed = (a0 + k // 12 >= JAM[0]) & (a0 + k // 12 < sum(JAM))
     energy = np.mean(np.abs(j[jammed[sc]]) ** 2)
     return {
         name: float(np.mean(np.abs(est[jammed]) ** 2) / energy)
-        for name, est in (("linear", linear), ("lmmse", lmmse))
+        for name, est in (("baseline", baseline), ("lmmse", lmmse))
     }
 
 
@@ -1862,7 +1864,7 @@ def _eigen_panel(ax, ex: dict, title: str) -> None:
     for name, color in (("clean", M_BLUE), ("jammed", M_ORANGE)):
         means[name] = 10 * np.log10(along[name][kept:].mean())
         ax.hlines(means[name], kept + 0.5, eig.size + 0.5, color=color, ls="--", lw=0.8)
-    ax.text(kept / 2 + 0.5, 44, f"kept {kept}", ha="center", va="center", fontsize=8)
+    ax.text(1.5, 44, f"kept {kept}", ha="left", va="center", fontsize=8)
     ax.text((kept + eig.size) / 2 + 0.5, 44, f"other {eig.size - kept}", ha="center", va="center", fontsize=8)
     ax.annotate(
         "",
@@ -1871,7 +1873,15 @@ def _eigen_panel(ax, ex: dict, title: str) -> None:
         arrowprops={"arrowstyle": "<->", "lw": 0.6, "color": "black", "shrinkA": 0, "shrinkB": 0},
     )
     lift = means["jammed"] - means["clean"]
-    ax.text(61.5, (means["jammed"] + means["clean"]) / 2, f"{lift:.0f} dB", va="center", fontsize=8)
+    ax.text(
+        58.5,
+        (means["jammed"] + means["clean"]) / 2,
+        f"{lift:.0f} dB",
+        ha="right",
+        va="center",
+        fontsize=8,
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.6},
+    )
     ax.set(
         xlabel="Eigenvector, largest first",
         ylabel="Energy (dB)",
@@ -2302,8 +2312,10 @@ def hopping_zoom(jsr_db: float = 9.0, snr_db: float = 8.0, seed: int | None = No
 
     if not V14_NUMBERS.is_file():
         raise MissingInput(f"needs the BLER of Table I's runs in {V14_NUMBERS}")
+    if snr_db != 8.0:
+        raise ValueError("the BLER of Table I's runs under hopping is for QPSK at 8 dB SNR")
     bler = {
-        rx: _numbers_bler(V14_NUMBERS, "q9_hop", "data 9.0", rx)
+        rx: _numbers_bler(V14_NUMBERS, "q9_hop", f"data {jsr_db:.1f}", rx)
         for rx in ("nomap_prb", "nomap_shrink")
     }
     # The slot, with the estimates of the receiver without a map

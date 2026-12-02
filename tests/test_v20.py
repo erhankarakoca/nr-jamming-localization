@@ -1,5 +1,7 @@
 """Paper v20: the MATLAB look, the new and redrawn figures and two measurements (plan-v20.md)."""
 
+import re
+
 import numpy as np
 import pytest
 from matplotlib.colors import to_rgb, to_rgba
@@ -20,6 +22,7 @@ from jamloc.plotting import (
     SHADE,
     boxed_legend,
     matlab_axes,
+    paper_style,
 )
 
 
@@ -144,7 +147,8 @@ def test_zoom_row_falls_back_to_any_row_hit_on_some_symbols():
 def test_hopping_zoom_draws_the_grid_and_one_row():
     from jamloc.experiments.figures import hopping_zoom
 
-    fig, caption = hopping_zoom()
+    with paper_style():
+        fig, caption = hopping_zoom()
     grid, row = fig.axes
     assert np.size(grid.collections[0].get_array()) == 12 * 14
     centres = [bar.get_x() + bar.get_width() / 2 for bar in row.containers[0]]
@@ -159,7 +163,8 @@ def test_hopping_zoom_draws_the_grid_and_one_row():
 def test_pilot_steps_reads_left_to_right():
     from jamloc.experiments.figures import pilot_steps
 
-    fig, caption = pilot_steps()
+    with paper_style():
+        fig, caption = pilot_steps()
     titles = [ax.get_title(loc="left") for ax in fig.axes]
     assert len(titles) == 4
     assert titles[0].startswith("(a) Step 1") and titles[1] == "(b) Why the fit misses jamming"
@@ -192,12 +197,13 @@ def test_channel_error_shows_as_excess_power():
     assert np.all((d["weight"] >= 0) & (d["weight"] <= 1)) and np.all(d["assigned"] >= 0)
 
 
-def test_lmmse_passes_less_jamming_than_linear_interpolation():
+def test_lmmse_passes_less_jamming_than_the_baseline_estimator():
     from jamloc.experiments.figures import jamming_passed
 
     d = jamming_passed()
-    assert 0.55 < d["linear"] < 0.95
-    assert d["lmmse"] < 0.5 * d["linear"]
+    # the baseline's estimator averages neighbouring pilots, then interpolates linearly
+    assert 0.35 < d["baseline"] < 0.7
+    assert d["lmmse"] < 0.75 * d["baseline"]
 
 
 def test_reproducing_draws_v20_on_the_cpu_with_the_paper_unet():
@@ -206,3 +212,40 @@ def test_reproducing_draws_v20_on_the_cpu_with_the_paper_unet():
     assert 'CUDA_VISIBLE_DEVICES=""' in block and "--unet all" in block
     for name in ("hopping_zoom", "attack_maps", "pilot_steps", "shrinkage_example", "sweep-v17"):
         assert name in block
+
+
+def test_eigen_panel_labels_stay_inside_and_readable():
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from jamloc.experiments.figures import pilot_steps
+
+    with paper_style():
+        fig, _ = pilot_steps()
+        renderer = FigureCanvasAgg(fig).get_renderer()
+        eig = fig.axes[1]
+        frame = eig.get_window_extent(renderer)
+        texts = [t for t in eig.texts if t.get_text().strip()]
+        for t in texts:
+            box = t.get_window_extent(renderer)
+            inside = frame.x0 <= box.x0 and box.x1 <= frame.x1
+            assert inside and frame.y0 <= box.y0 and box.y1 <= frame.y1, t.get_text()
+    lift = [t for t in texts if t.get_text().endswith(" dB")]
+    assert lift and lift[0].get_bbox_patch() is not None  # readable over the markers
+    assert lift[0].get_bbox_patch().get_facecolor()[:3] == (1.0, 1.0, 1.0)
+
+
+def test_hopping_zoom_takes_its_bler_from_its_own_operating_point():
+    from jamloc.experiments.figures import hopping_zoom
+
+    with pytest.raises(KeyError):
+        hopping_zoom(jsr_db=6.0)  # Table I's runs give the BLER at +9 dB
+    with pytest.raises(ValueError):
+        hopping_zoom(snr_db=15.0)  # with QPSK at 8 dB SNR
+
+
+def test_results_tables_of_v20_keep_their_columns():
+    text = (REPO_ROOT / "docs" / "results.md").read_text(encoding="utf-8")
+    section = text.split("## 33. Two measurements behind paper v20", 1)[1]
+    rows = [line for line in section.splitlines() if line.startswith("|")]
+    cells = {len(re.split(r"(?<!\\)\|", row.strip().strip("|"))) for row in rows}
+    assert rows and cells == {5}  # a pipe inside a cell must be escaped

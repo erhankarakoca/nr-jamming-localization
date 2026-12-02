@@ -2637,7 +2637,7 @@ Its expected channel power is `|h_hat|^2 + e`, averaged over the PRB.
 | | PRB 10 | PRB 11 | PRB 12 | PRB 13 |
 | --- | --- | --- | --- | --- |
 | True channel power | 2.379 | 2.336 | 2.072 | 1.387 |
-| Estimate, `|h_hat|^2` | 2.706 | 1.800 | 0.862 | 1.305 |
+| Estimate, `\|h_hat\|^2` | 2.706 | 1.800 | 0.862 | 1.305 |
 | Error variance `e` | 0.231 | 0.353 | 0.326 | 0.136 |
 | Shortfall, true minus expected | -0.558 | 0.183 | 0.884 | -0.054 |
 | Mean excess power of the data cells | -0.562 | 0.210 | 0.868 | -0.050 |
@@ -2650,11 +2650,14 @@ data symbol of PRB 12 shows the same excess power. Shrinkage sees no spread alon
 each of them the row mean, 0.22 S_J. This is the faint stripe on PRB 12 in panel (b) of the attack
 maps, and the excess power of every PRB matches its shortfall to within 0.03.
 
-**M2, the jamming each interpolator passes on.** On the slot of the pilot figure (the same block
-jammer and seed) both interpolators are linear, so each is applied to the jamming part of the LS
-values alone, the LS values minus those of the same slot without the jammer's signal. Over the
-subcarriers of the jammed PRBs, linear interpolation, as in the baseline receiver, passes on 77% of
-the jamming energy of the jammed pilots (0.771). The LMMSE interpolator with every pilot trusted
-alike passes on 26% (0.263), about a third as much, because its prior keeps only the part of the
-pilot values that fits a channel with short delays. This is why the LMMSE interpolator alone
-lowers the BLER under a jammed block of pilots from 45% to 21% (Table I).
+**M2, the jamming each channel estimator passes on.** On the slot of the pilot figure (the same
+block jammer and seed) both estimators are linear, so each is applied to the jamming alone. The
+reference is the jamming part of the LS values, the LS values minus those of the same slot without
+the jammer's signal. Over the subcarriers of the jammed PRBs, the estimator of the baseline
+receiver, Sionna's LS estimator, which averages neighbouring pilots and then interpolates linearly,
+passes on 49% of the jamming energy of the jammed pilots (0.494). The LMMSE interpolator with every
+pilot trusted alike passes on 26% (0.263), about half as much, because its prior keeps only the
+part of the pilot values that fits a channel with short delays. This fits the drop of the BLER
+under a jammed block of pilots from 45% with the baseline to 21% with the LMMSE interpolator alone
+(Table I). The first version of this measurement (2 December 2026) compared plain linear
+interpolation of the raw LS values, 77%, which is not what the baseline does.
