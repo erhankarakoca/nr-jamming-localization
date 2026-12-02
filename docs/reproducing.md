@@ -456,5 +456,19 @@ uv run python -m jamloc.experiments.resolution sweep-v17 results/v11 \
     --out results/v19/figures/resolution_sweep                               # Fig. 5
 ```
 
+**Paper v20.** Every figure in the MATLAB look of `plan-v20.md`, with a new Fig. 1 that zooms into
+one PRB under the hopping jammer and the pilot weights as four steps across the page (Fig. 4). The
+figures are drawn on the CPU, since a GPU draws other slots for the same seed, and the attack maps
+use the U-Net that the paper evaluates (`--unet all`). The two measurements behind its text are in
+section 33 of `results.md`. The figures of v19 come from the tag `paper-v19`.
+
+```bash
+mkdir -p results/v20 && ln -sfn ../models results/v20/models
+CUDA_VISIBLE_DEVICES="" JAMLOC_RESULTS_DIR="$PWD/results/v20" uv run python -m jamloc.experiments.figures \
+    --unet all --only hopping_zoom attack_maps pilot_steps shrinkage_example   # Figs. 1, 3, 4, 5
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v17 results/v11 \
+    --out results/v20/figures/resolution_sweep                                   # Fig. 6
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
-`plan-v10.md` to `plan-v19.md` list what each revision of the paper adds.
+`plan-v10.md` to `plan-v20.md` list what each revision of the paper adds.

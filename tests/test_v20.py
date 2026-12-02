@@ -198,3 +198,11 @@ def test_lmmse_passes_less_jamming_than_linear_interpolation():
     d = jamming_passed()
     assert 0.55 < d["linear"] < 0.95
     assert d["lmmse"] < 0.5 * d["linear"]
+
+
+def test_reproducing_draws_v20_on_the_cpu_with_the_paper_unet():
+    text = (REPO_ROOT / "docs" / "reproducing.md").read_text(encoding="utf-8")
+    block = text.split("**Paper v20.**", 1)[1]
+    assert 'CUDA_VISIBLE_DEVICES=""' in block and "--unet all" in block
+    for name in ("hopping_zoom", "attack_maps", "pilot_steps", "shrinkage_example", "sweep-v17"):
+        assert name in block
