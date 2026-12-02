@@ -154,3 +154,17 @@ def test_hopping_zoom_draws_the_grid_and_one_row():
     assert any("BLER 60%" in t for t in texts) and any("BLER 2%" in t for t in texts)
     assert "60%" in caption and "2%" in caption
     assert min(_lettering(fig)) >= 8
+
+
+def test_pilot_steps_reads_left_to_right():
+    from jamloc.experiments.figures import pilot_steps
+
+    fig, caption = pilot_steps()
+    titles = [ax.get_title(loc="left") for ax in fig.axes]
+    assert len(titles) == 4
+    assert titles[0].startswith("(a) Step 1") and titles[1] == "(b) Why the fit misses jamming"
+    assert titles[2].startswith("(c) Steps 2 and 3") and titles[3].startswith("(d) Step 4")
+    assert len({round(ax.get_position().y0, 3) for ax in fig.axes}) == 1  # one row
+    assert len(fig.legends) == 1 and len(fig.legends[0].get_texts()) == 7
+    assert any(t.get_text().endswith(" dB") for t in fig.axes[1].texts)  # the lift of the jamming
+    assert "(d)" in caption and min(_lettering(fig)) >= 8

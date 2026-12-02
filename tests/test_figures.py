@@ -17,6 +17,7 @@ MODEL_FREE = [
     "shrinkage_example",
     "pilot_weights",
     "hopping_zoom",
+    "pilot_steps",
 ]
 
 

@@ -44,9 +44,12 @@ from jamloc.plotting import (
     HEAT_MAX,
     JAMMED,
     M_BLUE,
+    M_ORANGE,
     MARKED,
     PARULA,
     RECEIVER_STYLE,
+    SHADE,
+    TRUE_CHANNEL,
     boxed_legend,
     matlab_axes,
     new_figure,
@@ -1763,6 +1766,152 @@ def pilot_weights(jsr_db: float = 6.0, snr_db: float = 15.0, subspace: bool = Fa
     return fig, caption
 
 
+def _eigen_panel(ax, ex: dict, title: str) -> None:
+    """Why the smooth fit misses jamming (paper v20): the energy of the LS values along each
+    eigenvector of the pilots' correlation, with and without the jammer, against the channel's
+    expected energy. The kept directions are shaded, and a double arrow gives how far jamming
+    lifts the mean energy of the other directions."""
+    kept, eig, along = ex["kept"], ex["eig"], ex["along"]
+    i = np.arange(1, eig.size + 1)
+
+    def db(v):
+        return np.maximum(10 * np.log10(np.maximum(v, 1e-30)), SUBSPACE_FLOOR_DB)
+
+    ax.axvspan(0.5, kept + 0.5, color=SHADE, lw=0, zorder=0)
+    shown = eig > 10 ** (SUBSPACE_FLOOR_DB / 10)
+    ax.plot(i[shown], db(eig[shown]), color="black", ls="-.", lw=1.0)
+    ax.plot(i, db(along["clean"]), "o", ms=2.2, mfc="none", mew=0.5, color=M_BLUE)
+    ax.plot(i, db(along["jammed"]), "s", ms=2.2, mec="none", color=M_ORANGE)
+    means = {}
+    for name, color in (("clean", M_BLUE), ("jammed", M_ORANGE)):
+        means[name] = 10 * np.log10(along[name][kept:].mean())
+        ax.hlines(means[name], kept + 0.5, eig.size + 0.5, color=color, ls="--", lw=0.8)
+    ax.text(kept / 2 + 0.5, 44, f"kept {kept}", ha="center", va="center", fontsize=8)
+    ax.text((kept + eig.size) / 2 + 0.5, 44, f"other {eig.size - kept}", ha="center", va="center", fontsize=8)
+    ax.annotate(
+        "",
+        xy=(60, means["jammed"]),
+        xytext=(60, means["clean"]),
+        arrowprops={"arrowstyle": "<->", "lw": 0.6, "color": "black", "shrinkA": 0, "shrinkB": 0},
+    )
+    lift = means["jammed"] - means["clean"]
+    ax.text(61.5, (means["jammed"] + means["clean"]) / 2, f"{lift:.0f} dB", va="center", fontsize=8)
+    ax.set(
+        xlabel="Eigenvector, largest first",
+        ylabel="Energy (dB)",
+        xlim=(0.5, eig.size + 0.5),
+        ylim=(SUBSPACE_FLOOR_DB - 4, 52),
+        xticks=[1, kept, 36, eig.size],
+        yticks=[-20, 0, 20, 40],
+    )
+    ax.set_title(title, loc="left", pad=3)
+
+
+def pilot_steps(jsr_db: float = 6.0, snr_db: float = 15.0):
+    """Fig. 4 of paper v20: the pilot weights of one slot with pilot jamming on PRBs ``JAM``,
+    in four panels across the page that follow the receiver's steps: the LS values and their
+    smooth fit, why the fit misses jamming, the residual of each PRB that sets the weights, and
+    the channel estimate with every pilot alike and with the weights."""
+    from matplotlib.lines import Line2D
+
+    a0, n = ALLOC
+    ex = _pilot_weight_example(jsr_db, snr_db)
+    ls, smooth, sc, r_db = np.abs(ex["ls"]), np.abs(ex["smooth"]), ex["sc"], ex["r_db"]
+    true, alike, weighted = np.abs(ex["true"]), np.abs(ex["alike"]), np.abs(ex["weighted"])
+    jammed_prb = ex["jammed_prb"]
+    numbers = np.arange(a0, a0 + n)
+    x_all = a0 - 0.5 + (np.arange(true.size) + 0.5) / 12
+    x_p, jammed_p = x_all[sc], jammed_prb[sc // 12]
+    prb_ticks = [a0, JAM[0], sum(JAM) - 1, a0 + n - 1]
+    true_style = {"color": TRUE_CHANNEL, "lw": 2.2, "solid_capstyle": "butt"}
+
+    width, height, left, gap, bottom, panel_h = TEXT_WIDTH, 2.0, 0.42, 0.42, 0.72, 1.0
+    panel_w = (width - left - 0.08 - 3 * gap) / 4
+    fig = Figure(figsize=(width, height))
+    fit, eig, res, est = (
+        fig.add_axes(
+            ((left + k * (panel_w + gap)) / width, bottom / height, panel_w / width, panel_h / height)
+        )
+        for k in range(4)
+    )
+    for ax in (fit, res, est):
+        ax.axvspan(JAM[0] - 0.5, sum(JAM) - 0.5, color=SHADE, lw=0, zorder=0)
+        ax.set(xlabel="PRB", xlim=(a0 - 0.5, a0 + n - 0.5), xticks=prb_ticks)
+
+    # (a) Step 1: the LS value of every pilot against the smooth fit and the true channel
+    fit.plot(x_all, true, **true_style)
+    fit.plot(x_p, smooth, color="black", lw=0.8)
+    fit.plot(x_p[~jammed_p], ls[~jammed_p], "o", ms=2.6, mfc="none", mew=0.6, color=M_BLUE)
+    fit.plot(x_p[jammed_p], ls[jammed_p], "s", ms=2.6, mec="none", color=M_ORANGE)
+    fit.set(ylabel="Magnitude", ylim=(0, 1.15 * ls.max()))
+    fit.set_title("(a) Step 1, LS values and fit", loc="left", pad=3)
+
+    # (b) Why the fit cannot follow the jammed pilots
+    _eigen_panel(eig, ex, "(b) Why the fit misses jamming")
+
+    # (c) Steps 2 and 3: the residual of each PRB, which sets the weight of its pilots
+    res.bar(numbers, r_db, width=0.6, color=np.where(jammed_prb, M_ORANGE, M_BLUE))
+    res.axhline(0, color="black", lw=0.6)
+    top = max(30.0, 1.15 * float(r_db.max()))
+    res.text(a0 + n - 1.1, 0.88 * top, r"weight $1/R_b$", ha="right", fontsize=8)
+    res.set(ylabel=r"$R_b$ (dB)", ylim=(min(-4.0, 1.2 * float(r_db.min())), top))
+    res.set_title("(c) Steps 2 and 3, residual", loc="left", pad=3)
+
+    # (d) Step 4: the channel estimate with every pilot alike and with the pilot weights
+    est.plot(x_all, true, **true_style)
+    est.plot(x_all, alike, color=M_ORANGE, ls="--", lw=0.9)
+    est.plot(x_all, weighted, color=M_BLUE, lw=1.0)
+    est.set(ylabel="Magnitude", ylim=(0, 1.15 * max(alike.max(), true.max())))
+    est.set_title("(d) Step 4, channel estimate", loc="left", pad=3)
+
+    for ax in (fit, eig, res, est):
+        ax.grid(False)
+        matlab_axes(ax)
+        ax.tick_params(pad=2)
+    boxed_legend(
+        fig,
+        [
+            Line2D([], [], label="True channel", **true_style),
+            Line2D([], [], color="black", lw=0.8, label="Smooth fit"),
+            Line2D([], [], color="black", ls="-.", lw=1.0, label="Expected channel energy"),
+            Line2D([], [], ls="none", marker="o", ms=3, mfc="none", mew=0.6, color=M_BLUE, label="Clean"),
+            Line2D([], [], ls="none", marker="s", ms=3, mec="none", color=M_ORANGE, label="Jammed"),
+            Line2D([], [], color=M_ORANGE, ls="--", lw=0.9, label="Pilots alike"),
+            Line2D([], [], color=M_BLUE, lw=1.0, label="Pilot weights"),
+        ],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.0),
+        ncols=7,
+        handlelength=1.5,
+        handletextpad=0.4,
+        columnspacing=0.8,
+    )
+
+    kept, eig_values, along, nmse = ex["kept"], ex["eig"], ex["along"], ex["nmse"]
+    caption = (
+        f"Pilot weights in one slot with pilot-only jamming of PRBs {JAM[0]}-{sum(JAM) - 1} "
+        f"({jsr_db:+g} dB JSR, TDL-C, {snr_db:g} dB SNR, the UE on PRBs {a0}-{a0 + n - 1}), in "
+        "the steps of the receiver. (a) The LS value of every pilot, the smoothest frequency "
+        "response that a channel with delays up to 3 us can have (the projection onto the delay "
+        "subspace) and the true channel. (b) The energy of the LS values along each of the "
+        f"{eig_values.size} eigenvectors of the pilots' correlation, with and without the jammer's "
+        "received signal (same channel and noise), against the channel's expected energy, all "
+        f"relative to the noise of one LS value. The first {kept} eigenvectors (shaded) span the "
+        "smooth fit, and the others hold only noise and jamming, on average "
+        f"{_fmt_db(10 * np.log10(along['clean'][kept:].mean()))} without jamming and "
+        f"{_fmt_db(10 * np.log10(along['jammed'][kept:].mean()))} with it (dashed). (c) The "
+        "residual of each PRB, the pilot energy outside the subspace over its value without "
+        f"jamming, {r_db[jammed_prb].min():.1f} to {r_db[jammed_prb].max():.1f} dB on the jammed "
+        f"PRBs and {r_db[~jammed_prb].min():.1f} to {r_db[~jammed_prb].max():.1f} dB on the "
+        "others. (d) The LMMSE channel estimate with every pilot trusted alike and with each "
+        "pilot's noise variance multiplied by the residual of its PRB. On the jammed PRBs, the "
+        f"normalized squared error is {nmse['alike', 'jammed']:.1f} dB with the pilots alike and "
+        f"{nmse['weighted', 'jammed']:.1f} dB with the weights, and on the other PRBs "
+        f"{nmse['alike', 'clean']:.1f} and {nmse['weighted', 'clean']:.1f} dB."
+    )
+    return fig, caption
+
+
 def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
     """The data cells of one PRB row under a block jammer and under a hopping jammer: each cell's
     own estimate of the jamming power, the row mean, and the value after shrinkage."""
@@ -2374,6 +2523,7 @@ FIGURES = {
     "shrinkage_example": shrinkage_example,
     "pilot_weights": pilot_weights,
     "pilot_subspace": lambda: pilot_weights(subspace=True),
+    "pilot_steps": pilot_steps,
     "after_decoding": after_decoding,
     "system_views": system_views,
     "data_aided_passes": data_aided_passes,
