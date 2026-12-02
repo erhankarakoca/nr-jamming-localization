@@ -26,6 +26,8 @@ from matplotlib.figure import Figure
 
 from jamloc.plotting import (
     RECEIVER_STYLE,
+    boxed_legend,
+    matlab_axes,
     new_figure,
     paper_style,
     plot_bler,
@@ -320,6 +322,7 @@ def sweep_grid(
                 plot_bler(ax, x, [p[1][0] for p in points], [p[1][1] for p in points], style, label)
             ax.set_yscale("log")
             ax.set_title(title)
+            matlab_axes(ax)
             if xticks is not None:
                 ax.set_xticks(xticks)
         for row_fig in row_figs:  # one axis title per row
@@ -348,7 +351,7 @@ def sweep_grid(
         if zero_points:
             handles.append(zero_error_handle())
             labels.append(handles[-1].get_label())
-        fig.legend(handles, labels, loc="outside lower center", ncols=legend_cols)
+        boxed_legend(fig, handles, labels, loc="outside lower center", ncols=legend_cols)
     save(fig, out)
 
 

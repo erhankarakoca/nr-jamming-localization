@@ -168,3 +168,13 @@ def test_pilot_steps_reads_left_to_right():
     assert len(fig.legends) == 1 and len(fig.legends[0].get_texts()) == 7
     assert any(t.get_text().endswith(" dB") for t in fig.axes[1].texts)  # the lift of the jamming
     assert "(d)" in caption and min(_lettering(fig)) >= 8
+
+
+def test_shrinkage_example_in_the_matlab_look():
+    from jamloc.experiments.figures import shrinkage_example
+
+    fig, _ = shrinkage_example()
+    colours = [p.get_facecolor()[:3] for ax in fig.axes for p in ax.patches]
+    assert to_rgb(SHADE) in colours and to_rgb("#D55E00") not in colours
+    assert fig.legends[0].get_frame().get_edgecolor() == to_rgba("black")
+    assert min(_lettering(fig)) >= 8

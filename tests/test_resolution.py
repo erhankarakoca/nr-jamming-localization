@@ -126,3 +126,19 @@ def test_sweep_with_16qam_groups_its_panels_on_one_axis(tmp_path, monkeypatch):
     ]
     assert len({ax.get_ylim() for ax in axes}) == 1 and axes[0].get_ylim()[0] <= 2e-4
     assert axes[4].get_lines()  # the 16-QAM hopping curve is drawn in the last panel
+
+
+def test_sweep_grid_in_the_matlab_look(tmp_path, monkeypatch):
+    from matplotlib.axes import Axes
+    from matplotlib.colors import to_rgba
+
+    _run(tmp_path / "case" / "recovery", 0, [("nomap_shrink", "data", "9.0", 5, 1000)], {})
+    saved = {}
+    monkeypatch.setattr(resolution, "save", lambda fig, out: saved.setdefault("fig", fig))
+    layout = [[("QPSK", [("case", "recovery_C_hopping", "data", "(a) Test")])]]
+    resolution.sweep_grid(tmp_path, layout, tmp_path / "out", resolution.SWEEP_RECEIVERS_V17)
+    fig = saved["fig"]
+    frame = fig.legends[0].get_frame()
+    assert frame.get_edgecolor() == to_rgba("black") and frame.get_linewidth() == 0.6
+    ax = fig.findobj(Axes)[0]
+    assert ax.xaxis.get_major_ticks()[0].tick2line.get_visible()

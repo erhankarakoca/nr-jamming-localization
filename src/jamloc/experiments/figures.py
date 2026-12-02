@@ -44,6 +44,7 @@ from jamloc.plotting import (
     HEAT_MAX,
     JAMMED,
     M_BLUE,
+    M_GREY,
     M_ORANGE,
     MARKED,
     PARULA,
@@ -1951,7 +1952,7 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
             sym = np.flatnonzero(~np.isnan(est["cell"][r]))  # the data symbols
             for s in sym[est["truth"][r, sym]]:
                 for a in (ax, wax):
-                    a.axvspan(s - 0.5, s + 0.5, color=JAM_COLOR, alpha=0.15, lw=0)
+                    a.axvspan(s - 0.5, s + 0.5, color=SHADE, lw=0)
             own, shrunk = est["cell"][r, sym], est["shrink"][r, sym]
             ax.plot(
                 sym, est["power"][r, sym], "_", ms=7, mew=1.3, color="black", label="True power"
@@ -1964,7 +1965,7 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
                 ms=3,
                 mfc="none",
                 mew=0.7,
-                color="0.45",
+                color=M_GREY,
                 elinewidth=0.6,
                 capsize=1.2,
                 label="Cell estimate",
@@ -1994,13 +1995,16 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
                 wax.text(6.5, 0.5, "every weight is 0", ha="center", va="center", fontsize=8)
             wax.set(xlabel="OFDM symbol", xticks=[0, 4, 8, 13], ylim=(0, 1), yticks=[0, 1])
             wax.grid(False)
+            matlab_axes(ax)
+            matlab_axes(wax)
         axes[0, 0].set_ylabel("Power / $S_J$")
         axes[1, 0].set_ylabel(r"$\alpha_{b,l}$")
         handles, labels = axes[0, 1].get_legend_handles_labels()
         order = [
             labels.index(x) for x in ("True power", "Cell estimate", "PRB average", "Shrinkage")
         ]
-        fig.legend(
+        boxed_legend(
+            fig,
             [handles[i] for i in order],
             [labels[i] for i in order],
             loc="outside lower center",
