@@ -29,15 +29,28 @@ CHARCOAL = "#333333"
 GRID_COLOR = "#DADADA"
 OKABE_ITO = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#333333"]
 
+# The MATLAB look of paper v20 (plan-v20.md): MATLAB's default line colours, a light grey for
+# shaded spans and the thick true channel, and the colours of the resource-grid figures
+M_BLUE, M_ORANGE, M_GREEN, M_PURPLE, M_GREY = "#0072BD", "#D95319", "#77AC30", "#7E2F8E", "#7F7F7F"
+SHADE, TRUE_CHANNEL = "#EDEDED", "#A0A0A0"
+CELL_LINE, DMRS_CELL, MARKED = "#C8C8C8", "#E3E3E3", "#C00000"
+# Jamming power on the grid: MATLAB's hot map reversed, so that no jamming is white, and cut
+# before its black end. Values below HEAT_FLOOR are drawn as background, and the scale stops at
+# HEAT_MAX, both in units of the jammer's power per resource element.
+HEAT_CMAP = LinearSegmentedColormap.from_list(
+    "hot_v20", [mpl.colormaps["hot"](1 - 0.92 * k / 63) for k in range(64)]
+)
+HEAT_FLOOR, HEAT_MAX = 0.03, 1.5
+
 # One style per receiver wherever it appears: (label, colour, marker, line style, filled marker).
 # Marker and dash keep the curves apart in grayscale. The hollow downward triangle is reserved
 # for points without a block error (``plot_bler``).
 RECEIVER_STYLE = {
     "standard": ("Baseline receiver", "#000000", "x", ":", True),
-    "nomap_prb": ("No map, PRB average", "#8C8C8C", "s", "--", False),
-    "nomap_shrink": ("No map, shrinkage", "#009E73", "D", "-", True),
-    "evm_shrink": ("EVM map, shrinkage", "#CC79A7", "P", "-.", True),
-    "p_r_e_shrink": ("U-Net map, shrinkage", "#0072B2", "o", "-", True),
+    "nomap_prb": ("No map, PRB average", M_GREY, "s", "--", False),
+    "nomap_shrink": ("No map, shrinkage", M_GREEN, "D", "-", True),
+    "evm_shrink": ("EVM map, shrinkage", M_PURPLE, "P", "-.", True),
+    "p_r_e_shrink": ("U-Net map, shrinkage", M_BLUE, "o", "-", True),
     "true_shrink": ("True map, shrinkage", CHARCOAL, "^", (0, (2.5, 1.5)), False),
 }
 
@@ -115,6 +128,26 @@ def new_figure(width: float = COLUMN_WIDTH, height: float = 2.4, **subplot_kw):
     """Figure and axes; call inside ``paper_style()`` so labels get the paper fonts."""
     fig = Figure(figsize=(width, height), layout="constrained")
     return fig, fig.subplots(**subplot_kw)
+
+
+def matlab_axes(ax) -> None:
+    """Axes as MATLAB draws them: ticks inside on all four sides and a 0.6 pt box. The grid and
+    the tick labels stay as they are."""
+    ax.tick_params(which="major", direction="in", length=2.5, width=0.5, top=True, right=True)
+    for spine in ax.spines.values():
+        spine.set_linewidth(0.6)
+
+
+def boxed_legend(target, handles, labels=None, **kwargs):
+    """Legend of a figure or axes in a square box with a 0.6 pt black edge on opaque white.
+    ``kwargs`` go to ``legend`` and may set the placement."""
+    style = {"frameon": True, "fancybox": False, "edgecolor": "black", "framealpha": 1}
+    if labels is None:
+        legend = target.legend(handles=handles, **(style | kwargs))
+    else:
+        legend = target.legend(handles, labels, **(style | kwargs))
+    legend.get_frame().set_linewidth(0.6)
+    return legend
 
 
 def save(fig: Figure, path_without_suffix: Path) -> None:
