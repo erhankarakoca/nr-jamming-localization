@@ -245,7 +245,7 @@ def test_hopping_zoom_takes_its_bler_from_its_own_operating_point():
 
 def test_results_tables_of_v20_keep_their_columns():
     text = (REPO_ROOT / "docs" / "results.md").read_text(encoding="utf-8")
-    section = text.split("## 33. Two measurements behind paper v20", 1)[1]
+    section = text.split("## 33. Two measurements behind paper v20", 1)[1].split("\n## ", 1)[0]
     rows = [line for line in section.splitlines() if line.startswith("|")]
     cells = {len(re.split(r"(?<!\\)\|", row.strip().strip("|"))) for row in rows}
     assert rows and cells == {5}  # a pipe inside a cell must be escaped
