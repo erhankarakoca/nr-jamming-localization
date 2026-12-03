@@ -333,3 +333,36 @@ def test_general_unet_is_loaded_once_unless_gen_receivers_are_asked_for(tmp_path
         with pytest.raises(Loaded):
             recovery.simulate("C", 15.0, [9.0], 8, 1, 10, seed=0, only=only, unet="general")
         assert calls.count("gen") == expected
+
+
+def test_first_dmrs_jammer_attacks_the_pilots_and_both(tmp_path, monkeypatch):
+    # With two DMRS symbols, a jammer on the front-loaded one only: its pilot attack and its pilot
+    # and data attack differ from the nominal ones (its data attack does not)
+    from jamloc.experiments import recovery
+
+    monkeypatch.setenv("JAMLOC_DATA_DIR", str(tmp_path))
+    (tmp_path / "val_gen.npz").touch()
+    monkeypatch.setattr(recovery, "load", lambda split: {})
+    monkeypatch.setattr(recovery, "load_model", lambda *args, **kwargs: None)
+    monkeypatch.setattr(recovery, "checkpoint_path", lambda *a, **k: Path(__file__))
+    monkeypatch.setattr(recovery, "val_threshold", lambda *args, **kwargs: 0.0)
+    links = []
+
+    class Link:
+        def __init__(self, cfg):
+            self.cfg = cfg
+            links.append(cfg)
+
+    def point(link, detectors, scenario_fn, receivers, *args, **kwargs):
+        return {rx: (0, 1, 0, 1) for rx in receivers}, {}
+
+    monkeypatch.setattr(recovery, "JammedPUSCHLink", Link)
+    monkeypatch.setattr(recovery, "simulate_point", point)
+    rows, _ = recovery.simulate(
+        "C", 8.0, [9.0], 8, 1, 10, 0, ["standard"], jammer="first_dmrs", dmrs2=True
+    )
+    assert links[0].jammer_dmrs == "first" and links[0].dmrs_symbols == (2, 11)
+    assert [r["attack"] for r in rows] == ["pilot", "partial"]
+    # with one DMRS symbol it would be the nominal jammer
+    with pytest.raises(ValueError, match="two DMRS"):
+        recovery.simulate("C", 8.0, [9.0], 8, 1, 10, 0, ["standard"], jammer="first_dmrs")

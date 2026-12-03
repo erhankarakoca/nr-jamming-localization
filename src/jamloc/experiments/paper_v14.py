@@ -46,8 +46,14 @@ CASES = {
     case: (paper_v11.CASES[case][0], QPSK_ARMS if case.startswith("q9") else ARMS)
     for case in ("q9", "q9_hop", "q9_pulse", "q9_whole", "m16_9", "m16_9hop", "m64_9", "m64_9hop")
 }
-# With two DMRS symbols the text quotes only the pilot attack
-CASES["d2_9"] = ((*paper_v11.QPSK, "--dmrs2", "--attacks", "pilot", "--jsr-db", "9"), ARMS)
+# With two DMRS symbols: the pilot attack on both DMRS symbols, and (for the table of v21) on
+# the first one only, on the pilots and data, hopping, and on every pilot
+D2 = (*paper_v11.QPSK, "--dmrs2")
+CASES["d2_9"] = ((*D2, "--attacks", "pilot", "--jsr-db", "9"), ARMS)
+CASES["d2_9_first"] = ((*D2, "--jammer", "first_dmrs", "--attacks", "pilot", "--jsr-db", "9"), ARMS)
+CASES["d2_9_both"] = ((*D2, "--attacks", "partial", "--jsr-db", "9"), ARMS)
+CASES["d2_9_hop"] = ((*D2, "--jammer", "hopping", "--attacks", "partial", "--jsr-db", "9"), ARMS)
+CASES["d2_9_whole"] = ((*D2, "--attacks", "pilot_whole_allocation", "--jsr-db", "9"), ARMS)
 # Differences the text may quote: (receiver, reference), those of v11 first
 PAIRS = (
     *paper_v11.PAIRS,
@@ -72,12 +78,19 @@ TABLE_ROWS = (
     ("q9_hop", "partial", "9.0", "QPSK", "Hopping, both"),
     ("q9_pulse", "partial", "9.0", "QPSK", "Pulsed, both"),
     ("q9_whole", "pilot_whole_allocation", "9.0", "QPSK", "Every pilot"),
+    ("d2_9", "pilot", "9.0", "QPSK, 2 DMRS", "Block, pilot"),
+    ("d2_9_first", "pilot", "9.0", "QPSK, 2 DMRS", "Block, 1st DMRS"),
+    ("d2_9_both", "partial", "9.0", "QPSK, 2 DMRS", "Block, both"),
+    ("d2_9_hop", "partial", "9.0", "QPSK, 2 DMRS", "Hopping, both"),
+    ("d2_9_whole", "pilot_whole_allocation", "9.0", "QPSK, 2 DMRS", "Every pilot"),
     ("m16_9", "partial", "9.0", "16-QAM", "Block, both"),
     ("m16_9hop", "partial", "9.0", "16-QAM", "Hopping, both"),
     ("m64_9", "partial", "9.0", "64-QAM", "Block, both"),
     ("m64_9hop", "partial", "9.0", "64-QAM", "Hopping, both"),
 )
 TABLE_COLUMNS = (*ATTRIBUTION, "evm_shrink", "block_shrink", "p_r_e_shrink", "true_shrink")
+# Groups whose name is too wide for the first column: its lines, one per row
+GROUP_LINES = {"QPSK, 2 DMRS": ("QPSK,", "2 DMRS")}
 
 
 def commands(root: Path, cases, seeds=SEEDS) -> list[tuple[Path, list[str], Path]]:
@@ -174,14 +187,16 @@ def _percent(errors: int, blocks: int) -> str:
 def table(root: Path) -> str:
     """The body rows of Table III in LaTeX: the BLER (%) of every receiver of ``TABLE_COLUMNS``
     at every point of ``TABLE_ROWS``, with ``--`` where a receiver did not run. The group is
-    named on its first row, and a rule separates the groups."""
-    lines, last = [], None
+    named on its first rows (``GROUP_LINES``), and a rule separates the groups."""
+    lines, last, row = [], None, 0
     for case, attack, jsr, group, label in TABLE_ROWS:
         if last is not None and group != last:
             lines.append(r"    \midrule")
+        row = row + 1 if group == last else 0
         c = paper_v11.counts(root / case / "recovery")
         cells = [_percent(*c.get((attack, jsr, rx), (0, 0))) for rx in TABLE_COLUMNS]
-        name = group if group != last else ""
+        names = GROUP_LINES.get(group, (group,))
+        name = names[row] if row < len(names) else ""
         lines.append(f"    {name} & {label} & " + " & ".join(cells) + r" \\")
         last = group
     return "\n".join(lines)

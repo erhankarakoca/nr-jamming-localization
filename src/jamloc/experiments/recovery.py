@@ -278,11 +278,13 @@ NEST_DETECTORS = {"power_threshold": "val_nest", "block_test": "val_nest", "fuse
 # The arms of the resolution study added to the whole-allocation case
 RESOLUTION = tuple(rx for rx in RECEIVERS if rx.startswith(("nomap_", "evm_")))
 RESOLUTION += ("p_r_e_prb2", "p_r_e_prb4", "true_prb_shrink")
-# Jammers: the nominal one, or one whose support is not a block of whole PRB rows
+# Jammers: the nominal one, one whose support is not a block of whole PRB rows, or (with two DMRS
+# symbols) one that jams only the front-loaded DMRS symbol
 JAMMERS = {
     "nominal": {},
     "pulsed": {"jammer_duty": 0.5},
     "hopping": {"jammer_hopping": True},
+    "first_dmrs": {"jammer_dmrs": "first"},
 }
 STYLE = {
     "standard": {"label": "No protection", "color": "#000000", "marker": "x", "linestyle": ":"},
@@ -715,7 +717,10 @@ def simulate(
     (``"none"``, ``"pilot"``, ``"data"``, ``"partial"``, ``"pilot_whole_allocation"``).
     ``jam_size``: PRBs of the pilot, data and partial-band attacks (inside the allocation).
     ``unet``: the training of the ``p_r_e_*`` receivers' U-Net (``UNETS``). ``dmrs2``: a second
-    DMRS symbol in every slot (symbol 11), which every pilot attack also jams."""
+    DMRS symbol in every slot (symbol 11), which every pilot attack also jams, except with the
+    ``first_dmrs`` jammer."""
+    if jammer == "first_dmrs" and not dmrs2:
+        raise ValueError("the first_dmrs jammer needs two DMRS symbols (dmrs2)")
     cfg = dataclasses.replace(SimConfig(), noise_estimate=noise_estimate, **JAMMERS[jammer])
     if mcs_index is not None:  # another MCS: the detectors were trained on the default one
         cfg = dataclasses.replace(cfg, mcs_index=mcs_index)
@@ -776,6 +781,8 @@ def simulate(
         whole += tuple(DATA_AIDED)
         whole += ("gen_soft", "gen_shrink", "pr_shrink", "resnet_shrink", "block_shrink")
         cases.append(("pilot", True, whole))  # per PRB = exact here
+    elif jammer == "first_dmrs":  # its data attack is the nominal one
+        cases = [(attack, False, tuple(RECEIVERS)) for attack in ("pilot", "partial")]
     else:  # a pulsed or hopping pilot attack is the nominal one (it has a single OFDM symbol)
         cases = [(attack, False, tuple(RECEIVERS)) for attack in ("data", "partial")]
     # leave out receivers whose detector is not available (e.g. a model that was not trained)
