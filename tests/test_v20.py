@@ -245,7 +245,27 @@ def test_hopping_zoom_takes_its_bler_from_its_own_operating_point():
 
 def test_results_tables_of_v20_keep_their_columns():
     text = (REPO_ROOT / "docs" / "results.md").read_text(encoding="utf-8")
-    section = text.split("## 33. Two measurements behind paper v20", 1)[1]
+    section = text.split("## 33. Two measurements behind paper v20", 1)[1].split("\n## ", 1)[0]
     rows = [line for line in section.splitlines() if line.startswith("|")]
     cells = {len(re.split(r"(?<!\\)\|", row.strip().strip("|"))) for row in rows}
     assert rows and cells == {5}  # a pipe inside a cell must be escaped
+
+
+def test_residual_panel_names_the_weight_of_the_pilot_variance():
+    # q_p = sigma^2 max(R_b, 1): a PRB whose residual is below 1 keeps the weight of a clean one
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from jamloc.experiments.figures import pilot_steps
+
+    with paper_style():
+        fig, _ = pilot_steps()
+        renderer = FigureCanvasAgg(fig).get_renderer()
+        res = fig.axes[2]
+        (label,) = [t for t in res.texts if "weight" in t.get_text()]
+        assert label.get_text() == r"weight $1/\max(R_b, 1)$"
+        frame, box = res.get_window_extent(renderer), label.get_window_extent(renderer)
+        assert frame.x0 <= box.x0 and box.x1 <= frame.x1 and box.y1 <= frame.y1
+        # at least 6 pt above every bar under it
+        bars = [bar.get_window_extent(renderer) for bar in res.containers[0]]
+        gap = 6 * fig.dpi / 72
+        assert all(bar.y1 + gap < box.y0 or bar.x1 < box.x0 or box.x1 < bar.x0 for bar in bars)

@@ -1,0 +1,2 @@
+[C hopping true seed 0] partial                JSR  +9.0 dB: standard 0.766  lmmse 0.625  true_soft 0.019  true_prb_soft 0.555  p_r_e_shrink 0.019  true_shrink 0.019  nomap_prb 0.555  nomap_cell 0.021  nomap_shrink 0.022  evm_shrink 0.336  nomap_pw 0.573
+Wrote results/v14/d2_9_hop/recovery/recovery_C_hopping_snr8_dmrs2.csv and the main, ablation and map-source figures (.pdf/.png)

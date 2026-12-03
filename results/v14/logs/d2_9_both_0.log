@@ -1,0 +1,2 @@
+[C nominal true seed 0] partial                JSR  +9.0 dB: standard 0.938  lmmse 0.898  true_soft 0.065  true_prb_soft 0.065  p_r_e_shrink 0.068  true_shrink 0.068  nomap_prb 0.079  nomap_cell 0.085  nomap_shrink 0.078  evm_shrink 0.742  nomap_pw 0.750
+Wrote results/v14/d2_9_both/recovery/recovery_C_snr8_dmrs2.csv and the main, ablation and map-source figures (.pdf/.png)

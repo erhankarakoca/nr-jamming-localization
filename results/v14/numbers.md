@@ -98,3 +98,35 @@
 
 - pilot 9.0: p_r_e_shrink - nomap_shrink -0.25 (-0.36 to -0.15); true_shrink - nomap_shrink -0.26 (-0.37 to -0.15); p_r_e_shrink - true_shrink +0.01 (-0.02 to +0.04); nomap_shrink - nomap_cell -0.16 (-0.24 to -0.08); nomap_prb - standard -34.52 (-38.09 to -31.03); evm_shrink - nomap_shrink +6.40 (+5.52 to +7.37); true_soft - true_shrink +0.00 (-0.03 to +0.03); nomap_prb - nomap_shrink +0.01 (-0.03 to +0.06); true_prb_soft - true_soft -0.00 (-0.03 to +0.03); nomap_shrink - true_shrink +0.26 (+0.15 to +0.37); lmmse - standard -27.70 (-31.04 to -24.39); nomap_pw - lmmse -6.43 (-7.41 to -5.55); nomap_shrink - nomap_pw +0.14 (+0.06 to +0.23); nomap_pw - true_shrink +0.12 (+0.04 to +0.21)
 
+### d2_9_first
+
+| point | standard | nomap_prb | nomap_shrink | evm_shrink | p_r_e_shrink | true_soft | true_shrink | nomap_cell | true_prb_soft | lmmse | nomap_pw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pilot 9.0 | 15.6 | 0.143 | 0.137 | 2.68 | 0.12 | 0.12 | 0.12 | 0.146 | 0.12 | 2.67 | 0.127 |
+
+- pilot 9.0: p_r_e_shrink - nomap_shrink -0.02 (-0.04 to +0.00); true_shrink - nomap_shrink -0.02 (-0.04 to +0.00); p_r_e_shrink - true_shrink +0.00 (-0.01 to +0.01); nomap_shrink - nomap_cell -0.01 (-0.03 to +0.01); nomap_prb - standard -15.35 (-17.29 to -13.58); evm_shrink - nomap_shrink +2.55 (+2.22 to +2.93); true_soft - true_shrink +0.00 (-0.01 to +0.01); nomap_prb - nomap_shrink +0.01 (-0.01 to +0.02); true_prb_soft - true_soft -0.00 (-0.01 to +0.01); nomap_shrink - true_shrink +0.02 (-0.00 to +0.04); lmmse - standard -12.77 (-14.56 to -11.12); nomap_pw - lmmse -2.55 (-2.92 to -2.22); nomap_shrink - nomap_pw +0.01 (-0.01 to +0.03); nomap_pw - true_shrink +0.01 (-0.01 to +0.03)
+
+### d2_9_both
+
+| point | standard | nomap_prb | nomap_shrink | evm_shrink | p_r_e_shrink | true_soft | true_shrink | nomap_cell | true_prb_soft | lmmse | nomap_pw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| partial 9.0 | 91.4 | 7.74 | 7.85 | 74.5 | 6.97 | 6.89 | 6.97 | 8.63 | 6.89 | 86.7 | 76.6 |
+
+- partial 9.0: p_r_e_shrink - nomap_shrink -0.82 (-1.20 to -0.47); true_shrink - nomap_shrink -0.82 (-1.20 to -0.47); p_r_e_shrink - true_shrink +0.00 (-0.12 to +0.12); nomap_shrink - nomap_cell -0.70 (-1.07 to -0.36); nomap_prb - standard -81.51 (-84.90 to -77.03); evm_shrink - nomap_shrink +64.32 (+59.13 to +68.77); true_soft - true_shrink -0.03 (-0.22 to +0.16); nomap_prb - nomap_shrink -0.11 (-0.30 to +0.07); true_prb_soft - true_soft -0.00 (-0.12 to +0.12); nomap_shrink - true_shrink +0.82 (+0.47 to +1.20); lmmse - standard -4.69 (-7.14 to -2.55); nomap_pw - lmmse -10.16 (-13.45 to -7.06); nomap_shrink - nomap_pw -66.41 (-70.76 to -61.26); nomap_pw - true_shrink +67.19 (+62.07 to +71.51)
+
+### d2_9_hop
+
+| point | standard | nomap_prb | nomap_shrink | evm_shrink | p_r_e_shrink | true_soft | true_shrink | nomap_cell | true_prb_soft | lmmse | nomap_pw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| partial 9.0 | 79.9 | 59.4 | 2.26 | 36.1 | 1.81 | 1.65 | 1.64 | 2.11 | 59.1 | 64.1 | 60.3 |
+
+- partial 9.0: p_r_e_shrink - nomap_shrink -0.44 (-0.62 to -0.27); true_shrink - nomap_shrink -0.60 (-0.77 to -0.45); p_r_e_shrink - true_shrink +0.16 (+0.08 to +0.24); nomap_shrink - nomap_cell +0.14 (+0.04 to +0.24); nomap_prb - standard -20.57 (-25.08 to -15.98); evm_shrink - nomap_shrink +34.53 (+30.87 to +38.28); true_soft - true_shrink +0.00 (-0.04 to +0.04); nomap_prb - nomap_shrink +57.55 (+52.39 to +62.35); true_prb_soft - true_soft +57.81 (+52.66 to +62.62); nomap_shrink - true_shrink +0.60 (+0.45 to +0.77); lmmse - standard -15.89 (-19.73 to -12.06); nomap_pw - lmmse -4.43 (-7.36 to -1.48); nomap_shrink - nomap_pw -58.48 (-62.91 to -53.73); nomap_pw - true_shrink +58.93 (+54.18 to +63.36)
+
+### d2_9_whole
+
+| point | standard | nomap_prb | nomap_shrink | evm_shrink | p_r_e_shrink | true_soft | true_shrink | nomap_cell | lmmse | nomap_pw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pilot_whole_allocation 9.0 | 92.2 | 30.3 | 30.3 | 35.2 | 27.9 | 27.5 | 27.5 | 30.6 | 35.2 | 27.5 |
+
+- pilot_whole_allocation 9.0: p_r_e_shrink - nomap_shrink -3.26 (-4.83 to -1.70); true_shrink - nomap_shrink -3.78 (-5.31 to -2.27); p_r_e_shrink - true_shrink +0.45 (-0.16 to +1.06); nomap_shrink - nomap_cell -0.26 (-0.74 to +0.22); nomap_prb - standard -64.84 (-69.29 to -59.68); evm_shrink - nomap_shrink +5.40 (+2.89 to +7.90); true_soft - true_shrink +0.00 (-0.29 to +0.29); nomap_prb - nomap_shrink +0.00 (-0.32 to +0.32); nomap_shrink - true_shrink +3.78 (+2.27 to +5.31); lmmse - standard -57.29 (-61.99 to -52.05); nomap_pw - lmmse -8.52 (-10.95 to -6.10); nomap_shrink - nomap_pw +3.78 (+2.27 to +5.31); nomap_pw - true_shrink -0.00 (-0.29 to +0.29)
+

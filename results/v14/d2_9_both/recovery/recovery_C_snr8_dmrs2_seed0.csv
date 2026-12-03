@@ -1,0 +1,12 @@
+receiver,jammer,noise_estimate,seed,attack,jsr_db,snr_db,ber,bler,block_errors,blocks
+standard,nominal,true,0,partial,9.0,8.0,0.28764314829192544,0.9375,120,128
+lmmse,nominal,true,0,partial,9.0,8.0,0.26150645380434784,0.8984375,115,128
+true_soft,nominal,true,0,partial,9.0,8.0,0.010123852530142492,0.06525735294117647,71,1088
+true_prb_soft,nominal,true,0,partial,9.0,8.0,0.010123852530142492,0.06525735294117647,71,1088
+p_r_e_shrink,nominal,true,0,partial,9.0,8.0,0.010614809782608696,0.068359375,70,1024
+true_shrink,nominal,true,0,partial,9.0,8.0,0.010614809782608696,0.068359375,70,1024
+nomap_prb,nominal,true,0,partial,9.0,8.0,0.012679541925465838,0.07916666666666666,76,960
+nomap_cell,nominal,true,0,partial,9.0,8.0,0.014125928904170363,0.08482142857142858,76,896
+nomap_shrink,nominal,true,0,partial,9.0,8.0,0.012477817213842059,0.078125,70,896
+evm_shrink,nominal,true,0,partial,9.0,8.0,0.19708365683229814,0.7421875,95,128
+nomap_pw,nominal,true,0,partial,9.0,8.0,0.20678256017080746,0.75,96,128

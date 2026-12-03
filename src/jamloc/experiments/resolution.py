@@ -277,31 +277,51 @@ def sweep_grid(
     legend_cols: int = 4,
     xticks=None,
     h_pad: float | None = None,
+    legend_slot: bool = False,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
     files are in ``root/case/recovery``. Every panel shares one y axis. A receiver's style is
     ``(label, colour, marker, line style)``, optionally followed by whether its marker is
     filled. ``h_pad`` (inches) narrows the vertical gaps between the titles, the panels, the
-    axis title and the legend."""
+    axis title and the legend. With ``legend_slot`` the legend fills the panels that the last
+    row leaves free instead of a row of its own."""
     data = {}
     for row in layout:
         for _, panels in row:
             for case, stem, _, _ in panels:
                 for key, v in pooled(root / case / "recovery", stem).items():
                     data[(case, stem, *key)] = v
+    n_panels = max(sum(len(panels) for _, panels in row) for row in layout)  # in the widest row
+    free = n_panels - sum(len(panels) for _, panels in layout[-1])
+    if legend_slot and free < 1:
+        raise ValueError("the last row leaves no panel free for the legend")
     with paper_style():
-        fig = Figure(figsize=(7.16, row_height * len(layout) + 0.35), layout="constrained")
+        height = row_height * len(layout) + (0.0 if legend_slot else 0.35)  # room for the legend
+        fig = Figure(figsize=(7.16, height), layout="constrained")
         if h_pad is not None:
             fig.get_layout_engine().set(h_pad=h_pad, hspace=0.0)
         row_figs = np.atleast_1d(fig.subfigures(len(layout), 1, hspace=0.02))
-        axes, specs, row_starts = [], [], []
-        for row_fig, row in zip(row_figs, layout, strict=True):
+        axes, specs, row_starts, label_figs = [], [], [], []
+        for k, (row_fig, row) in enumerate(zip(row_figs, layout, strict=True)):
             row_starts.append(len(axes))
             widths = [len(panels) for _, panels in row]
-            group_figs = np.atleast_1d(
-                row_fig.subfigures(1, len(row), width_ratios=widths, wspace=0.01)
+            slot = legend_slot and k == len(layout) - 1
+            group_figs = list(
+                np.atleast_1d(
+                    row_fig.subfigures(
+                        1,
+                        len(row) + slot,
+                        width_ratios=widths + [free] * slot,
+                        wspace=0.01,
+                    )
+                )
             )
+            if slot:  # the legend's panel; the axis title goes under the panels beside it
+                legend_fig = group_figs.pop()
+                label_figs += group_figs
+            else:
+                label_figs.append(row_fig)
             for sub, width, (label, panels) in zip(group_figs, widths, row, strict=True):
                 sub.suptitle(label)
                 axes += list(np.atleast_1d(sub.subplots(1, width, sharey=True)))
@@ -325,8 +345,8 @@ def sweep_grid(
             matlab_axes(ax)
             if xticks is not None:
                 ax.set_xticks(xticks)
-        for row_fig in row_figs:  # one axis title per row
-            row_fig.supxlabel("JSR per jammed resource element (dB)")
+        for label_fig in label_figs:  # one axis title per row
+            label_fig.supxlabel("JSR per jammed resource element (dB)")
         drawn = [y for ax in axes for line in ax.get_lines() for y in line.get_ydata() if y > 0]
         # the decade below the lowest point drawn (bler_floor would keep the axis down to 1e-4)
         floor = 10.0 ** np.floor(np.log10(min(drawn, default=1e-4)))
@@ -351,7 +371,10 @@ def sweep_grid(
         if zero_points:
             handles.append(zero_error_handle())
             labels.append(handles[-1].get_label())
-        boxed_legend(fig, handles, labels, loc="outside lower center", ncols=legend_cols)
+        if legend_slot:
+            boxed_legend(legend_fig, handles, labels, loc="center")
+        else:
+            boxed_legend(fig, handles, labels, loc="outside lower center", ncols=legend_cols)
     save(fig, out)
 
 
@@ -437,6 +460,26 @@ V17_LAYOUT = [
     ],
 ]
 
+# Paper v21: the row of v17 and a row with two DMRS symbols, whose free fourth panel holds the
+# legend in one column (the receivers without a map above those with one)
+SWEEP_RECEIVERS_V21 = {
+    rx: RECEIVER_STYLE[rx]
+    for rx in ("standard", "nomap_prb", "nomap_shrink", "evm_shrink", "p_r_e_shrink", "true_shrink")
+}
+V21_LAYOUT = [
+    V17_LAYOUT[0],
+    [
+        (
+            "QPSK at 8 dB SNR, two DMRS symbols",
+            [
+                _panel("d2_nom", "pilot", "(e) Block, pilot only"),
+                _panel("d2_hop", "partial", "(f) Hopping, pilot + data"),
+                _panel("d2_whole", WHOLE, "(g) Every pilot"),
+            ],
+        ),
+    ],
+]
+
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -457,6 +500,9 @@ def main(argv=None):
     h = sub.add_parser("sweep-v17", help="BLER against JSR, the one row of paper v17")
     h.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
     h.add_argument("--out", type=Path, required=True)
+    v = sub.add_parser("sweep-v21", help="BLER against JSR, paper v21 (one and two DMRS symbols)")
+    v.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
+    v.add_argument("--out", type=Path, required=True)
     args = p.parse_args(argv)
     if args.command == "merge":
         problems = merge(args.out, args.folders)
@@ -475,6 +521,18 @@ def main(argv=None):
             legend_cols=3,
             xticks=[-9, 0, 9],
             h_pad=0.03,
+        )
+        print(f"Wrote {args.out}.pdf/.png")
+    elif args.command == "sweep-v21":
+        sweep_grid(
+            args.root,
+            V21_LAYOUT,
+            args.out,
+            receivers=SWEEP_RECEIVERS_V21,
+            row_height=1.38,
+            xticks=[-9, 0, 9],
+            h_pad=0.03,
+            legend_slot=True,
         )
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command == "table":

@@ -1,0 +1,11 @@
+receiver,jammer,noise_estimate,seed,attack,jsr_db,snr_db,ber,bler,block_errors,blocks
+standard,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.2723820846273292,0.8984375,115,128
+lmmse,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.08578282705745342,0.3125,80,256
+true_soft,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.06349475931677019,0.278125,89,320
+p_r_e_shrink,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.0633297748447205,0.28125,90,320
+true_shrink,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.06349475931677019,0.278125,89,320
+nomap_prb,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.06161442158385093,0.28515625,73,256
+nomap_cell,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.06267590256211181,0.28515625,73,256
+nomap_shrink,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.06134450213509317,0.28515625,73,256
+evm_shrink,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.08578585986024845,0.3125,80,256
+nomap_pw,nominal,true,2,pilot_whole_allocation,9.0,8.0,0.06349475931677019,0.278125,89,320

@@ -62,3 +62,24 @@ def test_table(tmp_path):
     assert out[-1].count("--") == len(columns)  # a case that did not run
     groups = {row[3] for row in paper_v14.TABLE_ROWS}
     assert paper_v14.table(tmp_path).count("midrule") == len(groups) - 1
+
+
+def test_two_dmrs_rows():
+    # with two DMRS symbols: a jammer on the pilots of both symbols or of the first only, on the
+    # pilots and data, hopping, and on every pilot, each case decoding the receivers of the table
+    rows = [r for r in paper_v14.TABLE_ROWS if r[3] == "QPSK, 2 DMRS"]
+    labels = ["Block, pilot", "Block, 1st DMRS", "Block, both", "Hopping, both", "Every pilot"]
+    assert [r[4] for r in rows] == labels
+    for case, attack, jsr, *_ in rows:
+        options, receivers = paper_v14.CASES[case]
+        assert "--dmrs2" in options and options[:2] == paper_v14.paper_v11.QPSK
+        assert attack in options[options.index("--attacks") + 1 :] and jsr == "9.0"
+        assert set(paper_v14.TABLE_COLUMNS) - {"block_shrink"} <= set(receivers)
+    first = paper_v14.CASES[rows[1][0]][0]
+    assert first[first.index("--jammer") + 1] == "first_dmrs"
+
+
+def test_table_names_a_group_over_two_lines(tmp_path):
+    lines = [line for line in paper_v14.table(tmp_path).splitlines() if "midrule" not in line]
+    rows = [i for i, r in enumerate(paper_v14.TABLE_ROWS) if r[3] == "QPSK, 2 DMRS"]
+    assert [lines[i].split("&")[0].strip() for i in rows[:3]] == ["QPSK,", "2 DMRS", ""]

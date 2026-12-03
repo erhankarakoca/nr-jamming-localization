@@ -1,0 +1,2 @@
+[C nominal true seed 0] pilot_whole_allocation JSR  +9.0 dB: standard 0.930  lmmse 0.363  true_soft 0.273  p_r_e_shrink 0.285  true_shrink 0.273  nomap_prb 0.316  nomap_cell 0.320  nomap_shrink 0.316  evm_shrink 0.363  nomap_pw 0.273
+Wrote results/v14/d2_9_whole/recovery/recovery_C_snr8_dmrs2.csv and recovery_C_snr8_dmrs2_paired.csv (no figure)

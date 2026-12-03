@@ -1,0 +1,12 @@
+receiver,jammer,noise_estimate,seed,attack,jsr_db,snr_db,ber,bler,block_errors,blocks
+standard,first_dmrs,true,0,pilot,9.0,8.0,0.025528617527173912,0.142578125,73,512
+lmmse,first_dmrs,true,0,pilot,9.0,8.0,0.007350474157054126,0.03125,70,2240
+true_soft,first_dmrs,true,0,pilot,9.0,8.0,0.00016293733016304349,0.00146484375,15,10240
+true_prb_soft,first_dmrs,true,0,pilot,9.0,8.0,0.00016293733016304349,0.00146484375,15,10240
+p_r_e_shrink,first_dmrs,true,0,pilot,9.0,8.0,0.00016293733016304349,0.00146484375,15,10240
+true_shrink,first_dmrs,true,0,pilot,9.0,8.0,0.00016293733016304349,0.00146484375,15,10240
+nomap_prb,first_dmrs,true,0,pilot,9.0,8.0,0.0001975871020962733,0.00185546875,19,10240
+nomap_cell,first_dmrs,true,0,pilot,9.0,8.0,0.00020835355201863354,0.0017578125,18,10240
+nomap_shrink,first_dmrs,true,0,pilot,9.0,8.0,0.00019637398097826087,0.00166015625,17,10240
+evm_shrink,first_dmrs,true,0,pilot,9.0,8.0,0.007350474157054126,0.03125,70,2240
+nomap_pw,first_dmrs,true,0,pilot,9.0,8.0,0.00015596188373447206,0.00166015625,17,10240
