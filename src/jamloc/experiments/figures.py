@@ -1938,8 +1938,8 @@ def pilot_steps(jsr_db: float = 6.0, snr_db: float = 15.0):
     # (c) Steps 2 and 3: the residual of each PRB, which sets the weight of its pilots
     res.bar(numbers, r_db, width=0.6, color=np.where(jammed_prb, M_ORANGE, M_BLUE))
     res.axhline(0, color="black", lw=0.6)
-    top = max(30.0, 1.15 * float(r_db.max()))
-    res.text(a0 + n - 1.1, 0.88 * top, r"weight $1/R_b$", ha="right", fontsize=8)
+    top = max(34.0, 1.3 * float(r_db.max()))  # room for the label above the jammed PRBs
+    res.text(a0 + n - 1.1, 0.88 * top, r"weight $1/\max(R_b, 1)$", ha="right", fontsize=8)
     res.set(ylabel=r"$R_b$ (dB)", ylim=(min(-4.0, 1.2 * float(r_db.min())), top))
     res.set_title("(c) Steps 2 and 3, residual", loc="left", pad=3)
 
