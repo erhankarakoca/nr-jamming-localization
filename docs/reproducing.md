@@ -472,8 +472,9 @@ CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v17
 
 **Paper v21.** Table I gains a group with two DMRS symbols (section 34 of `results.md`): four
 more +9 dB cases of paper v14, one of them with a jammer on the first DMRS symbol only
-(`--jammer first_dmrs`). Fig. 4(c) names the pilot weight $1/\max(R_b, 1)$. The other figures
-are those of v20.
+(`--jammer first_dmrs`). Fig. 4(c) names the pilot weight $1/\max(R_b, 1)$. Fig. 6 gains a
+second row with two DMRS symbols, drawn from the sweeps of paper v11 that v16 had dropped, with
+its legend in the free fourth panel. The other figures are those of v20.
 
 ```bash
 CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v14 run results/v14 \
@@ -484,6 +485,8 @@ uv run python -m jamloc.experiments.paper_v14 table results/v14 > results/v14/ta
 mkdir -p results/v21 && ln -sfn ../models results/v21/models
 CUDA_VISIBLE_DEVICES="" JAMLOC_RESULTS_DIR="$PWD/results/v21" uv run python -m jamloc.experiments.figures \
     --unet all --only pilot_steps                                                # Fig. 4
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v21 results/v11 \
+    --out results/v21/figures/resolution_sweep                                   # Fig. 6
 ```
 
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and

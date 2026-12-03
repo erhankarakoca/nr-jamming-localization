@@ -2710,3 +2710,14 @@ that explains "1st DMRS", a clause in the setup and two sentences after the ever
 Fig. 4(c) now names the weight 1/max(R_b, 1), as the pilot variance (10) gives it. The build stays
 at seven pages, and the column break of the references moves to reference 3 to keep the last page
 level.
+
+**Fig. 6 with two DMRS symbols.** At the author's request, Fig. 6 of v21 gains a second row, "QPSK
+at 8 dB SNR, two DMRS symbols", with (e) a block on the pilots, (f) hopping on pilots and data and
+(g) every pilot, from -9 to +9 dB JSR (`resolution sweep-v21`). These are the `d2_nom`, `d2_hop`
+and `d2_whole` sweeps of paper v11, from the same runs as the first row, whose panels v17 dropped
+to reach six pages. The legend moves into the free fourth panel of the new row, so the figure grows
+by about one inch. The jammer on the first DMRS symbol only has no sweep (only its +9 dB point
+exists, and its BLER near 0.1% would need the slot cap at every JSR), so it stays in Table I. The
+build stays at seven pages. The references now start low on the last page, so moving their column
+break can no longer level the two columns, and `\balance` (package `balance`) replaces
+`\IEEEtriggeratref`.
