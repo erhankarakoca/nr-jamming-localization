@@ -2661,3 +2661,52 @@ part of the pilot values that fits a channel with short delays. This fits the dr
 under a jammed block of pilots from 45% with the baseline to 21% with the LMMSE interpolator alone
 (Table I). The first version of this measurement (2 December 2026) compared plain linear
 interpolation of the raw LS values, 77%, which is not what the baseline does.
+
+## 34. Two DMRS symbols in Table I (paper v21)
+
+Round of 3 December 2026. Table I of v20 showed only one DMRS symbol, while the U-Net was trained
+on one and two. v21 adds a QPSK group with two DMRS symbols (symbol 2 and symbol 11), from four
+more +9 dB cases of `experiments.paper_v14` with the receivers of v14, three seeds, 70 block errors
+or 160 batches, on the CPU (`CUDA_VISIBLE_DEVICES=""`, 12 processes, about an hour on this
+machine). The pilot attack on both DMRS symbols is the `d2_9` case of v14. The new cases are
+`d2_9_first` (a block jammer on the pilots of the first DMRS symbol only, the new
+`--jammer first_dmrs` of `experiments.recovery`), `d2_9_both` (block on pilots and data),
+`d2_9_hop` (hopping on pilots and data) and `d2_9_whole` (every pilot of both symbols). The block
+test has no column here, since its nulls come from one-DMRS data. Data-only jamming was left out,
+since the number of DMRS symbols barely changes it (section 20).
+
+| Case, two DMRS | Base. | LMMSE | +W | +S | EVM | U-Net | True |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Block, pilot (both symbols) | 36.2 | 7.78 | 1.35 | 1.51 | 7.78 | 1.29 | 1.28 |
+| Block, pilot (first symbol) | 15.6 | 2.67 | 0.13 | 0.14 | 2.68 | 0.12 | 0.12 |
+| Block, both | 91.4 | 86.7 | 76.6 | 7.85 | 74.5 | 6.97 | 6.97 |
+| Hopping, both | 79.9 | 64.1 | 60.3 | 2.26 | 36.1 | 1.81 | 1.64 |
+| Every pilot | 92.2 | 35.2 | 27.5 | 30.3 | 35.2 | 27.9 | 27.5 |
+
+Paired differences are in `results/v14/numbers.md`.
+
+Reading.
+- **The receivers keep their order.** Shrinkage with the U-Net map fails on 1.29 to 6.97% of the
+  blocks under the block and hopping attacks, against 2.72 to 11.0% with one DMRS symbol. It beats
+  shrinkage without a map by 0.25 (0.15 to 0.36) on the pilot block, 0.82 (0.47 to 1.20) on the
+  block of pilots and data and 0.44 (0.27 to 0.62) under hopping. The +W column under block
+  jamming of pilots and data is 76.6% against 75.5% with one DMRS symbol, within the noise of so
+  few blocks, so a second symbol does not help every receiver.
+- **A jammer on the first symbol only.** The pilot weights trust the clean symbol and bring the BLER
+  from 2.67% with equal weights to 0.13%, against 15.6% for the baseline. A map adds nothing
+  significant there (U-Net minus no map -0.02, -0.04 to +0.00). The U-Net never saw this jammer in
+  training (the training conditions never set `jammer_dmrs`), and it matches the true map (+0.00,
+  -0.01 to +0.01).
+- **Every pilot.** With both symbols jammed on every pilot no clean pilot is left, yet the best
+  receiver fails on 27.5% instead of 48.6%. The true map again equals the pilot weights alone
+  (`nomap_pw`), and the jamming estimate again costs points under pilot-only jamming (+S minus +W
+  +3.78, 2.27 to 5.31).
+- The comparison with one DMRS symbol is across runs, not paired. With a second DMRS symbol the
+  transport block is shorter (fewer data cells at the same MCS), and a jammer on both symbols spends
+  twice the energy on the pilots.
+
+**For the paper.** `conference-v21.tex` adds the five rows as a group "QPSK, 2 DMRS", a caption
+that explains "1st DMRS", a clause in the setup and two sentences after the every-pilot sentence.
+Fig. 4(c) now names the weight 1/max(R_b, 1), as the pilot variance (10) gives it. The build stays
+at seven pages, and the column break of the references moves to reference 3 to keep the last page
+level.
