@@ -1,0 +1,36 @@
+"""Paper v22: the true map is called the oracle map, so Fig. 6 is redrawn with that label."""
+
+from pathlib import Path
+
+from jamloc.experiments import resolution
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_v22_receivers_call_the_true_map_the_oracle_map():
+    v21, v22 = resolution.SWEEP_RECEIVERS_V21, resolution.SWEEP_RECEIVERS_V22
+    assert list(v22) == list(v21)  # same receivers in the same legend order
+    assert v22["true_shrink"][0] == "Oracle map, shrinkage"
+    assert v22["true_shrink"][1:] == v21["true_shrink"][1:]  # same colour, marker and dash
+    for rx in v21:
+        if rx != "true_shrink":
+            assert v22[rx] == v21[rx]
+    assert not any("True" in style[0] for style in v22.values())
+
+
+def test_sweep_v22_command_draws_the_v21_layout_with_the_v22_labels(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(
+        resolution,
+        "sweep_grid",
+        lambda root, layout, out, *a, **kw: seen.update(layout=layout, **kw),
+    )
+    resolution.main(["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig")])
+    assert seen["layout"] is resolution.V21_LAYOUT and seen["legend_slot"]
+    assert seen["receivers"] is resolution.SWEEP_RECEIVERS_V22
+
+
+def test_reproducing_draws_the_v22_sweep():
+    text = (REPO_ROOT / "docs" / "reproducing.md").read_text(encoding="utf-8")
+    block = text.split("**Paper v22.**", 1)[1]
+    assert "sweep-v22 results/v11" in block and "results/v22/figures/resolution_sweep" in block

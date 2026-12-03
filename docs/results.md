@@ -2721,3 +2721,23 @@ exists, and its BLER near 0.1% would need the slot cap at every JSR), so it stay
 build stays at seven pages. The references now start low on the last page, so moving their column
 break can no longer level the two columns, and `\balance` (package `balance`) replaces
 `\IEEEtriggeratref`.
+
+## 35. A language revision, and the oracle map (paper v22)
+
+Paper v22 (`conference-v22.tex`) rewrites the prose of v21 at the author's request, who found
+its sentences choppy, some too long, and its wording too plain for a paper. No result changes.
+
+- **Text.** The prose follows an academic register. Equations 2 and 12 of v21, and the pooled mean
+  and variance, are split into one equation per quantity, and the "rough part" becomes the residual
+  vector. Simulation Results is about 15% shorter. It drops the confidence intervals (the setup
+  states that every quoted gain excludes zero), the single-slot 26% against 49% sentence of section
+  33, and the block-jammer sentence with 45-92% against 3.5-13%. The setup no longer says that a
+  paired gain differs only slightly from the difference of two table entries. Each receiver stops
+  at its own error count, so the two can differ by up to 2.4 points (16-QAM block, a paired 15.8
+  against 13.4 from Table I).
+- **Oracle map.** The true map is called the oracle map, the usual name for a reference that is
+  told the attacked cells. Only Fig. 6 shows the label, so `resolution sweep-v22` redraws it with
+  the v21 layout and the label "Oracle map, shrinkage". The curves are those of v21. Table I heads
+  its last column "Oracle", with column gaps of 2.0 pt instead of 2.2 pt to keep it in the column.
+- **Layout.** The build stays at seven pages. The conclusion now starts in the first column of the
+  last page, so `\balance` moves to its start.

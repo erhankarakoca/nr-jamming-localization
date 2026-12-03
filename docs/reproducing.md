@@ -489,5 +489,15 @@ CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v21
     --out results/v21/figures/resolution_sweep                                   # Fig. 6
 ```
 
+**Paper v22.** A language revision of v21 (section 35 of `results.md`) that calls the true map
+the oracle map. Only Fig. 6 shows that label, so it is the only figure redrawn. The others are
+those of v21.
+
+```bash
+mkdir -p results/v22/figures
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v22 results/v11 \
+    --out results/v22/figures/resolution_sweep                                   # Fig. 6
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
 `plan-v10.md` to `plan-v20.md` list what each revision of the paper adds.

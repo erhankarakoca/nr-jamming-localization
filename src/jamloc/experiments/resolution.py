@@ -480,6 +480,13 @@ V21_LAYOUT = [
     ],
 ]
 
+# Paper v22: the v21 figure, with the true map named the oracle map, as the literature calls a
+# reference that is told the attacked cells
+SWEEP_RECEIVERS_V22 = {
+    rx: (label.replace("True map", "Oracle map"), *style)
+    for rx, (label, *style) in SWEEP_RECEIVERS_V21.items()
+}
+
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -503,6 +510,9 @@ def main(argv=None):
     v = sub.add_parser("sweep-v21", help="BLER against JSR, paper v21 (one and two DMRS symbols)")
     v.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
     v.add_argument("--out", type=Path, required=True)
+    w = sub.add_parser("sweep-v22", help="BLER against JSR, paper v22 (v21 with the oracle map)")
+    w.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
+    w.add_argument("--out", type=Path, required=True)
     args = p.parse_args(argv)
     if args.command == "merge":
         problems = merge(args.out, args.folders)
@@ -523,12 +533,13 @@ def main(argv=None):
             h_pad=0.03,
         )
         print(f"Wrote {args.out}.pdf/.png")
-    elif args.command == "sweep-v21":
+    elif args.command in ("sweep-v21", "sweep-v22"):
+        receivers = SWEEP_RECEIVERS_V21 if args.command == "sweep-v21" else SWEEP_RECEIVERS_V22
         sweep_grid(
             args.root,
             V21_LAYOUT,
             args.out,
-            receivers=SWEEP_RECEIVERS_V21,
+            receivers=receivers,
             row_height=1.38,
             xticks=[-9, 0, 9],
             h_pad=0.03,
