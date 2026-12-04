@@ -365,6 +365,79 @@ def _check_cases(root):
         _check_case(_read_json(case, label), label, name)
 
 
+def _check_demo_scenario(document, location, receivers):
+    _require_fields(document, location, schema_version=int, metadata=dict, slots=list)
+    meta = document["metadata"]
+    _require_fields(
+        meta,
+        f"{location}.metadata",
+        alloc=list,
+        num_symbols=int,
+        dmrs_symbols=list,
+        snr_db=_NUMBER,
+        jsr_db=_NUMBER,
+        paper_bler=dict,
+    )
+    missing = [name for name in receivers if name not in meta["paper_bler"]]
+    if missing:
+        raise ValueError(f"{location}.metadata.paper_bler: missing {', '.join(missing)}")
+    width, symbols = meta["alloc"][1], meta["num_symbols"]
+    if not document["slots"]:
+        raise ValueError(f"{location}.slots: expected slots")
+    for index, slot in enumerate(document["slots"]):
+        label = f"{location}.slots[{index}]"
+        _require_fields(slot, label, jammed=list, jamming_db=list, channel=dict, receivers=dict)
+        for key in ("jammed", "jamming_db"):
+            _require_numeric_shape(slot[key], f"{label}.{key}", width, symbols)
+        channel = slot["channel"]
+        _require_fields(channel, f"{label}.channel", true=list, pilot_sc=list, ls=list)
+        _require_shape(channel["true"], f"{label}.channel.true", 12 * width, 2)
+        _require_shape(channel["ls"], f"{label}.channel.ls", len(channel["pilot_sc"]), 2)
+        if set(slot["receivers"]) != set(receivers):
+            raise ValueError(f"{label}.receivers: expected {', '.join(receivers)}")
+        for name in receivers:
+            rx, where = slot["receivers"][name], f"{label}.receivers.{name}"
+            _require_fields(
+                rx,
+                where,
+                crc=bool,
+                assumed_db=list,
+                flagged=(list, type(None)),
+                weight=list,
+                h=list,
+                confidence=list,
+                wrong=list,
+                misled=list,
+            )
+            for key in ("assumed_db", "confidence", "wrong", "misled"):
+                _require_numeric_shape(rx[key], f"{where}.{key}", width, symbols)
+            if rx["flagged"] is not None:
+                _require_numeric_shape(rx["flagged"], f"{where}.flagged", width, symbols)
+            _require_numeric_shape(rx["weight"], f"{where}.weight", width)
+            _require_shape(rx["h"], f"{where}.h", 12 * width, 2)
+
+
+def _check_demo(root):
+    """The receiver demonstrator's manifest and every scenario it lists (``site.demo``)."""
+    manifest_path = "data/demo/manifest.json"
+    if not (root / manifest_path).is_file():
+        raise ValueError(f"{manifest_path}: missing. Write it with python -m jamloc.site demo")
+    manifest = _read_json(root / manifest_path, manifest_path)
+    _require_fields(manifest, manifest_path, schema_version=int, receivers=list, scenarios=list)
+    if manifest["schema_version"] != 1:
+        raise ValueError(f"{manifest_path}: expected schema version 1")
+    if not manifest["scenarios"]:
+        raise ValueError(f"{manifest_path}: expected scenarios")
+    for index, entry in enumerate(manifest["scenarios"]):
+        label = f"{manifest_path}: scenarios[{index}]"
+        _require_fields(entry, label, name=str, jammer=str, modulation=str, file=str)
+        path = _local_path(root, manifest_path, entry["file"])
+        if not path.resolve().is_relative_to((root / "data" / "demo").resolve()):
+            raise ValueError(f"{label}: scenario must be inside data/demo/: {entry['file']}")
+        location = path.relative_to(root).as_posix()
+        _check_demo_scenario(_read_json(path, location), location, manifest["receivers"])
+
+
 def check_build(root: Path) -> None:
     """Check local references, script origins, and the pages' versioned case data."""
     for page in sorted(root.rglob("*.html")):
@@ -394,6 +467,7 @@ def check_build(root: Path) -> None:
             _local_path(root, name, reference)
 
     _check_cases(root)
+    _check_demo(root)
 
     results = json.loads((root / "data" / "results.json").read_text(encoding="utf-8"))
     for section in results.values():
