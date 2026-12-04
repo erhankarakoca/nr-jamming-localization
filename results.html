@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Results · NR Jamming Localization</title>
+  <title>Results · Jamming-Aware NR Receivers</title>
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="assets/js/nav.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
@@ -13,7 +13,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="index.html">NR Jamming Localization</a>
+      <a class="wordmark" href="index.html">Jamming-Aware NR Receivers</a>
       <nav aria-label="Main navigation">
         <a href="index.html">Overview</a>
         <a href="explore.html">Explore</a>
@@ -24,8 +24,12 @@
   <main class="shell" id="main" tabindex="-1">
 <header class="page-intro">
   <h1>Results</h1>
-  <p>Simulated single-antenna 5G NR PUSCH. Each section states its population; the data behind it can
-    be downloaded under "How this was measured".</p>
+  <p>These results come from the detection and localization study that led to the paper. They
+    use the earlier U-Net and receivers, mostly at 15 dB SNR. The paper's own results are in the
+    paper, and the overview lets you <a href="index.html#demo-heading">try its receivers</a> on
+    simulated slots.</p>
+  <p>Simulated single-antenna 5G NR PUSCH. Each section states its population, and the data behind
+    it can be downloaded under "How this was measured".</p>
   <nav class="section-nav" aria-label="On this page">
     <a href="#detection">Detection</a><a href="#margin">Margin</a><a href="#recovery">Recovery</a>
     <a href="#width">Jammer width</a><a href="#no-clean-pilot">No clean pilot</a><a href="#dmrs">Two DMRS symbols</a><a href="#failures">Where it fails</a><a href="#matched">Matched false alarms</a>
@@ -117,11 +121,12 @@
     <div class="shell footer-inner">
       <div><a href="https://github.com/erhankarakoca/nr-jamming-localization">Code repository</a><span>Paper in preparation</span></div>
       <details>
-        <summary>How to cite this repository</summary>
-        <pre><code>@misc{karakoca_nr_jamming_localization,
-  author = {Erhan Karakoca},
-  title = {NR Jamming Localization},
-  howpublished = {Software repository},
+        <summary>How to cite this work</summary>
+        <pre><code>@misc{karakoca2026jamming,
+  author = {Erhan Karakoca and Ali Emre Pusane and {\.I}brahim H{\"o}kelek and Ali G{\"o}r{\c{c}}in},
+  title = {Jamming-Aware {5G NR} Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps},
+  year = {2026},
+  note = {Paper in preparation},
   url = {https://github.com/erhankarakoca/nr-jamming-localization}
 }</code></pre>
       </details>

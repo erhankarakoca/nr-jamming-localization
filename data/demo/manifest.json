@@ -1,0 +1,83 @@
+{
+ "schema_version": 1,
+ "git_commit": "dc501695ab8e598fd223cad4707a91632fcaa214",
+ "created_at": "2026-12-04T11:24:02+00:00",
+ "receivers": [
+  "standard",
+  "lmmse",
+  "nomap_pw",
+  "nomap_prb",
+  "nomap_shrink",
+  "evm_shrink",
+  "p_r_e_shrink",
+  "true_shrink"
+ ],
+ "scenarios": [
+  {
+   "name": "q_block_pilot",
+   "jammer": "Block on the pilots",
+   "modulation": "QPSK",
+   "file": "q_block_pilot.json"
+  },
+  {
+   "name": "q_block_data",
+   "jammer": "Block on the data",
+   "modulation": "QPSK",
+   "file": "q_block_data.json"
+  },
+  {
+   "name": "q_block_both",
+   "jammer": "Block on pilots and data",
+   "modulation": "QPSK",
+   "file": "q_block_both.json"
+  },
+  {
+   "name": "q_hop_data",
+   "jammer": "Hopping on the data",
+   "modulation": "QPSK",
+   "file": "q_hop_data.json"
+  },
+  {
+   "name": "q_hop_both",
+   "jammer": "Hopping on pilots and data",
+   "modulation": "QPSK",
+   "file": "q_hop_both.json"
+  },
+  {
+   "name": "q_pulse_both",
+   "jammer": "Pulsed on pilots and data",
+   "modulation": "QPSK",
+   "file": "q_pulse_both.json"
+  },
+  {
+   "name": "q_every_pilot",
+   "jammer": "Every pilot",
+   "modulation": "QPSK",
+   "file": "q_every_pilot.json"
+  },
+  {
+   "name": "m16_block_both",
+   "jammer": "Block on pilots and data",
+   "modulation": "16-QAM",
+   "file": "m16_block_both.json"
+  },
+  {
+   "name": "m16_hop_both",
+   "jammer": "Hopping on pilots and data",
+   "modulation": "16-QAM",
+   "file": "m16_hop_both.json"
+  },
+  {
+   "name": "m64_block_both",
+   "jammer": "Block on pilots and data",
+   "modulation": "64-QAM",
+   "file": "m64_block_both.json"
+  },
+  {
+   "name": "m64_hop_both",
+   "jammer": "Hopping on pilots and data",
+   "modulation": "64-QAM",
+   "file": "m64_hop_both.json"
+  }
+ ]
+}
