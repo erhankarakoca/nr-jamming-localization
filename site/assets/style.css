@@ -209,6 +209,16 @@ main > figure + section { margin-top: 2rem; }
 
 /* Overview: plain summary, results at a glance, step-by-step animations */
 .in-short p { font-size: 1.05rem; max-width: 70ch; }
+.project sup { font-size: 0.7em; line-height: 0; }
+.contrib { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0.75rem; }
+.contrib-card { min-width: 0; border-top: 2px solid var(--ink); padding-top: 0.6rem; }
+.contrib-card h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; }
+.contrib-number { font-family: var(--serif); font-size: 1.9rem; font-weight: 600; line-height: 1.2; margin-top: 0.3rem; }
+.contrib-number span { font-size: 0.95rem; font-weight: 400; color: var(--muted); }
+.contrib-figure { margin: 1.25rem auto 0; max-width: 40rem; }
+.contrib-figure img { display: block; width: 100%; height: auto; }
+.contrib-figure figcaption { font-size: 0.87rem; margin-top: 0.4rem; }
+.contrib-figure + .context { margin-top: 0.75rem; }
 .glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0.75rem; }
 .glance-card { min-width: 0; border-top: 2px solid var(--ink); padding-top: 0.6rem; }
 .glance-card:first-child { grid-column: 1 / -1; }
@@ -262,7 +272,7 @@ main > figure + section { margin-top: 2rem; }
 .pass-crc { display: inline-flex; gap: 0.3rem; align-items: center; margin-right: 0.9rem; font-size: 0.85rem; }
 
 @media (max-width: 760px) {
-  .inspection, .slot-row, .teaser-body, .anim-stage, .glance { grid-template-columns: minmax(0, 1fr); }
+  .inspection, .slot-row, .teaser-body, .anim-stage, .glance, .contrib { grid-template-columns: minmax(0, 1fr); }
   .glance-panels { grid-template-columns: minmax(0, 1fr); }
   .terms dl { grid-template-columns: minmax(0, 1fr); }
   .project h1 { font-size: 1.45rem; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Receiver-Informed Localization of Resource-Selective Jamming in the 5G NR Uplink</title>
+  <title>Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps</title>
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="assets/js/nav.js"></script>
   <script type="module" src="assets/js/story.js"></script>
@@ -25,10 +25,12 @@
   </header>
   <main class="shell" id="main" tabindex="-1">
 <header class="project">
-  <h1>Receiver-Informed Localization of Resource-Selective Jamming in the 5G NR Uplink</h1>
-  <p class="author">Erhan Karakoca</p>
-  <p class="affiliation">Department of Electrical and Electronics Engineering, Boğaziçi University, Istanbul<br>
-    Communications and Signal Processing Research (HİSAR) Lab., TÜBİTAK BİLGEM, Kocaeli</p>
+  <h1>Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps</h1>
+  <p class="author">Erhan Karakoca<sup>1,2</sup>, Ali Emre Pusane<sup>1</sup>, İbrahim Hökelek<sup>2,3</sup>
+    and Ali Görçin<sup>2,3</sup></p>
+  <p class="affiliation"><sup>1</sup>Department of Electrical and Electronics Engineering, Boğaziçi University, Istanbul<br>
+    <sup>2</sup>Communications and Signal Processing Research (HİSAR) Lab., TÜBİTAK BİLGEM, Kocaeli<br>
+    <sup>3</sup>Department of Electronics and Communication Engineering, Istanbul Technical University, Istanbul</p>
   <p class="links">
     <span class="link-button" aria-disabled="true">Paper (in preparation)</span>
     <a class="link-button" href="https://github.com/erhankarakoca/nr-jamming-localization">Code</a>
@@ -62,17 +64,64 @@
 
 <section aria-labelledby="short-heading" class="in-short">
   <h2 id="short-heading">In short</h2>
-  <p>A jammer does not have to drown a whole 5G uplink slot. Jamming a band of a few resource blocks
-    is enough: it spoils the pilots the receiver learns the channel from and the data symbols in that
-    band, and a standard receiver, which trusts every cell, then fails to decode. We let the receiver
-    find, cell by cell, where a jammer transmitted, using only what it measures in the slot, and
-    decode the same slot again with that map: jammed pilots are left out of the channel estimate and
-    the bits of jammed data cells count less. All results come from simulations of a single-antenna
-    5G NR uplink.</p>
+  <p>A jammer that knows the 5G NR numerology does not have to drown a whole uplink slot. It can hit
+    only the pilots, only the data symbols, or a band of resource blocks that hops from symbol to
+    symbol. A standard receiver trusts every cell and then fails to decode. Our receiver estimates
+    the jamming power that reached each resource block in each OFDM symbol. With these estimates it
+    down-weights jammed pilots in the channel estimate and discounts the bits of jammed data cells.
+    A small U-Net can add a map of the attacked cells. All results come from simulations of a
+    single-antenna 5G NR uplink.</p>
+</section>
+
+<section aria-labelledby="contrib-heading">
+  <h2 id="contrib-heading">What the paper contributes</h2>
+  <div class="contrib">
+    <article class="contrib-card">
+      <h3>The jamming power of every cell</h3>
+      <p class="contrib-number">2% <span>BLER instead of 60%</span></p>
+      <p>The receiver estimates the jamming power of each PRB in each OFDM symbol from its excess
+        received power. Empirical Bayes shrinkage then pools these estimates along each PRB, and the
+        received data decide how much is pooled. The receiver thus follows a hopping jammer without a
+        detector or training.</p>
+      <p class="context">Hopping jammer on QPSK data, +9 dB JSR, 8 dB SNR. One jamming value per PRB
+        yields 60%.</p>
+    </article>
+    <article class="contrib-card">
+      <h3>Pilot weights without a threshold</h3>
+      <p class="contrib-number">3.4% <span>BLER instead of 21%</span></p>
+      <p>Each pilot enters the LMMSE channel estimate with a weight set by the jamming power of its
+        PRB. This power is inferred from the pilot energy outside the channel subspace, so the
+        weighting needs no detection threshold.</p>
+      <p class="context">Jammed block of QPSK pilots, +9 dB JSR, 8 dB SNR. The LMMSE estimate with
+        equal pilot weights yields 21%, and the standard receiver 45%.</p>
+    </article>
+    <article class="contrib-card">
+      <h3>A learned map of the attacked cells</h3>
+      <p class="contrib-number">15 to 34 <span>points less BLER</span></p>
+      <p>A small U-Net detects jammed pilots, which a map based on the error vector magnitude misses.
+        When pilots and data are jammed, the learned map lowers the BLER of shrinkage further, by 15
+        to 16 points with 16-QAM and by 27 to 34 points with 64-QAM.</p>
+      <p class="context">Pilot and data jamming, +9 dB JSR, 16-QAM at 15 dB and 64-QAM at 18 dB SNR.
+        It stays within 3 points of the oracle map.</p>
+    </article>
+  </div>
+  <figure class="contrib-figure">
+    <img src="assets/img/hopping_zoom.png" width="1050" height="660" alt="Left, the received jamming
+      power of a hopping jammer over PRBs 6 to 17 and the 14 OFDM symbols of one slot. Right, the
+      jamming power of each data symbol of PRB 10. One value per PRB assumes the same moderate power on
+      every symbol, while shrinkage follows the three jammed symbols.">
+    <figcaption>One slot under a hopping jammer on the data symbols (+9 dB JSR, QPSK at 8 dB SNR).
+      (a) Received jamming power, with the jammed cells outlined. (b) Jamming power of each data
+      symbol of PRB 10 and the power that two receivers assume. The legend gives their BLER over all
+      test slots.</figcaption>
+  </figure>
+  <p class="context">Without the learned map, the receiver adds only about half a million
+    multiply-accumulate operations per slot and leaves the UE unchanged. These results come from
+    Sionna simulations on 3GPP TDL-C channels with one receive antenna and a known noise power.</p>
 </section>
 
 <section aria-labelledby="glance-heading">
-  <h2 id="glance-heading">Results at a glance</h2>
+  <h2 id="glance-heading">More results at a glance</h2>
   <div id="glance" class="glance" aria-busy="true">Loading the results…</div>
   <details class="more terms">
     <summary>Terms used on this page</summary>
@@ -155,32 +204,32 @@
 
 <section aria-labelledby="abstract-heading">
   <h2 id="abstract-heading">Abstract</h2>
-  <p>A jammer can attack only part of a 5G NR uplink slot: the pilots (DMRS), the data symbols, or a
-    band of physical resource blocks (PRBs). We estimate, for every PRB and OFDM symbol, whether a
-    jammer transmitted there. Three quantities of the received slot feed a small U-Net: the received
-    power <var>P</var>, a pilot residual <var>R</var> (the part of the least-squares pilot estimates
-    outside a delay-limited channel subspace, whose distribution in noise we derive for an ideal
-    channel model), and the
-    decision-directed error vector magnitude <var>E</var>. A map-aware receiver then decodes the same
-    buffered slot again, giving flagged pilots and the bits of flagged data cells less weight. In
-    simulations of a single-antenna PUSCH link, the map reaches a cell F1 of 0.952 at a 1% validation
-    false-alarm target. On TDL-C at 15 dB SNR, decoding with it lowers the block error rate under
-    pilot, data and partial-band jamming at +9 dB JSR from 33.5–87.8% to at most 0.06%.</p>
+  <p>A jammer that knows the 5G NR numerology can attack the pilots, the data symbols, or a band of
+    resource blocks that hops between symbols. The receiver must therefore know the jamming power of
+    each symbol. We call one resource block in one OFDM symbol a cell and estimate its jamming power
+    from its excess received power. Empirical Bayes shrinkage then pools these estimates along each
+    resource block without a detector or training. Pilots that deviate from a smooth channel response
+    are down-weighted in the channel estimate. Under a hopping jammer on QPSK data 9 dB above the
+    signal, the receiver attains a block error rate (BLER) of 2%. A single estimate per resource block
+    instead yields 60%. Under pilot and data jamming, a learned attack map lowers the BLER by a further
+    15 to 34 percentage points with 16-QAM and 64-QAM. In contrast, a map based on the error vector
+    magnitude misses pilot attacks. Without the learned map, the receiver adds only about half a
+    million multiply-accumulate operations per slot.</p>
 </section>
 
 <section aria-labelledby="limits-heading">
   <h2 id="limits-heading">Limitations</h2>
   <ul class="limits">
-    <li>Everything is simulated: one receive antenna, one MCS, perfect synchronization, and, in
-      the nominal case, a noise-like jammer aligned with the slot grid.</li>
+    <li>Everything is simulated with one receive antenna, one layer, perfect synchronization and a
+      known noise power. The jammer is noise-like and aligned with the slot grid. Multi-antenna
+      receivers could also suppress the jammer spatially.</li>
     <li>Detection lags block errors at low SNR: the smallest margin is 8.6 dB at 15 dB SNR but
       −6.1 dB at 5 dB SNR (TDL-C).</li>
     <li>The detector misses part of a weak jammer: at −15 dB JSR the U-Net finds 57% of the jammed
       pilot cells (<a href="results.html#detection">detection results</a>).</li>
-    <li>A jammer that hops between PRBs from symbol to symbol needs a detector trained on such
-      jammers; the nominally trained map leaves 21% BLER on hopping data jamming at +9 dB
-      (<a href="explore.html?case=hopping">see a hopping slot</a>).</li>
-    <li>If every pilot of the allocation is jammed, no clean pilot remains. Data-aided passes
+    <li>If every pilot of the allocation is jammed, no clean pilot remains. In the paper, the BLER of
+      every receiver then exceeds 48% with one DMRS symbol and 27% with two (QPSK, +9 dB JSR, 8 dB
+      SNR). Data-aided passes
       (decoded data cells used as extra pilots) lower the BLER with the U-Net map at +9 dB JSR and
       15 dB SNR from 39% to 24%, but not to zero, and with the noise power estimated from the jammed pilot comb even the
       true map does not beat the standard receiver
