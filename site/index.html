@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="assets/js/nav.js"></script>
   <script type="module" src="assets/js/story.js"></script>
-  <script type="module" src="assets/js/glance.js"></script>
+  <script type="module" src="assets/js/demo.js"></script>
   <script type="module" src="assets/js/method.js"></script>
   <script type="module" src="assets/js/sweep.js"></script>
 </head>
@@ -120,29 +120,39 @@
     Sionna simulations on 3GPP TDL-C channels with one receive antenna and a known noise power.</p>
 </section>
 
-<section aria-labelledby="glance-heading">
-  <h2 id="glance-heading">More results at a glance</h2>
-  <div id="glance" class="glance" aria-busy="true">Loading the results…</div>
+<section aria-labelledby="demo-heading">
+  <h2 id="demo-heading">Try the receiver</h2>
+  <p>Pick a jammer and a receiver to see what the receiver does with one simulated slot. The
+    receivers are those of the paper, built up one part at a time, with a map of the attacked
+    cells added last. Each slot was decoded in advance, and the four slots per jammer are the first
+    four of a random batch.</p>
+  <div id="demo" class="demo" aria-busy="true">Loading the demonstrator…</div>
   <details class="more terms">
     <summary>Terms used on this page</summary>
     <dl>
-      <dt>PRB, OFDM symbol, cell</dt><dd>A slot is a grid: 24 physical resource blocks (PRBs, 12
-        subcarriers each) by 14 OFDM symbols. One PRB on one symbol is a cell.</dd>
+      <dt>PRB, OFDM symbol, cell</dt><dd>A slot is a grid of physical resource blocks (PRBs, 12
+        subcarriers each) by 14 OFDM symbols. One PRB on one symbol is a cell. The user here holds
+        PRBs 6 to 17.</dd>
       <dt>Pilots (DMRS)</dt><dd>Known reference symbols, here on symbol 2, from which the receiver
         estimates the channel.</dd>
       <dt>Jammer power (JSR)</dt><dd>The jammer's power per jammed cell relative to the user's
-        signal, in dB: 0 dB means equal, −15 dB means about 30 times weaker.</dd>
+        signal, in dB. At +9 dB the jammer is about 8 times stronger than the user.</dd>
       <dt>SNR</dt><dd>The user's signal power relative to the receiver noise, in dB.</dd>
+      <dt>Bit confidence (LLR)</dt><dd>How sure the receiver is of each coded bit when it hands
+        the bit to the decoder. A receiver that knows a cell is jammed hands over its bits with
+        little confidence, and the decoder fills them in from the rest of the block.</dd>
+      <dt>Shrinkage</dt><dd>Empirical Bayes estimation. Each cell's own jamming estimate is
+        pulled towards the mean of its PRB by an amount that the spread of the estimates
+        decides, so there is nothing to tune.</dd>
       <dt>Blocks lost (BLER)</dt><dd>The share of transport blocks that fail their CRC check after
         decoding.</dd>
-      <dt>False alarm</dt><dd>A clean cell (or slot) that the detector flags anyway. Thresholds are
-        set so that 1% of clean validation cells are flagged.</dd>
-      <dt>EVM</dt><dd>How far the equalized data symbols lie from the ideal QPSK points, relative to
-        the expected noise.</dd>
+      <dt>EVM</dt><dd>How far the equalized data symbols lie from the ideal constellation points,
+        relative to the expected noise.</dd>
     </dl>
   </details>
-  <p class="context">Simulated single-antenna PUSCH, QPSK, 3GPP TDL-A and TDL-C channels, known noise
-    power unless stated. <a href="results.html">All results, with their populations and data</a>.</p>
+  <p class="context">Simulated as in the paper with +9 dB JSR, a 3GPP TDL-C channel, one DMRS
+    symbol and a known noise power, QPSK at 8 dB, 16-QAM at 15 dB and 64-QAM at 18 dB SNR. The
+    earlier detection results are on the <a href="results.html">results page</a>.</p>
 </section>
 
 <section id="method" aria-labelledby="how-heading">
