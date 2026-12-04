@@ -1,4 +1,4 @@
-# Receiver-Informed Detection and Localization of Resource-Selective Jamming in the 5G NR Uplink
+# Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps
 
 **[Project page](https://erhankarakoca.github.io/nr-jamming-localization/)** ·
 [Results](docs/results.md) ·
@@ -6,10 +6,12 @@
 [Proposal](docs/proposal.pdf) ·
 [Open in Colab](https://colab.research.google.com/github/erhankarakoca/nr-jamming-localization/blob/main/notebooks/colab_setup.ipynb)
 
-A jammer that knows the 5G NR frame structure can hit only the pilots (DMRS) or only the data of
-an uplink slot. This project lets the gNB map such attacks in every slot, cell by cell over
-PRBs × OFDM symbols, and then decode through them with the map. Everything is simulated in
-[Sionna](https://nvlabs.github.io/sionna/) with the PyTorch backend.
+A jammer that knows the 5G NR frame structure can hit only the pilots (DMRS), only the data, or a
+band of PRBs that hops from symbol to symbol of an uplink slot. This project builds a gNB receiver
+that estimates the jamming power of every cell (one PRB on one OFDM symbol), weights jammed pilots
+down and gives the bits of jammed cells less weight. A small U-Net can add a map of the attacked
+cells. Everything is simulated in [Sionna](https://nvlabs.github.io/sionna/) with the PyTorch
+backend.
 
 ![From the received grid to decoding with the jamming map](docs/img/system_views.png)
 <sub>One simulated slot with partial-band jamming on 4 of the user's 12 PRBs: (a) received grid,
@@ -18,21 +20,26 @@ the map.</sub>
 
 ## How it works
 
-1. **Three clues per cell**, from what the receiver already computes: received power, the DMRS
-   residual (the part of the pilot estimates outside the channel's delay subspace) and the EVM
-   of the equalized symbols. With no jamming, the channel inside that subspace and white noise
-   of known power, the residual has a known distribution, which gives an analytic threshold.
-2. **A small U-Net** (66,553 parameters), trained on block, hopping and pilot-comb jammers, three
-   channel conditions and QPSK and 16-QAM, turns the clues into a 24 PRB × 14 symbol jamming map.
-3. **Decoding through the attack**: the receiver estimates the jamming power of every cell from
-   its excess power (the received power minus the expected power of the user's signal and the
-   noise), shrinks it towards the mean of
-   its PRB (empirical Bayes, nothing to tune), gives the cell's bits less weight, and weights
-   jammed pilots down by their residual. A map, when there is one, restricts the estimate to the
-   flagged cells. When a block fails its CRC, data-aided passes use the decoder's output to refine
-   the map, the noise power and the channel.
+1. **The jamming power of every cell**: the receiver estimates it from the cell's excess power
+   (the received power minus the expected power of the user's signal and the noise), shrinks it
+   towards the mean of its PRB (empirical Bayes, nothing to tune) and gives the cell's bits less
+   weight. This needs no detector and no training, and it follows a jammer that hops.
+2. **Pilot weights without a threshold**: every pilot is weighted down by the residual of its PRB,
+   the part of the pilot estimates outside the channel's delay subspace. With no jamming, the
+   channel inside that subspace and white noise of known power, the residual has a known
+   distribution.
+3. **A learned attack map**: three clues per cell, from what the receiver already computes
+   (received power, the DMRS residual and the EVM of the equalized symbols), go into a small
+   U-Net (66,553 parameters), trained on block, hopping and pilot-comb jammers, three channel
+   conditions and QPSK and 16-QAM. It turns them into a 24 PRB × 14 symbol jamming map, and the
+   estimate of step 1 is then restricted to the flagged cells. Unlike a map from the EVM alone, it
+   also finds jammed pilots. When a block fails its CRC, data-aided passes use the decoder's
+   output to refine the map, the noise power and the channel.
 4. **Localization after decoding**: once a block decodes, every data symbol is known, and the same
    residual law tests every scheduled cell, whatever the shape of the attack.
+
+The [project page](https://erhankarakoca.github.io/nr-jamming-localization/) lets you step through
+these receivers on simulated slots.
 
 ## Results
 

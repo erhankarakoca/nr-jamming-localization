@@ -489,6 +489,54 @@ def _write_case_data(data):
     (data / "manifest.json").write_text(
         json.dumps({"schema_version": 2, "cases": entries}), encoding="utf-8"
     )
+    _write_demo_data(data)
+
+
+def _write_demo_data(data):
+    import json
+
+    from jamloc.site.demo import RECEIVERS
+
+    folder = data / "demo"
+    folder.mkdir(parents=True)
+    grid = [[None] * 14 for _ in range(12)]
+    receiver = {
+        "crc": True,
+        "assumed_db": grid,
+        "flagged": None,
+        "weight": [1] * 12,
+        "h": [[0, 0]] * 144,
+        "confidence": grid,
+        "wrong": grid,
+        "misled": grid,
+    }
+    slot = {
+        "jammed": [[0] * 14] * 12,
+        "jamming_db": grid,
+        "channel": {
+            "true": [[0, 0]] * 144,
+            "pilot_sc": list(range(0, 144, 2)),
+            "ls": [[0, 0]] * 72,
+        },
+        "receivers": dict.fromkeys(RECEIVERS, receiver),
+    }
+    meta = {
+        "alloc": [6, 12],
+        "num_symbols": 14,
+        "dmrs_symbols": [2],
+        "snr_db": 8,
+        "jsr_db": 9,
+        "paper_bler": dict.fromkeys(RECEIVERS, 1.0),
+    }
+    document = {"schema_version": 1, "metadata": meta, "slots": [slot]}
+    (folder / "q_block_pilot.json").write_text(json.dumps(document), encoding="utf-8")
+    entry = {"name": "q_block_pilot", "jammer": "Block", "modulation": "QPSK"}
+    manifest = {
+        "schema_version": 1,
+        "receivers": list(RECEIVERS),
+        "scenarios": [{**entry, "file": "q_block_pilot.json"}],
+    }
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
 
 def test_check_build_requires_page_cases(tmp_path):
@@ -893,3 +941,158 @@ def test_deploy_names_the_source_commit_in_a_conventional_message(tmp_path, monk
     monkeypatch.setattr(deploy.subprocess, "run", git)
     deploy.deploy_site()
     assert commits == ["chore(site): deploy abc1234"]
+
+
+def test_demo_scenarios_are_rows_of_the_paper_table():
+    from jamloc.experiments.paper_v14 import TABLE_ROWS
+    from jamloc.site.demo import MODULATIONS, RECEIVERS, SCENARIOS
+
+    rows = {(case, attack) for case, attack, jsr_db, *_ in TABLE_ROWS if jsr_db == "9.0"}
+    assert len({s.name for s in SCENARIOS}) == len(SCENARIOS)
+    for s in SCENARIOS:
+        assert (s.paper_case, s.attack) in rows
+        assert s.modulation in MODULATIONS
+    assert RECEIVERS[0] == "standard" and RECEIVERS[-1] == "true_shrink"
+
+
+def test_paper_bler_reads_the_numbers_tables(tmp_path):
+    from jamloc.site.demo import paper_bler
+
+    path = tmp_path / "numbers.md"
+    path.write_text(
+        "### q9\n\n| point | standard | nomap_shrink |\n| --- | --- | --- |\n"
+        "| data 9.0 | 88.5 | 8.76 |\n| pilot 9.0 | 44.9 | 3.54 |\n\n- data 9.0: differences\n\n"
+        "### q9_hop\n\n| point | standard |\n| --- | --- |\n| data 9.0 | 57.3 |\n",
+        encoding="utf-8",
+    )
+    assert paper_bler(path, "q9", "pilot") == {"standard": 44.9, "nomap_shrink": 3.54}
+    assert paper_bler(path, "q9_hop", "data") == {"standard": 57.3}
+    with pytest.raises(KeyError, match="q9.*partial"):
+        paper_bler(path, "q9", "partial")
+
+
+def test_cell_grid_averages_or_sums_the_resource_elements_of_each_cell():
+    import torch
+
+    from jamloc.site.demo import cell_grid
+
+    # Two PRBs over three symbols, the middle one without data
+    data_sym = torch.tensor([0] * 24 + [2] * 24)
+    data_sc = torch.tensor(list(range(24)) * 2)
+    values = torch.arange(48, dtype=torch.float64)[None]
+    mean = cell_grid(values, data_sym, data_sc, num_prb=2, num_symbols=3)
+    assert mean.shape == (1, 2, 3)
+    assert torch.isnan(mean[0, :, 1]).all()
+    assert mean[0, 0, 0] == 5.5 and mean[0, 1, 2] == 24 + 12 + 5.5
+    total = cell_grid(values, data_sym, data_sc, num_prb=2, num_symbols=3, reduce="sum")
+    assert total[0, 1, 0] == sum(range(12, 24))
+
+
+def test_demo_export_keeps_each_receivers_internals(tiny_models):
+    import json
+
+    import numpy as np
+
+    from jamloc.site import demo
+    from jamloc.site.__main__ import main
+
+    numbers = tiny_models / "results" / "v14" / "numbers.md"
+    numbers.parent.mkdir(parents=True, exist_ok=True)
+    columns = " | ".join(demo.RECEIVERS)
+    values = " | ".join(["1.5"] * len(demo.RECEIVERS))
+    numbers.write_text(
+        f"### q9\n\n| point | {columns} |\n|{' --- |' * (len(demo.RECEIVERS) + 1)}\n"
+        f"| pilot 9.0 | {values} |\n",
+        encoding="utf-8",
+    )
+    main(["demo", "--scenarios", "q_block_pilot", "--slots", "2", "--unet", "nominal"])
+    folder = tiny_models / "results" / "site" / "data" / "demo"
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["schema_version"] == 1 and manifest["receivers"] == list(demo.RECEIVERS)
+    (entry,) = manifest["scenarios"]
+    assert entry["name"] == "q_block_pilot" and entry["modulation"] == "QPSK"
+    document = json.loads((folder / entry["file"]).read_text(encoding="utf-8"))
+    meta = document["metadata"]
+    assert meta["paper_bler"] == dict.fromkeys(demo.RECEIVERS, 1.5)
+    assert meta["jsr_db"] == 9 and meta["snr_db"] == 8 and meta["alloc"] == [6, 12]
+    assert len(document["slots"]) == 2
+
+    slot = document["slots"][0]
+    n, num_symbols, dmrs = 12, meta["num_symbols"], meta["dmrs_symbols"][0]
+    data = [s for s in range(num_symbols) if s != dmrs]
+    jammed = np.array(slot["jammed"], dtype=bool)
+    assert jammed.shape == (n, num_symbols) and jammed[:, dmrs].sum() == 4
+    assert not jammed[:, data].any()
+    assert slot["jamming_db"][int(np.argmax(jammed[:, dmrs]))][dmrs] > 10
+    assert len(slot["channel"]["true"]) == 12 * n
+    assert len(slot["channel"]["ls"]) == len(slot["channel"]["pilot_sc"])
+
+    receivers = slot["receivers"]
+    assert set(receivers) == set(demo.RECEIVERS)
+    for rx in receivers.values():
+        assert isinstance(rx["crc"], bool)
+        assert np.shape(rx["assumed_db"]) == np.shape(rx["confidence"]) == (n, num_symbols)
+        assert len(rx["weight"]) == n and len(rx["h"]) == 12 * n
+        assert all(row[dmrs] is None for row in rx["confidence"] + rx["wrong"] + rx["misled"])
+    # The standard and LMMSE receivers assume no jamming and trust every pilot alike
+    for name in ("standard", "lmmse"):
+        assert all(v is None for row in receivers[name]["assumed_db"] for v in row)
+        assert receivers[name]["weight"] == [1] * n
+    # The pilot weights alone: jammed pilots count less, but the data cells get no jamming power
+    weight = np.array(receivers["nomap_pw"]["weight"])
+    assert weight[jammed[:, dmrs]].max() < 0.1
+    assert np.median(weight[~jammed[:, dmrs]]) > 0.5
+    assert all(receivers["nomap_pw"]["assumed_db"][p][s] is None for p in range(n) for s in data)
+    shrink = receivers["nomap_shrink"]["assumed_db"]
+    assert any(shrink[p][s] is not None for p in range(n) for s in data)
+    # The oracle map is the truth, and the receivers without a map have none
+    assert np.array_equal(np.array(receivers["true_shrink"]["flagged"], dtype=bool), jammed)
+    assert receivers["nomap_shrink"]["flagged"] is None
+    # The sign of each LLR is compared with the coded bit: few bits are wrong with the oracle map
+    wrong = sum(v for row in receivers["true_shrink"]["wrong"] for v in row if v is not None)
+    assert wrong < 0.25 * 2 * 12 * n * len(data)
+    # misled sums the |LLR| of the wrong bits, so it is zero where no bit is wrong
+    for rx in receivers.values():
+        for row_wrong, row_misled in zip(rx["wrong"], rx["misled"], strict=True):
+            for count, misled in zip(row_wrong, row_misled, strict=True):
+                assert count is None or (misled == 0) == (count == 0)
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda m, d: m.pop("receivers"), "demo/manifest.json: missing field receivers"),
+        (lambda m, d: m["scenarios"][0].update(file="gone.json"), "missing local file gone.json"),
+        (lambda m, d: d["slots"][0]["receivers"].pop("lmmse"), r"slots\[0\]\.receivers: expected"),
+        (lambda m, d: d["metadata"]["paper_bler"].pop("true_shrink"), "paper_bler.*true_shrink"),
+        (lambda m, d: d["slots"][0]["jammed"].pop(), r"slots\[0\]\.jammed: expected an array"),
+        (
+            lambda m, d: d["slots"][0]["receivers"]["standard"].update(weight=[1]),
+            r"receivers\.standard\.weight",
+        ),
+        (lambda m, d: d["slots"][0]["receivers"]["lmmse"].pop("misled"), "missing field misled"),
+    ],
+)
+def test_check_build_checks_the_demonstrator(tmp_path, change, message):
+    import json
+
+    from jamloc.site.build import check_build
+
+    data = tmp_path / "data"
+    _write_case_data(data)
+    (data / "results.json").write_text("{}", encoding="utf-8")
+    check_build(tmp_path)
+    manifest_path, scenario_path = (
+        data / "demo" / "manifest.json",
+        data / "demo" / "q_block_pilot.json",
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    document = json.loads(scenario_path.read_text(encoding="utf-8"))
+    document["slots"][0]["receivers"] = {
+        name: dict(rx) for name, rx in document["slots"][0]["receivers"].items()
+    }
+    change(manifest, document)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    scenario_path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        check_build(tmp_path)

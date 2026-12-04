@@ -207,7 +207,7 @@ main > figure + section { margin-top: 2rem; }
 .bars { display: block; width: 100%; max-width: 40rem; height: auto; margin-block: 0.5rem; }
 .bars text { font-family: var(--serif); fill: var(--ink); }
 
-/* Overview: plain summary, results at a glance, step-by-step animations */
+/* Overview: plain summary, contributions, demonstrator, step-by-step animations */
 .in-short p { font-size: 1.05rem; max-width: 70ch; }
 .project sup { font-size: 0.7em; line-height: 0; }
 .contrib { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0.75rem; }
@@ -219,20 +219,6 @@ main > figure + section { margin-top: 2rem; }
 .contrib-figure img { display: block; width: 100%; height: auto; }
 .contrib-figure figcaption { font-size: 0.87rem; margin-top: 0.4rem; }
 .contrib-figure + .context { margin-top: 0.75rem; }
-.glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0.75rem; }
-.glance-card { min-width: 0; border-top: 2px solid var(--ink); padding-top: 0.6rem; }
-.glance-card:first-child { grid-column: 1 / -1; }
-.glance-card:last-child:nth-child(even) { grid-column: 1 / -1; }
-.glance-card:last-child:nth-child(even) .glance-chart { max-width: 30rem; }
-.toggle.small button { font-size: 0.78rem; min-height: 1.7rem; padding-inline: 0.5rem; }
-.glance-controls { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; margin-top: 0.4rem; }
-.glance-card .toggle { margin-top: 0.4rem; }
-.glance-card h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; }
-.glance-answer { font-size: 0.97rem; margin-top: 0.3rem; max-width: 70ch; }
-.glance-chart { display: block; width: 100%; max-width: 30rem; height: auto; margin-top: 0.4rem; }
-.glance-chart text { font-family: var(--serif); fill: var(--ink); }
-.glance-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.4rem; }
-.glance-panels .glance-chart { max-width: none; }
 .swatch.line { width: 1.4rem; height: 0; border: 0; border-top: 2px solid var(--ink); }
 .terms dl { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: 0.3rem 1rem; margin: 0.5rem 0; }
 .terms dt { font-weight: 600; color: var(--ink); }
@@ -259,6 +245,34 @@ main > figure + section { margin-top: 2rem; }
 /* Wider than the text column, so three panels side by side stay legible */
 .anim.bleed { width: min(78rem, calc(100vw - 32px)); position: relative; left: 50%; transform: translateX(-50%); box-sizing: border-box; }
 .swatch.pass-green { background: #1b7f3b; border-color: #1b7f3b; opacity: 0.75; }
+
+/* Receiver demonstrator */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.demo { margin-top: 0.75rem; }
+.demo-controls, .demo-ladder { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: flex-start; }
+.demo-ladder { margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--rule); }
+.demo-choice { display: grid; gap: 0.2rem; min-width: 0; }
+.demo-choice-label { font-size: 0.8rem; color: var(--muted); }
+.toggle.wrap { flex-wrap: wrap; }
+.toggle.wrap button { margin: 0 -1px -1px 0; border-left: 1px solid #b3b3b3; }
+.toggle.wrap button[aria-pressed="true"] { border-color: var(--ink); }
+.toggle .mark { font-weight: 700; }
+.toggle button[aria-pressed="true"] .mark { color: #fff; }
+.demo-explain { margin-top: 0.9rem; min-height: 6.5rem; }
+.demo-explain h3 { font-family: var(--serif); font-size: 1.15rem; }
+.demo-outcome { font-size: 0.95rem; }
+.demo-outcome .pass, .demo-outcome .fail { font-weight: 600; }
+.demo-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.5rem; margin-top: 0.6rem; }
+.demo-panel { min-width: 0; }
+.demo-panel svg { display: block; width: 100%; height: auto; }
+.demo-panel svg text { font-family: var(--serif); fill: var(--ink); }
+.demo-panel .legend { margin-top: 0.3rem; }
+.demo-note { margin-top: 0.3rem; }
+.demo-scale { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--muted); margin-top: -0.4rem; }
+.demo-scale-bar { width: 12rem; height: 0.7rem; border: 1px solid #bbb; }
+
 @media (max-width: 760px) { .anim-stage.three { grid-template-columns: minmax(0, 1fr); } }
 .swatch.pilot { background: #ecdca4; border-color: #d8c27a; }
 .swatch.trust { width: 2.2rem; background: linear-gradient(to right, #f7f7f7, #808080); }
@@ -272,8 +286,7 @@ main > figure + section { margin-top: 2rem; }
 .pass-crc { display: inline-flex; gap: 0.3rem; align-items: center; margin-right: 0.9rem; font-size: 0.85rem; }
 
 @media (max-width: 760px) {
-  .inspection, .slot-row, .teaser-body, .anim-stage, .glance, .contrib { grid-template-columns: minmax(0, 1fr); }
-  .glance-panels { grid-template-columns: minmax(0, 1fr); }
+  .inspection, .slot-row, .teaser-body, .anim-stage, .contrib, .demo-panels { grid-template-columns: minmax(0, 1fr); }
   .terms dl { grid-template-columns: minmax(0, 1fr); }
   .project h1 { font-size: 1.45rem; }
 }

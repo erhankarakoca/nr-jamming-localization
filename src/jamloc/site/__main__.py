@@ -30,6 +30,10 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("export", help="write example slots and their manifest")
     command.add_argument("--cases", choices=CASES, nargs="+", help="export these cases in order")
+    command = commands.add_parser("demo", help="write the slots of the receiver demonstrator")
+    command.add_argument("--scenarios", nargs="+", help="export these scenarios only")
+    command.add_argument("--slots", type=int, default=4, help="slots per scenario")
+    command.add_argument("--unet", default="all", help="training of the U-Net (default: all)")
     for name, help_text in (
         ("build", "assemble and check the static site"),
         ("deploy", "build and publish the site to gh-pages"),
@@ -46,6 +50,13 @@ def main(argv=None):
             from jamloc.site.export import export
 
             export(CASES[name] for name in dict.fromkeys(args.cases or CASES))
+        elif args.command == "demo":
+            from jamloc.site.demo import SCENARIOS, export_demo
+
+            unknown = set(args.scenarios or ()) - {s.name for s in SCENARIOS}
+            if unknown:
+                raise ValueError(f"unknown scenarios: {', '.join(sorted(unknown))}")
+            print(export_demo(args.scenarios, slots=args.slots, unet=args.unet))
         elif args.command == "build":
             from jamloc.site.build import build_site
 
