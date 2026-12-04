@@ -864,3 +864,32 @@ def test_deploy_checks_source_worktree(tmp_path, monkeypatch, dirty_at):
             "before push": ["build", "remote", "stage"],
         }
         assert calls == expected[dirty_at]
+
+
+def test_deploy_names_the_source_commit_in_a_conventional_message(tmp_path, monkeypatch):
+    from subprocess import CompletedProcess
+
+    from jamloc.site import deploy
+
+    output = tmp_path / "build"
+    output.mkdir()
+    commits = []
+
+    def git(args, *, cwd, **kwargs):
+        if "rev-parse" in args:
+            return CompletedProcess(args, 0, "abc1234\n", "")
+        if "ls-remote" in args:
+            return CompletedProcess(args, 2, "", "")
+        if "diff" in args:
+            return CompletedProcess(args, 1, "", "")  # the build changed the site
+        if args[1] == "commit":
+            commits.append(args[args.index("-m") + 1])
+        return CompletedProcess(args, 0, "", "")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(deploy, "REPO_ROOT", tmp_path / "source")
+    monkeypatch.setattr(deploy, "build_site", lambda *, results_from: output)
+    monkeypatch.setattr(deploy, "check_build", lambda path: None)
+    monkeypatch.setattr(deploy.subprocess, "run", git)
+    deploy.deploy_site()
+    assert commits == ["chore(site): deploy abc1234"]

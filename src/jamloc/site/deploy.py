@@ -44,6 +44,7 @@ def deploy_site(*, results_from: Path | None = None) -> None:
     """Build from a clean source checkout and publish from a temporary worktree."""
     source = REPO_ROOT
     _require_clean_source(source)
+    head = _git("rev-parse", "--short", "HEAD", cwd=source).stdout.strip()
     output = build_site(results_from=results_from)
     check_build(output)
     _require_clean_source(source)
@@ -81,7 +82,7 @@ def deploy_site(*, results_from: Path | None = None) -> None:
             _git("add", "-A", "--force", "--", ".", cwd=worktree)
             changed = _git("diff", "--cached", "--quiet", cwd=worktree, check=False)
             if changed.returncode == 1:
-                _git("commit", "-m", "Update the site", cwd=worktree)
+                _git("commit", "-m", f"chore(site): deploy {head}", cwd=worktree)
             else:
                 changed.check_returncode()
             _require_clean_source(source)

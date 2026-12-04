@@ -209,6 +209,16 @@ main > figure + section { margin-top: 2rem; }
 
 /* Overview: plain summary, results at a glance, step-by-step animations */
 .in-short p { font-size: 1.05rem; max-width: 70ch; }
+.project sup { font-size: 0.7em; line-height: 0; }
+.contrib { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0.75rem; }
+.contrib-card { min-width: 0; border-top: 2px solid var(--ink); padding-top: 0.6rem; }
+.contrib-card h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; }
+.contrib-number { font-family: var(--serif); font-size: 1.9rem; font-weight: 600; line-height: 1.2; margin-top: 0.3rem; }
+.contrib-number span { font-size: 0.95rem; font-weight: 400; color: var(--muted); }
+.contrib-figure { margin: 1.25rem auto 0; max-width: 40rem; }
+.contrib-figure img { display: block; width: 100%; height: auto; }
+.contrib-figure figcaption { font-size: 0.87rem; margin-top: 0.4rem; }
+.contrib-figure + .context { margin-top: 0.75rem; }
 .glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; margin-top: 0.75rem; }
 .glance-card { min-width: 0; border-top: 2px solid var(--ink); padding-top: 0.6rem; }
 .glance-card:first-child { grid-column: 1 / -1; }
@@ -244,34 +254,12 @@ main > figure + section { margin-top: 2rem; }
 .anim-dots { display: inline-flex; gap: 0.25rem; flex-wrap: wrap; margin-left: 0.5rem; }
 .anim-dots button { min-width: 2rem; padding-inline: 0.35rem; }
 .anim-note { margin-top: 0.5rem; }
-.anim-stage.single { grid-template-columns: minmax(0, 1fr); }
 .anim-stage.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .panel-title { margin: 0 0 0.3rem; font-size: 0.88rem; font-weight: 600; color: var(--ink); }
 /* Wider than the text column, so three panels side by side stay legible */
 .anim.bleed { width: min(78rem, calc(100vw - 32px)); position: relative; left: 50%; transform: translateX(-50%); box-sizing: border-box; }
 .swatch.pass-green { background: #1b7f3b; border-color: #1b7f3b; opacity: 0.75; }
 @media (max-width: 760px) { .anim-stage.three { grid-template-columns: minmax(0, 1fr); } }
-.checks-box { background: #fff; border: 1px solid var(--line); }
-.checks-viz { display: block; width: 100%; height: auto; }
-.checks-viz text { font-family: var(--serif); }
-.checks-viz text:not([fill]) { fill: var(--ink); }
-.checks-viz .bit-box { fill: #fff; stroke: #9a9a9a; stroke-width: 1.2; transition: fill 0.4s, stroke 0.4s; }
-.checks-viz .bit-box.jammed { stroke: var(--red); stroke-width: 2.4; }
-.checks-viz .bit-box.reading { fill: #fff3c4; }
-.checks-viz .bit-value { font-weight: 700; transition: fill 0.4s; }
-.checks-viz .bit-value.noise { fill: #9a9a9a; }
-.checks-viz .bit-value.unknown { fill: #9a9a9a; }
-.checks-viz .bit-value.solved { fill: #006600; }
-.checks-viz .bit-value.wrong { fill: var(--red); }
-.checks-viz .check-pill { fill: #f2f2f2; stroke: #c8c8c8; transition: fill 0.4s, stroke 0.4s; }
-.checks-viz .check-pill.reading { fill: #fff3c4; stroke: #d8b54a; }
-.checks-viz .check-pill.ok { stroke: #006600; }
-.checks-viz .check-pill.bad { stroke: var(--red); }
-.checks-viz .checks-outcome { transition: opacity 0.5s; }
-#checks-anim .anim-caption { min-height: 5.5em; }
-@media (prefers-reduced-motion: reduce) {
-  .checks-viz .bit-box, .checks-viz .bit-value, .checks-viz .check-pill, .checks-viz .checks-outcome { transition: none; }
-}
 .swatch.pilot { background: #ecdca4; border-color: #d8c27a; }
 .swatch.trust { width: 2.2rem; background: linear-gradient(to right, #f7f7f7, #808080); }
 .swatch.line.grey-line { border-top: 3px solid #9a9a9a; }
@@ -284,7 +272,7 @@ main > figure + section { margin-top: 2rem; }
 .pass-crc { display: inline-flex; gap: 0.3rem; align-items: center; margin-right: 0.9rem; font-size: 0.85rem; }
 
 @media (max-width: 760px) {
-  .inspection, .slot-row, .teaser-body, .anim-stage, .glance { grid-template-columns: minmax(0, 1fr); }
+  .inspection, .slot-row, .teaser-body, .anim-stage, .glance, .contrib { grid-template-columns: minmax(0, 1fr); }
   .glance-panels { grid-template-columns: minmax(0, 1fr); }
   .terms dl { grid-template-columns: minmax(0, 1fr); }
   .project h1 { font-size: 1.45rem; }
