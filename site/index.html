@@ -15,7 +15,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="index.html">NR Jamming Localization</a>
+      <a class="wordmark" href="index.html">Jamming-Aware NR Receivers</a>
       <nav aria-label="Main navigation">
         <a href="index.html" aria-current="page">Overview</a>
         <a href="explore.html">Explore</a>
@@ -145,13 +145,14 @@
     power unless stated. <a href="results.html">All results, with their populations and data</a>.</p>
 </section>
 
-<section aria-labelledby="how-heading">
-  <h2 id="how-heading">How it works, step by step</h2>
-  <p>The slot from the top of the page, followed through the receiver in five stages. The receiver
-    first does what any receiver does: it estimates the channel from the pilots and equalizes the
-    data. From the slot and those equalized symbols it measures three clues per cell, a small U-Net
-    turns them into a map of the jammed cells, and the receiver decodes the same buffered samples
-    again with that map. Press Play, or step through with Back and Next.</p>
+<section id="method" aria-labelledby="how-heading">
+  <h2 id="how-heading">How the learned map is made, step by step</h2>
+  <p>The slot from the top of the page, followed through the receiver with the learned map in five
+    stages. The receiver first does what any receiver does. It estimates the channel from the
+    pilots and equalizes the data. From the slot and those equalized symbols it measures three
+    clues per cell, a small U-Net turns them into a map of the jammed cells, and the receiver
+    decodes the same buffered samples again with that map. Press Play, or step through with Back
+    and Next.</p>
   <div id="method-anim" class="anim" aria-busy="true" aria-label="Animated walk through the method">
     <ol class="anim-stages" aria-label="Stages"></ol>
     <div class="anim-stage">
@@ -194,9 +195,10 @@
 
 <section aria-labelledby="sweep-title">
   <h2 id="sweep-title">Try it: jammer power and the pilot residual</h2>
-  <p>Drag the slider: in this fixed slot only the jammer power changes. As the jammer gets stronger,
-    the residual of the PRBs it hits (grey band) climbs above the dashed line, the threshold that
-    noise alone crosses 1% of the time.</p>
+  <p>Drag the slider. In this fixed slot only the jammer power changes. As the jammer gets stronger,
+    the residual of the PRBs it hits (grey band) climbs, and the receiver weights their pilots down
+    by that residual. No threshold is needed for that. The dashed line only marks the level that
+    noise alone exceeds 1% of the time.</p>
   <label class="range-label" for="jsr">Jammer power relative to the user <output id="jsr-value" for="jsr"></output></label>
   <input id="jsr" type="range" min="0" max="0" value="0" disabled>
   <div id="sweep" aria-busy="true">Loading the power sweep…</div>
@@ -243,11 +245,12 @@
     <div class="shell footer-inner">
       <div><a href="https://github.com/erhankarakoca/nr-jamming-localization">Code repository</a><span>Paper in preparation</span></div>
       <details>
-        <summary>How to cite this repository</summary>
-        <pre><code>@misc{karakoca_nr_jamming_localization,
-  author = {Erhan Karakoca},
-  title = {NR Jamming Localization},
-  howpublished = {Software repository},
+        <summary>How to cite this work</summary>
+        <pre><code>@misc{karakoca2026jamming,
+  author = {Erhan Karakoca and Ali Emre Pusane and {\.I}brahim H{\"o}kelek and Ali G{\"o}r{\c{c}}in},
+  title = {Jamming-Aware {5G NR} Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps},
+  year = {2026},
+  note = {Paper in preparation},
   url = {https://github.com/erhankarakoca/nr-jamming-localization}
 }</code></pre>
       </details>
