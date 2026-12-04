@@ -979,19 +979,21 @@ SOURCE_RECEIVERS = (
 
 def pool_seeds(rows) -> list[dict]:
     """Sum the errors of the runs with different training seeds (and slots) per receiver, attack
-    and JSR: the BLER of the receiver with a detector trained from a random seed."""
+    and JSR: the BLER and BER of the receiver with a detector trained from a random seed."""
     pooled = {}
     for r in rows:
         key = (r["receiver"], r.get("jammer", "nominal"), r["attack"], r["jsr_db"], r["snr_db"])
         if isinstance(r["jsr_db"], float) and np.isnan(r["jsr_db"]):
             key = (r["receiver"], r.get("jammer", "nominal"), r["attack"], "none", r["snr_db"])
-        p = pooled.setdefault(key, {**r, "block_errors": 0, "blocks": 0, "bit_errors": 0.0})
+        p = pooled.setdefault(key, {**r, "block_errors": 0, "blocks": 0, "ber_blocks": 0.0})
         p["block_errors"] += int(r["block_errors"])
         p["blocks"] += int(r["blocks"])
+        # Every block carries the same number of bits, so the BER is pooled weighted by blocks
+        p["ber_blocks"] += float(r["ber"]) * int(r["blocks"])
     out = []
     for p in pooled.values():
         p["bler"] = p["block_errors"] / max(p["blocks"], 1)
-        p.pop("bit_errors", None)
+        p["ber"] = p.pop("ber_blocks") / max(p["blocks"], 1)
         p.pop("seed", None)
         out.append(p)
     return out

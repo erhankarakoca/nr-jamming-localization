@@ -249,6 +249,23 @@ def test_unet_source_picks_training_and_validation_split():
     assert recovery.unet_source("nominal") == ({}, "val")
 
 
+def test_pool_seeds_weights_the_ber_of_each_seed_by_its_blocks():
+    # Every block carries the same number of bits, so the pooled BER is the BER of each seed
+    # weighted by its blocks, not the BER of the first seed. The site passes the CSV strings.
+    from jamloc.experiments import recovery
+
+    point = {"receiver": "standard", "jammer": "nominal", "attack": "data", "jsr_db": 9.0}
+    rows = [
+        {**point, "snr_db": 15.0, "seed": "0", "ber": 0.3, "block_errors": 5, "blocks": 10},
+        {**point, "snr_db": 15.0, "seed": "1", "ber": "0.1", "block_errors": 3, "blocks": 30},
+    ]
+    (pooled,) = recovery.pool_seeds(rows)
+    assert (pooled["block_errors"], pooled["blocks"]) == (8, 40)
+    assert pooled["bler"] == pytest.approx(8 / 40)
+    assert pooled["ber"] == pytest.approx((0.3 * 10 + 0.1 * 30) / 40)
+    assert "seed" not in pooled
+
+
 def test_estimated_noise_keeps_the_unet_trained_on_it(monkeypatch):
     # With the noise power estimated from the empty comb, the U-Net trained on that estimate is
     # used whatever --unet says
