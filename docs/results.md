@@ -2816,3 +2816,51 @@ definition sits after that of the oracle map. To keep the table in one column, t
 now +I, the first-DMRS row is labelled "1st DMRS" (as `paper_v14.TABLE_ROWS` prints it), and the
 column gap is 1.6 pt. The caption says that +P and +H decode at most as many slots as the others.
 The paper is still 7 pages, with a balanced last page.
+
+### The references in the JSR sweeps (Fig. 6)
+
+The author then asked for +P and +H on top of the BLER curves of Fig. 6. The runner replayed copies
+of the seven sweep cases in `results/v11_known` (commands in `reproducing.md`, Paper v22). The 21
+runs took about five hours on the CPU, from 13:46 to 18:51, and all exited cleanly.
+
+**Not the same slots.** Only `d2_hop`, panel (f), reproduced the oracle-map counts of `results/v11`.
+That case was simulated on this laptop (its logs are in `results/v11/logs`). The other six came from
+Colab, and this machine draws other slots for them, on the CPU and on its RTX 4070 alike, with
+failing slots that overlap the originals no more than chance would. In panels (a) to (e) and (g), +P
+and +H are therefore not paired with the other curves. Each run decoded the oracle map again on its
+own slots, so +P and +H do pair with that second oracle map. Its rows replace the v11 ones in
+`results/v11_known`, and `sweep-v22 --known` takes only +P and +H from there. The author chose to
+overlay them anyway, with no note in the paper, and to record the fact here.
+
+BLER (%) at +9 dB JSR, three seeds pooled. "Oracle again" is the oracle map decoded on the slots
+of +P and +H.
+
+| Panel | Oracle in Fig. 6 | Oracle again | +P | +H |
+| --- | --- | --- | --- | --- |
+| (a) QPSK, block, pilot | 2.77 | 2.85 | 2.01 | 0.08 |
+| (b) QPSK, hopping, both | 6.00 | 6.16 | 5.07 | 0.58 |
+| (c) 16-QAM, hopping, both | 17.7 | 17.2 | 15.3 | 3.20 |
+| (d) 64-QAM, hopping, both | 16.8 | 15.5 | 14.1 | 1.71 |
+| (e) 2 DMRS, block, pilot | 1.33 | 1.26 | 0.85 | 0.04 |
+| (f) 2 DMRS, hopping, both | 1.66 | 1.66 | 1.54 | 0.76 |
+| (g) 2 DMRS, every pilot | 27.0 | 26.7 | 20.5 | 0.00 |
+
+Reading.
+- **The ordering holds at every JSR.** On its own slots +P stays at or below the oracle map, with
+  one exception within noise at -9 dB in (e) (0.11 against 0.10%). Against the curves of Fig. 6 it
+  lies slightly above the oracle map at -6 dB in (a) (0.32 against 0.29%), at -3 dB in (e) (0.21
+  against 0.20%) and at -3 dB in (g) (0.54 against 0.51%), inside the confidence bands. +H lies well
+  below everything else, from a factor of 2 in (f) to more than a decade in (a), (e) and (g).
+- **+H has no jamming left when every pilot is jammed.** With the true channel the jammed pilots go
+  unused, and the data is clean, so (g) shows the noise floor (0.02 to 0.06%). From +3 dB on, +H had
+  no error in 896 to 6016 slots. A replay decodes at most the slots of the original run, which
+  stopped there once its receivers had reached 70 errors. The figure draws those points as upper
+  bounds, which rise with the JSR only because fewer slots were decoded.
+- The two oracle-map runs differ by up to 1.3 points (64-QAM at +9 dB), which is the slot noise that
+  separates the references from the other curves in six panels.
+
+To fit nine legend entries into the free panel, the legend of this figure uses shorter handles and
+the label "No block error (upper bound)", since the caption gives the 95% level. In the paper Fig. 6
+is `figures/v22/resolution_sweep_known.pdf`, with the caption and text unchanged. Pointing the +P
+paragraph to Fig. 6 as well would add a line and unbalance the last page, so the text still cites
+Table I only.

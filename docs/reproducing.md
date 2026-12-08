@@ -499,5 +499,30 @@ CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v22
     --out results/v22/figures/resolution_sweep                                   # Fig. 6
 ```
 
+Later the same version gained the references +P (`true_power`) and +H (`genie`), which add the
+true jamming power and the true channel to the oracle map (section 36 of `results.md`). With
+`--receivers` the runners replay copies of earlier runs and decode only the receivers named, so
+Table I needs a copy of `results/v14` and Fig. 6 a copy of its seven sweep cases. `--known` draws
+only +P and +H from that copy, and every other curve still from `results/v11`.
+
+```bash
+cp -r results/v14 results/v14_known
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v14 run results/v14_known \
+    --receivers true_shrink true_power genie --parallel 24
+uv run python -m jamloc.experiments.paper_v14 table results/v14_known            # Table I
+CASES="q_nom q_hop m16_hop m64_hop d2_nom d2_hop d2_whole"
+mkdir -p results/v11_known
+for c in $CASES; do cp -r results/v11/$c results/v11_known/; done
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v11 run results/v11_known \
+    --cases $CASES --receivers true_shrink true_power genie --parallel 21
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v22 results/v11 \
+    --out results/v22/figures/resolution_sweep_known --known results/v11_known  # Fig. 6
+```
+
+The oracle map is decoded again as a control, and each run prints whether it reproduced the
+counts of the earlier run. It does for every v14 case and for `d2_hop`, but not for the other six
+sweep cases, which were simulated on Colab. Their +P and +H curves rest on other slots than the
+rest of Fig. 6 (section 36 of `results.md`).
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
 `plan-v10.md` to `plan-v20.md` list what each revision of the paper adds.
