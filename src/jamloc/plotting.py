@@ -180,7 +180,10 @@ def plot_bler(ax, x, errors, blocks, style: dict, label: str | None = None) -> N
     ax.plot(x[~seen], hi[~seen], ls="none", marker="v", mfc="none", mec=color, ms=4)
 
 
-def zero_error_handle():
+ZERO_ERROR_LABEL = "No block error (95% upper bound)"
+
+
+def zero_error_handle(label: str = ZERO_ERROR_LABEL):
     """Legend entry explaining the hollow triangles drawn by ``plot_bler``."""
     from matplotlib.lines import Line2D
 
@@ -192,5 +195,5 @@ def zero_error_handle():
         mfc="none",
         mec="black",
         ms=4,
-        label="No block error (95% upper bound)",
+        label=label,
     )

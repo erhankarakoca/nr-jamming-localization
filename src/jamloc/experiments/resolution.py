@@ -27,6 +27,7 @@ from matplotlib.figure import Figure
 from jamloc.plotting import (
     KNOWN_STYLE,
     RECEIVER_STYLE,
+    ZERO_ERROR_LABEL,
     boxed_legend,
     matlab_axes,
     new_figure,
@@ -281,6 +282,7 @@ def sweep_grid(
     legend_slot: bool = False,
     legend_kw: dict | None = None,
     references: Path | None = None,
+    zero_label: str = ZERO_ERROR_LABEL,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
@@ -291,7 +293,8 @@ def sweep_grid(
     row leaves free instead of a row of its own. ``legend_kw`` goes to the legend, for example a
     tighter ``labelspacing`` when many receivers share the free panel. ``references`` is a
     folder of runs like ``root`` from which the receivers of ``KNOWN_STYLE`` are drawn; every
-    other curve still comes from ``root``."""
+    other curve still comes from ``root``. ``zero_label`` names the points without a block
+    error in the legend."""
     data = {}
     for row in layout:
         for _, panels in row:
@@ -379,7 +382,7 @@ def sweep_grid(
         labels = [s[0] for s in receivers.values() if s[0] in legend]
         handles = [legend[label] for label in labels]
         if zero_points:
-            handles.append(zero_error_handle())
+            handles.append(zero_error_handle(zero_label))
             labels.append(handles[-1].get_label())
         if legend_slot:
             boxed_legend(legend_fig, handles, labels, loc="center", **(legend_kw or {}))
@@ -553,7 +556,14 @@ def main(argv=None):
         extra = {}
         if getattr(args, "known", None) is not None:  # nine legend entries in the free panel
             receivers = SWEEP_RECEIVERS_V22_KNOWN
-            extra["legend_kw"] = {"labelspacing": 0.2, "borderpad": 0.3}
+            # shorter handles and a shorter last entry keep the box beside the last row
+            extra["legend_kw"] = {
+                "labelspacing": 0.2,
+                "borderpad": 0.3,
+                "handlelength": 1.2,
+                "handletextpad": 0.4,
+            }
+            extra["zero_label"] = "No block error (upper bound)"  # the caption gives the 95%
             extra["references"] = args.known
         sweep_grid(
             args.root,

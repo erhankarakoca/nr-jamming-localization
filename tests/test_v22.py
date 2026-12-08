@@ -66,6 +66,7 @@ def test_sweep_v22_can_draw_the_known_references(tmp_path, monkeypatch):
     seen.clear()
     resolution.main(["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig")])
     assert seen.get("legend_kw") is None  # the figure without the references is unchanged
+    assert "zero_label" not in seen
 
 
 def test_sweep_grid_passes_the_legend_options(tmp_path, monkeypatch):
@@ -106,3 +107,53 @@ def test_sweep_grid_takes_the_references_from_their_own_runs(tmp_path, monkeypat
     )
     label = {rx: style[0] for rx, style in receivers.items()}
     assert drawn == {label["true_shrink"]: [100], label["true_power"]: [80], label["genie"]: [10]}
+
+
+def test_known_sweep_keeps_its_nine_legend_entries_inside_the_figure(tmp_path, monkeypatch):
+    # With the true channel some points have no block error, so the legend gains its longest
+    # entry, the one for those points. The whole box must still fit beside the last row.
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.legend import Legend
+
+    from jamloc.plotting import paper_style
+
+    def write(root, receivers, errors):
+        for row in resolution.V21_LAYOUT:
+            for _, panels in row:
+                for case, stem, attack, _ in panels:
+                    folder = root / case / "recovery"
+                    folder.mkdir(parents=True, exist_ok=True)
+                    with (folder / f"{stem}_seed0.csv").open("a", encoding="utf-8") as f:
+                        if f.tell() == 0:
+                            f.write("receiver,attack,jsr_db,block_errors,blocks\n")
+                        f.writelines(
+                            f"{rx},{attack},{jsr},{errors(rx)},1000\n"
+                            for rx in receivers
+                            for jsr in (-9.0, 0.0, 9.0)
+                        )
+
+    write(tmp_path / "sweep", resolution.SWEEP_RECEIVERS_V22, lambda rx: 50)
+    write(tmp_path / "known", ["true_power", "genie"], lambda rx: 0 if rx == "genie" else 20)
+    figures = []
+    monkeypatch.setattr(resolution, "save", lambda fig, out: figures.append(fig))
+    with paper_style():
+        resolution.main(
+            [
+                "sweep-v22",
+                str(tmp_path / "sweep"),
+                "--out",
+                str(tmp_path / "fig"),
+                "--known",
+                str(tmp_path / "known"),
+            ]
+        )
+        (fig,) = figures
+        FigureCanvasAgg(fig).draw()
+        (legend,) = fig.findobj(Legend)
+        box = legend.get_window_extent()
+        (g,) = [ax for ax in fig.get_axes() if ax.get_title().startswith("(g)")]
+        beside = g.get_window_extent()
+    assert len(legend.get_texts()) == 9
+    assert legend.get_texts()[-1].get_text().startswith("No block error")
+    assert box.x0 >= 0 and box.x1 <= fig.bbox.x1 and box.y0 >= 0 and box.y1 <= fig.bbox.y1
+    assert box.x0 > beside.x1  # clear of the panel beside it
