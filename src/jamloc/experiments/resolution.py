@@ -279,6 +279,7 @@ def sweep_grid(
     xticks=None,
     h_pad: float | None = None,
     legend_slot: bool = False,
+    legend_kw: dict | None = None,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
@@ -286,7 +287,8 @@ def sweep_grid(
     ``(label, colour, marker, line style)``, optionally followed by whether its marker is
     filled. ``h_pad`` (inches) narrows the vertical gaps between the titles, the panels, the
     axis title and the legend. With ``legend_slot`` the legend fills the panels that the last
-    row leaves free instead of a row of its own."""
+    row leaves free instead of a row of its own. ``legend_kw`` goes to the legend, for example a
+    tighter ``labelspacing`` when many receivers share the free panel."""
     data = {}
     for row in layout:
         for _, panels in row:
@@ -373,7 +375,7 @@ def sweep_grid(
             handles.append(zero_error_handle())
             labels.append(handles[-1].get_label())
         if legend_slot:
-            boxed_legend(legend_fig, handles, labels, loc="center")
+            boxed_legend(legend_fig, handles, labels, loc="center", **(legend_kw or {}))
         else:
             boxed_legend(fig, handles, labels, loc="outside lower center", ncols=legend_cols)
     save(fig, out)
@@ -539,8 +541,10 @@ def main(argv=None):
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command in ("sweep-v21", "sweep-v22"):
         receivers = SWEEP_RECEIVERS_V21 if args.command == "sweep-v21" else SWEEP_RECEIVERS_V22
-        if getattr(args, "known", False):
+        extra = {}
+        if getattr(args, "known", False):  # nine legend entries in the free panel
             receivers = SWEEP_RECEIVERS_V22_KNOWN
+            extra["legend_kw"] = {"labelspacing": 0.2, "borderpad": 0.3}
         sweep_grid(
             args.root,
             V21_LAYOUT,
@@ -550,6 +554,7 @@ def main(argv=None):
             xticks=[-9, 0, 9],
             h_pad=0.03,
             legend_slot=True,
+            **extra,
         )
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command == "table":

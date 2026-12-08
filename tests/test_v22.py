@@ -57,3 +57,22 @@ def test_sweep_v22_can_draw_the_known_references(tmp_path, monkeypatch):
     resolution.main(["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig"), "--known"])
     assert seen["layout"] is resolution.V21_LAYOUT and seen["legend_slot"]
     assert seen["receivers"] is resolution.SWEEP_RECEIVERS_V22_KNOWN
+    # nine legend entries (with the one for points without a block error) in the free panel
+    assert seen["legend_kw"]["labelspacing"] < 0.5  # matplotlib's default
+    seen.clear()
+    resolution.main(["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig")])
+    assert seen.get("legend_kw") is None  # the figure without the references is unchanged
+
+
+def test_sweep_grid_passes_the_legend_options(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(resolution, "boxed_legend", lambda *a, **kw: seen.update(kw))
+    monkeypatch.setattr(resolution, "save", lambda fig, out: None)
+    resolution.sweep_grid(
+        tmp_path,
+        resolution.V21_LAYOUT,
+        tmp_path / "fig",
+        legend_slot=True,
+        legend_kw={"labelspacing": 0.2},
+    )
+    assert seen == {"loc": "center", "labelspacing": 0.2}
