@@ -2810,4 +2810,9 @@ Reading.
 - The genie is a bound, not a target. It shows how much a better channel estimate under jammed
   pilots could still give, for example from the data-aided passes of section 21.
 
-Not yet in the paper.
+In the paper (v22, 8 December 2026) Table I gains the columns +P (`true_power`) and +H (`genie`)
+under the heading "Known", and one paragraph in the attribution subsection reads them. The
+definition sits after that of the oracle map. To keep the table in one column, the LMMSE column is
+now +I, the first-DMRS row is labelled "1st DMRS" (as `paper_v14.TABLE_ROWS` prints it), and the
+column gap is 1.6 pt. The caption says that +P and +H decode at most as many slots as the others.
+The paper is still 7 pages, with a balanced last page.
