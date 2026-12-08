@@ -281,7 +281,7 @@ def sweep_grid(
     h_pad: float | None = None,
     legend_slot: bool = False,
     legend_kw: dict | None = None,
-    references: Path | None = None,
+    references: list[Path] | None = None,
     zero_label: str = ZERO_ERROR_LABEL,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
@@ -291,9 +291,9 @@ def sweep_grid(
     filled. ``h_pad`` (inches) narrows the vertical gaps between the titles, the panels, the
     axis title and the legend. With ``legend_slot`` the legend fills the panels that the last
     row leaves free instead of a row of its own. ``legend_kw`` goes to the legend, for example a
-    tighter ``labelspacing`` when many receivers share the free panel. ``references`` is a
-    folder of runs like ``root`` from which the receivers of ``KNOWN_STYLE`` are drawn; every
-    other curve still comes from ``root``. ``zero_label`` names the points without a block
+    tighter ``labelspacing`` when many receivers share the free panel. ``references`` are
+    folders of runs like ``root`` from which the receivers of ``KNOWN_STYLE`` are drawn, each
+    from the last folder that holds it; every other curve still comes from ``root``. ``zero_label`` names the points without a block
     error in the legend."""
     data = {}
     for row in layout:
@@ -301,8 +301,8 @@ def sweep_grid(
             for case, stem, _, _ in panels:
                 for key, v in pooled(root / case / "recovery", stem).items():
                     data[(case, stem, *key)] = v
-                if references is not None:
-                    for key, v in pooled(references / case / "recovery", stem).items():
+                for folder in references or []:
+                    for key, v in pooled(folder / case / "recovery", stem).items():
                         if key[0] in KNOWN_STYLE:
                             data[(case, stem, *key)] = v
     n_panels = max(sum(len(panels) for _, panels in row) for row in layout)  # in the widest row
@@ -529,7 +529,10 @@ def main(argv=None):
     w.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
     w.add_argument("--out", type=Path, required=True)
     w.add_argument(
-        "--known", type=Path, help="also the true power and channel, from the runs in this folder"
+        "--known",
+        type=Path,
+        nargs="+",
+        help="also the true power and channel, from the runs in these folders (the last wins)",
     )
     args = p.parse_args(argv)
     if args.command == "merge":

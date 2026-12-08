@@ -60,9 +60,14 @@ def test_sweep_v22_can_draw_the_known_references(tmp_path, monkeypatch):
     )
     assert seen["layout"] is resolution.V21_LAYOUT and seen["legend_slot"]
     assert seen["receivers"] is resolution.SWEEP_RECEIVERS_V22_KNOWN
-    assert seen["references"] == known  # the runs that hold the two references
+    assert seen["references"] == [known]  # the runs that hold the two references
     # nine legend entries (with the one for points without a block error) in the free panel
     assert seen["legend_kw"]["labelspacing"] < 0.5  # matplotlib's default
+    more = tmp_path / "more"  # later folders hold more slots of some references
+    resolution.main(
+        ["sweep-v22", str(tmp_path), "--out", str(tmp_path / "f"), "--known", str(known), str(more)]
+    )
+    assert seen["references"] == [known, more]
     seen.clear()
     resolution.main(["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig")])
     assert seen.get("legend_kw") is None  # the figure without the references is unchanged
@@ -103,10 +108,59 @@ def test_sweep_grid_takes_the_references_from_their_own_runs(tmp_path, monkeypat
     layout = [[("QPSK", [resolution._panel("q_nom", "pilot", "(a)")])]]
     receivers = resolution.SWEEP_RECEIVERS_V22_KNOWN
     resolution.sweep_grid(
-        tmp_path / "sweep", layout, tmp_path / "fig", receivers, references=tmp_path / "known"
+        tmp_path / "sweep", layout, tmp_path / "fig", receivers, references=[tmp_path / "known"]
     )
     label = {rx: style[0] for rx, style in receivers.items()}
     assert drawn == {label["true_shrink"]: [100], label["true_power"]: [80], label["genie"]: [10]}
+
+
+def test_sweep_grid_takes_each_reference_from_the_last_folder_that_holds_it(tmp_path, monkeypatch):
+    # +H decoded again on more slots for one case only. That case takes +H from the second
+    # folder, and every other reference and case still from the first.
+    def write(root, case, rows):
+        folder = root / case / "recovery"
+        folder.mkdir(parents=True)
+        with (folder / f"{resolution.V11_STEMS[case]}_seed0.csv").open("w", encoding="utf-8") as f:
+            f.write("receiver,attack,jsr_db,block_errors,blocks\n")
+            f.writelines(f"{rx},pilot,9.0,{e},{n}\n" for rx, e, n in rows)
+
+    for case in ("q_nom", "d2_nom"):
+        write(tmp_path / "sweep", case, [("true_shrink", 100, 1000)])
+        write(tmp_path / "known", case, [("true_power", 80, 1000), ("genie", 0, 1000)])
+    write(tmp_path / "more", "q_nom", [("genie", 12, 30720)])
+    drawn = []
+    monkeypatch.setattr(
+        resolution,
+        "plot_bler",
+        lambda ax, x, e, n, style, label: drawn.append((label, e[0], n[0])),
+    )
+    monkeypatch.setattr(resolution, "save", lambda fig, out: None)
+    layout = [
+        [
+            (
+                "QPSK",
+                [
+                    resolution._panel("q_nom", "pilot", "(a)"),
+                    resolution._panel("d2_nom", "pilot", "(e)"),
+                ],
+            )
+        ]
+    ]
+    receivers = resolution.SWEEP_RECEIVERS_V22_KNOWN
+    references = [tmp_path / "known", tmp_path / "more"]
+    resolution.sweep_grid(
+        tmp_path / "sweep", layout, tmp_path / "fig", receivers, references=references
+    )
+    label = {rx: style[0] for rx, style in receivers.items()}
+    shrink, power, genie = (label[rx] for rx in ("true_shrink", "true_power", "genie"))
+    assert drawn == [
+        (shrink, 100, 1000),
+        (power, 80, 1000),
+        (genie, 12, 30720),  # (a) from the folder with more slots
+        (shrink, 100, 1000),
+        (power, 80, 1000),
+        (genie, 0, 1000),  # (e) is not in it
+    ]
 
 
 def test_known_sweep_keeps_its_nine_legend_entries_inside_the_figure(tmp_path, monkeypatch):
