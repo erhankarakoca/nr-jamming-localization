@@ -113,7 +113,7 @@ def test_two_dmrs_rows():
     # with two DMRS symbols: a jammer on the pilots of both symbols or of the first only, on the
     # pilots and data, hopping, and on every pilot, each case decoding the receivers of the table
     rows = [r for r in paper_v14.TABLE_ROWS if r[3] == "QPSK, 2 DMRS"]
-    labels = ["Block, pilot", "Block, 1st DMRS", "Block, both", "Hopping, both", "Every pilot"]
+    labels = ["Block, pilot", "1st DMRS", "Block, both", "Hopping, both", "Every pilot"]
     assert [r[4] for r in rows] == labels
     for case, attack, jsr, *_ in rows:
         options, receivers = paper_v14.CASES[case]

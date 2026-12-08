@@ -88,7 +88,7 @@ TABLE_ROWS = (
     ("q9_pulse", "partial", "9.0", "QPSK", "Pulsed, both"),
     ("q9_whole", "pilot_whole_allocation", "9.0", "QPSK", "Every pilot"),
     ("d2_9", "pilot", "9.0", "QPSK, 2 DMRS", "Block, pilot"),
-    ("d2_9_first", "pilot", "9.0", "QPSK, 2 DMRS", "Block, 1st DMRS"),
+    ("d2_9_first", "pilot", "9.0", "QPSK, 2 DMRS", "1st DMRS"),
     ("d2_9_both", "partial", "9.0", "QPSK, 2 DMRS", "Block, both"),
     ("d2_9_hop", "partial", "9.0", "QPSK, 2 DMRS", "Hopping, both"),
     ("d2_9_whole", "pilot_whole_allocation", "9.0", "QPSK, 2 DMRS", "Every pilot"),
