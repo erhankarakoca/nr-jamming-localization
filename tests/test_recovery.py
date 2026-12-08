@@ -14,7 +14,7 @@ from jamloc.ue import UEPool
 cfg = SimConfig()
 link = JammedPUSCHLink(cfg)
 ALLOC = (6, 12)  # UE on PRBs 6-17
-NONE, PILOT, DATA = (ATTACKS.index(a) for a in ("none", "pilot", "data"))
+NONE, PILOT, DATA, PARTIAL = (ATTACKS.index(a) for a in ("none", "pilot", "data", "partial"))
 
 
 def _scenario(attack, jsr_db, snr_db, n=64, jam=(10, 4), seed=0):
@@ -467,3 +467,66 @@ def test_options_for_a_receiver_without_a_map():
         rx(out.y_alloc, out.no, None, decode=False, mode="cell", cellwise="row")
     with pytest.raises(ValueError, match="pilot_weights"):
         rx(out.y_alloc, out.no, None, decode=False, mode="cell", pilot_weights="some")
+
+
+def _known(attack, jsr_db, snr_db, n=32, jam=(10, 4)):
+    """A batch with its true channel and jamming power, both cut to the allocation."""
+    from jamloc.ue import take_allocation
+
+    out = link(_scenario(attack, jsr_db, snr_db, n=n, jam=jam), decode=True, keep_channel=True)
+    return out, take_allocation(out.jam_var, *ALLOC), out.h_ue
+
+
+def test_known_jamming_power_weights_the_pilots_and_the_data():
+    out, jam_var, _ = _known(PARTIAL, 6.0, 15.0)
+    rx = MapAwareReceiver(out.tx)
+    got = rx(out.y_alloc, out.no, _cells(out), decode=False, mode="soft", jam_var=jam_var)
+    # Pilots: LS noise variance (N0 + jamming power) / pilot power, into the same LMMSE filter
+    h_ls, pilot_sc, pilot_power = dmrs_ls(out.y_alloc, out.tx)
+    num_dmrs = len(cfg.dmrs_symbols)
+    pilot_sym = torch.tensor(cfg.dmrs_symbols, device=pilot_sc.device)
+    pilot_sym = pilot_sym.repeat_interleave(pilot_sc.numel() // num_dmrs)  # symbol order
+    pilot_var = (out.no[:, None] + jam_var[:, pilot_sym, pilot_sc]) / pilot_power
+    clean = torch.ones_like(h_ls, dtype=torch.bool)
+    num_sc = out.y_alloc.shape[-1]
+    h_sc, _ = lmmse_interpolation(h_ls, pilot_sc, clean, pilot_var, num_sc, cfg.scs, cfg.tau_max)
+    assert torch.allclose(got["h_hat"][:, 0, 0, 0, 0, 0], h_sc)
+    # Data: the effective noise of y / h_hat is (err_var + N0 + jamming power) / |h_hat|^2
+    sym, sc = data_positions(out.tx)
+    h = got["h_hat"][:, 0, 0, 0, 0, sym, sc]
+    err = got["err_var"][:, 0, 0, 0, 0, sym, sc]
+    expected = (err + out.no[:, None] + jam_var[:, sym, sc]) / h.abs() ** 2
+    assert jam_var[:, sym, sc].gt(0).any()
+    assert torch.allclose(got["no_eff"], expected, rtol=1e-4)
+
+
+def test_known_channel_and_jamming_power_give_the_exact_effective_noise():
+    out, jam_var, h_true = _known(PILOT, 12.0, 6.0, n=64, jam=(8, 8))
+    rx = MapAwareReceiver(out.tx)
+    got = rx(out.y_alloc, out.no, _cells(out), mode="soft", jam_var=jam_var, channel=h_true)
+    assert torch.equal(got["h_hat"][:, 0, 0, 0, 0], h_true)
+    assert torch.all(got["err_var"] == 0)
+    sym, sc = data_positions(out.tx)
+    expected = (out.no[:, None] + jam_var[:, sym, sc]) / h_true[:, sym, sc].abs() ** 2
+    assert torch.allclose(got["no_eff"], expected, rtol=1e-4)
+    # Strong pilot jamming on 8 of 12 PRBs: knowing the channel removes most block errors that
+    # remain with the true map and the true (or estimated) jamming power
+    power = rx(out.y_alloc, out.no, _cells(out), mode="soft", jam_var=jam_var)
+    estimated = rx(out.y_alloc, out.no, _cells(out), mode="soft", cellwise="shrink")
+    assert _bler(got) < _bler(power) and _bler(got) < _bler(estimated)
+
+
+def test_known_quantities_are_checked():
+    import pytest
+
+    out, jam_var, h_true = _known(DATA, 6.0, 15.0, n=4)
+    rx = MapAwareReceiver(out.tx)
+    args = (out.y_alloc, out.no, _cells(out))
+    with pytest.raises(ValueError, match="soft"):
+        rx(*args, decode=False, mode="hard", jam_var=jam_var)
+    with pytest.raises(ValueError, match="jam_var"):
+        rx(*args, decode=False, mode="soft", channel=h_true)
+    with pytest.raises(ValueError, match="allocation"):
+        rx(*args, decode=False, mode="soft", jam_var=jam_var[..., :12])
+    with pytest.raises(ValueError, match="iterations"):
+        rx(*args, mode="soft", jam_var=jam_var, channel=h_true, iterations=1)

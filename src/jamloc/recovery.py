@@ -64,6 +64,14 @@ with their own variances and the virtual ones, combine into one value per subcar
 (inverse-variance weighting, a sufficient statistic), and the same LMMSE filter smooths them
 across frequency. The slot is equalized and decoded again. A block keeps the first decoding whose
 CRC passes, as a real receiver can, since the CRC tells it which attempt succeeded.
+
+**Known jamming power and channel** (references, not receivers): with the true map, the soft mode
+can also be given the true mean jamming power of every resource element (``jam_var``). The pilots
+then get their true LS noise variance and the data symbols their true extra noise, instead of
+estimates. Given the true channel as well (``channel``), the receiver equalizes with it and has
+no channel error left. The map, then the power, then the channel: each step removes one
+estimate, so the gaps between them show what each estimate costs. The power is the variance of the
+jamming, not its realized samples, which would let a receiver cancel the jamming.
 """
 
 import functools
@@ -303,6 +311,7 @@ class MapAwareReceiver(Block):
         self.data_sym, self.data_sc = data_positions(tx)
         # set per call (see ``call``)
         self._cellwise, self._scale, self._pilot_weights = False, 1.0, "test"
+        self._jam_var = None
 
     def call(
         self,
@@ -319,6 +328,8 @@ class MapAwareReceiver(Block):
         alpha: float = 0.01,
         scale: float = 1.0,
         pilot_weights: str = "test",
+        jam_var: torch.Tensor | None = None,
+        channel: torch.Tensor | None = None,
     ):
         """``mode``: ``"hard"``, ``"soft"`` (both use ``cells``), or ``"dmrs"``, ``"lmmse"``,
         ``"slot"``, ``"cell"`` (no map, ``cells`` is ignored). ``iterations``: data-aided passes
@@ -353,6 +364,16 @@ class MapAwareReceiver(Block):
           ``"auto"``, only when the noise power was estimated within the slot
           (``cfg.noise_estimate`` ``"comb"``), where the jammer may have raised it, and never
           when it is known, as a noise floor tracked over many slots is.
+
+        Known quantities, to bound what the estimates cost (soft mode only):
+
+        * ``jam_var``: the true mean jamming power of every resource element of the allocation
+          ``[B, 14, 12 n]`` (``SlotBatch.jam_var``, cut to the allocation). Each pilot's LS noise
+          variance becomes ``(no + jam_var) / pilot power`` and each data symbol's extra noise
+          ``jam_var``, in place of the residuals and the estimated power.
+        * ``channel``: the true channel on the allocation ``[B, 14, 12 n]``
+          (``SlotBatch.h_ue``), used with no error in place of the estimate. It needs
+          ``jam_var`` and no data-aided iterations.
         """
         cfg = self.cfg
         num_sc = y.shape[-1]
@@ -370,6 +391,18 @@ class MapAwareReceiver(Block):
             raise ValueError(f"unknown cellwise {cellwise!r}")
         if pilot_weights not in ("test", "all"):
             raise ValueError(f"unknown pilot_weights {pilot_weights!r}")
+        for name, value in (("jam_var", jam_var), ("channel", channel)):
+            if value is not None and tuple(value.shape[1:]) != (cfg.num_symbols, num_sc):
+                raise ValueError(
+                    f"{name} must cover the allocation, [B, {cfg.num_symbols}, {num_sc}]; got "
+                    f"{tuple(value.shape)}"
+                )
+        if jam_var is not None and mode != "soft":
+            raise ValueError("a known jamming power (jam_var) needs the soft mode")
+        if channel is not None and jam_var is None:
+            raise ValueError("a known channel needs the known jamming power (jam_var) as well")
+        if channel is not None and iterations:
+            raise ValueError("data-aided iterations would re-estimate the known channel")
         if mode == "cell" and cellwise is False:  # no map: every data cell its own estimate
             cellwise = True
         if refine and mode != "soft":
@@ -381,6 +414,7 @@ class MapAwareReceiver(Block):
         self._cellwise = cellwise
         self._scale = scale
         self._pilot_weights = pilot_weights
+        self._jam_var = None if jam_var is None else jam_var.to(y.device)
 
         # 1. Stack the LS observations in symbol order. The frequency indices repeat, so
         # indexing the prior by them gives the same frequency correlation within and between
@@ -401,6 +435,9 @@ class MapAwareReceiver(Block):
             pick = no_clean[:, None, None, None, None, None, None]
             h_hat = torch.where(pick, h_std, h_hat)
             err_var = torch.where(pick, err_std.expand(h_hat.shape), err_var)
+        if channel is not None:  # known: the true channel, without error
+            h_hat = channel.to(device=y.device, dtype=y.dtype)[:, None, None, None, None]
+            err_var = torch.zeros_like(h_hat.real)
 
         # 4.-5. Equalize, protect the data symbols, demap
         x_hat, no_eff, llr, extra = self._detect(
@@ -667,6 +704,9 @@ class MapAwareReceiver(Block):
                 interfered = flagged
             inflate = torch.where(interfered, r, torch.ones_like(r))
             pilot_var = s2[:, None] * inflate[:, pilot_dmrs, pilot_prb]
+        if self._jam_var is not None:  # known: noise plus the true jamming power of each pilot
+            pilot_sym = torch.tensor(self.dmrs_symbols, device=h_ls.device)[pilot_dmrs]
+            pilot_var = (no[:, None] + self._jam_var[:, pilot_sym, pilot_sc]) / pilot_power
         return clean, pilot_var, r, interfered
 
     def _grid_sums(self, values: torch.Tensor) -> torch.Tensor:
@@ -766,9 +806,12 @@ class MapAwareReceiver(Block):
             llr = self.demapper(x_hat, no_eff)
             extra = torch.zeros_like(x_hat[:, 0, 0].real)
         else:
-            extra = self._jamming_variance(y, no, h_sc, err_sc, cells, r, interfered, mode)
-            if self._scale != 1:
-                extra = extra * self._scale
+            if self._jam_var is not None:  # known: the true jamming power of every data symbol
+                extra = self._jam_var[:, self.data_sym, self.data_sc]
+            else:
+                extra = self._jamming_variance(y, no, h_sc, err_sc, cells, r, interfered, mode)
+                if self._scale != 1:
+                    extra = extra * self._scale
             # For one antenna the unbiased LMMSE output is y / h_hat and its effective noise is
             # (err_var + no) / |h_hat|^2; extra noise of variance v adds v / |h_hat|^2
             h2 = (h_hat[:, 0, 0, 0, 0, self.data_sym, self.data_sc].abs() ** 2).clamp_min(1e-12)
