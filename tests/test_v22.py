@@ -54,9 +54,13 @@ def test_sweep_v22_can_draw_the_known_references(tmp_path, monkeypatch):
         "sweep_grid",
         lambda root, layout, out, *a, **kw: seen.update(layout=layout, **kw),
     )
-    resolution.main(["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig"), "--known"])
+    known = tmp_path / "known"
+    resolution.main(
+        ["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig"), "--known", str(known)]
+    )
     assert seen["layout"] is resolution.V21_LAYOUT and seen["legend_slot"]
     assert seen["receivers"] is resolution.SWEEP_RECEIVERS_V22_KNOWN
+    assert seen["references"] == known  # the runs that hold the two references
     # nine legend entries (with the one for points without a block error) in the free panel
     assert seen["legend_kw"]["labelspacing"] < 0.5  # matplotlib's default
     seen.clear()
@@ -76,3 +80,29 @@ def test_sweep_grid_passes_the_legend_options(tmp_path, monkeypatch):
         legend_kw={"labelspacing": 0.2},
     )
     assert seen == {"loc": "center", "labelspacing": 0.2}
+
+
+def test_sweep_grid_takes_the_references_from_their_own_runs(tmp_path, monkeypatch):
+    # The references were simulated on other slots, together with a second oracle-map run. The
+    # grid draws only the references from those runs, and every other curve from the sweep.
+    def write(root, rows):
+        folder = root / "q_nom" / "recovery"
+        folder.mkdir(parents=True)
+        with (folder / "recovery_C_snr8_seed0.csv").open("w", encoding="utf-8") as f:
+            f.write("receiver,attack,jsr_db,block_errors,blocks\n")
+            f.writelines(f"{rx},pilot,9.0,{e},1000\n" for rx, e in rows)
+
+    write(tmp_path / "sweep", [("true_shrink", 100)])
+    write(tmp_path / "known", [("true_shrink", 300), ("true_power", 80), ("genie", 10)])
+    drawn = {}
+    monkeypatch.setattr(
+        resolution, "plot_bler", lambda ax, x, e, n, style, label: drawn.update({label: e})
+    )
+    monkeypatch.setattr(resolution, "save", lambda fig, out: None)
+    layout = [[("QPSK", [resolution._panel("q_nom", "pilot", "(a)")])]]
+    receivers = resolution.SWEEP_RECEIVERS_V22_KNOWN
+    resolution.sweep_grid(
+        tmp_path / "sweep", layout, tmp_path / "fig", receivers, references=tmp_path / "known"
+    )
+    label = {rx: style[0] for rx, style in receivers.items()}
+    assert drawn == {label["true_shrink"]: [100], label["true_power"]: [80], label["genie"]: [10]}

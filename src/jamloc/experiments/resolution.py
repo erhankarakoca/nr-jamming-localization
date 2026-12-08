@@ -280,6 +280,7 @@ def sweep_grid(
     h_pad: float | None = None,
     legend_slot: bool = False,
     legend_kw: dict | None = None,
+    references: Path | None = None,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
@@ -288,13 +289,19 @@ def sweep_grid(
     filled. ``h_pad`` (inches) narrows the vertical gaps between the titles, the panels, the
     axis title and the legend. With ``legend_slot`` the legend fills the panels that the last
     row leaves free instead of a row of its own. ``legend_kw`` goes to the legend, for example a
-    tighter ``labelspacing`` when many receivers share the free panel."""
+    tighter ``labelspacing`` when many receivers share the free panel. ``references`` is a
+    folder of runs like ``root`` from which the receivers of ``KNOWN_STYLE`` are drawn; every
+    other curve still comes from ``root``."""
     data = {}
     for row in layout:
         for _, panels in row:
             for case, stem, _, _ in panels:
                 for key, v in pooled(root / case / "recovery", stem).items():
                     data[(case, stem, *key)] = v
+                if references is not None:
+                    for key, v in pooled(references / case / "recovery", stem).items():
+                        if key[0] in KNOWN_STYLE:
+                            data[(case, stem, *key)] = v
     n_panels = max(sum(len(panels) for _, panels in row) for row in layout)  # in the widest row
     free = n_panels - sum(len(panels) for _, panels in layout[-1])
     if legend_slot and free < 1:
@@ -518,7 +525,9 @@ def main(argv=None):
     w = sub.add_parser("sweep-v22", help="BLER against JSR, paper v22 (v21 with the oracle map)")
     w.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
     w.add_argument("--out", type=Path, required=True)
-    w.add_argument("--known", action="store_true", help="also the true power and channel")
+    w.add_argument(
+        "--known", type=Path, help="also the true power and channel, from the runs in this folder"
+    )
     args = p.parse_args(argv)
     if args.command == "merge":
         problems = merge(args.out, args.folders)
@@ -542,9 +551,10 @@ def main(argv=None):
     elif args.command in ("sweep-v21", "sweep-v22"):
         receivers = SWEEP_RECEIVERS_V21 if args.command == "sweep-v21" else SWEEP_RECEIVERS_V22
         extra = {}
-        if getattr(args, "known", False):  # nine legend entries in the free panel
+        if getattr(args, "known", None) is not None:  # nine legend entries in the free panel
             receivers = SWEEP_RECEIVERS_V22_KNOWN
             extra["legend_kw"] = {"labelspacing": 0.2, "borderpad": 0.3}
+            extra["references"] = args.known
         sweep_grid(
             args.root,
             V21_LAYOUT,
