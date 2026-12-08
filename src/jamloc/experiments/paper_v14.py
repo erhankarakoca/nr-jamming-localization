@@ -78,7 +78,7 @@ PAIRS = (
     ("p_r_e_shrink", "genie"),
 )
 # Table III of the paper: (case, attack, JSR as the CSV writes it, group, row label), and the
-# receivers of its columns
+# receivers of its columns (the last two from the runs that add KNOWN to an earlier run)
 TABLE_ROWS = (
     ("q9", "pilot", "9.0", "QPSK", "Block, pilot"),
     ("q9", "data", "9.0", "QPSK", "Block, data"),
@@ -97,7 +97,7 @@ TABLE_ROWS = (
     ("m64_9", "partial", "9.0", "64-QAM", "Block, both"),
     ("m64_9hop", "partial", "9.0", "64-QAM", "Hopping, both"),
 )
-TABLE_COLUMNS = (*ATTRIBUTION, "evm_shrink", "block_shrink", "p_r_e_shrink", "true_shrink")
+TABLE_COLUMNS = (*ATTRIBUTION, "evm_shrink", "block_shrink", "p_r_e_shrink", "true_shrink", *KNOWN)
 # Groups whose name is too wide for the first column: its lines, one per row
 GROUP_LINES = {"QPSK, 2 DMRS": ("QPSK,", "2 DMRS")}
 

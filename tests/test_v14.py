@@ -24,6 +24,8 @@ def test_receivers_that_know_the_jamming_power_and_the_channel():
         assert {"true_shrink", "true_power", "genie"} <= set(receivers)
     steps = {("true_power", "true_shrink"), ("genie", "true_power"), ("p_r_e_shrink", "genie")}
     assert steps <= set(paper_v14.PAIRS)
+    # the table ends with the same steps: the oracle map, its true power, the true channel
+    assert paper_v14.TABLE_COLUMNS[-3:] == ("true_shrink", "true_power", "genie")
 
 
 def test_known_receivers_leave_the_slots_unchanged():
