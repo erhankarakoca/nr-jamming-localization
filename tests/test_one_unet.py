@@ -195,3 +195,23 @@ def test_paper_v11_can_add_receivers_to_its_sweeps(tmp_path):
     assert cmd[cmd.index("--jsr-db") + 1 : cmd.index("--jsr-db") + 8] == list(paper_v11.JSR[1:])
     ((_, full, _),) = paper_v11.commands(tmp_path, ["q_hop"], [0])
     assert "--replay" not in full
+
+
+def test_paper_v11_can_run_receivers_alone_without_a_replay(tmp_path, monkeypatch):
+    # more slots for a reference that rarely fails: the usual 70-error rule, not the batches of
+    # an earlier run
+    from jamloc.experiments import paper_v11
+
+    ((_, cmd, _),) = paper_v11.commands(
+        tmp_path, ["d2_whole"], [0], receivers=("genie",), replay=False
+    )
+    assert "--replay" not in cmd
+    assert cmd[cmd.index("--receivers") + 1 :] == ["genie"]
+    assert cmd[cmd.index("--max-mc-iter") + 1] == "160"
+    seen = {}
+    monkeypatch.setattr(paper_v11, "run", lambda *a, **kw: seen.update(kw) or [0])
+    root = str(tmp_path)
+    paper_v11.main(["run", root, "--cases", "d2_whole", "--receivers", "genie", "--no-replay"])
+    assert seen["replay"] is False
+    paper_v11.main(["run", root, "--cases", "d2_whole", "--receivers", "genie"])
+    assert seen["replay"] is True

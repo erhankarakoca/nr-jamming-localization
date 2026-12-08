@@ -87,10 +87,13 @@ def _link_models(folder: Path, models: Path) -> None:
         shutil.copytree(models, link)
 
 
-def commands(root: Path, cases, seeds=SEEDS, receivers=None) -> list[tuple[Path, list[str], Path]]:
+def commands(
+    root: Path, cases, seeds=SEEDS, receivers=None, replay=True
+) -> list[tuple[Path, list[str], Path]]:
     """(results folder, command, log file) of every case and seed. ``receivers`` replaces the
     receivers of every case and adds them to the earlier run in the case's folder: a replay of
-    it, so they decode the same slots (``experiments.recovery``)."""
+    it, so they decode the same slots (``experiments.recovery``). Without ``replay`` they decode
+    alone under the usual rule instead, which gives a receiver that rarely fails more slots."""
     out = []
     for case in cases:
         options, arms = CASES[case]
@@ -98,17 +101,19 @@ def commands(root: Path, cases, seeds=SEEDS, receivers=None) -> list[tuple[Path,
         for seed in seeds:
             cmd = [sys.executable, "-m", "jamloc.experiments.recovery", *COMMON, *options]
             cmd += ["--seeds", str(seed)]
-            if receivers is not None:
+            if receivers is not None and replay:
                 cmd += ["--replay", str(root / case / "recovery")]
             cmd += ["--receivers", *arms]
             out.append((root / case, cmd, root / "logs" / f"{case}_{seed}.log"))
     return out
 
 
-def run(root: Path, cases, parallel: int, models: Path, seeds=SEEDS, receivers=None) -> list[int]:
+def run(
+    root: Path, cases, parallel: int, models: Path, seeds=SEEDS, receivers=None, replay=True
+) -> list[int]:
     """Run every case and seed, ``parallel`` processes at a time with one thread each. Returns
     the exit codes. With ``receivers``, only those are decoded, and their rows join those of an
-    earlier run in ``root`` (the slots are the same)."""
+    earlier run in ``root`` (the slots are the same, unless ``replay`` is off)."""
     (root / "logs").mkdir(parents=True, exist_ok=True)
     for case in cases:
         (root / case).mkdir(parents=True, exist_ok=True)
@@ -129,7 +134,7 @@ def run(root: Path, cases, parallel: int, models: Path, seeds=SEEDS, receivers=N
         return code
 
     with ThreadPoolExecutor(parallel) as pool:
-        return list(pool.map(one, commands(root, cases, seeds, receivers)))
+        return list(pool.map(one, commands(root, cases, seeds, receivers, replay)))
 
 
 def pool(root: Path, cases) -> None:
@@ -239,9 +244,22 @@ def main(argv=None):
             s.add_argument(
                 "--receivers", nargs="+", help="add only these to the earlier runs in ROOT"
             )
+            s.add_argument(
+                "--no-replay",
+                action="store_true",
+                help="decode the receivers alone under the usual rule, not on the earlier slots",
+            )
     args = p.parse_args(argv)
     if args.command == "run":
-        codes = run(args.root, args.cases, args.parallel, args.models, args.seeds, args.receivers)
+        codes = run(
+            args.root,
+            args.cases,
+            args.parallel,
+            args.models,
+            seeds=args.seeds,
+            receivers=args.receivers,
+            replay=not args.no_replay,
+        )
         print(f"{sum(c != 0 for c in codes)} of {len(codes)} runs failed")
     elif args.command == "pool":
         pool(args.root, args.cases)
