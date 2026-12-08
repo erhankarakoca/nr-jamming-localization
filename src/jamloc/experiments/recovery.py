@@ -32,6 +32,10 @@ allocation. Every simulated batch is decoded by every receiver, on exactly the s
 * ``true_prb_soft`` - the true map coarsened to the block test's resolution (one decision for the
                     DMRS cell and one for all data cells of each PRB), soft: separates the value of
                     resolution from the quality of a detector
+* ``true_power`` / ``genie`` - the true map with the true mean jamming power of every resource
+                    element, and in ``genie`` the true channel as well (``KNOWN``). No receiver
+                    knows them. ``true_shrink`` -> ``true_power`` -> ``genie`` removes one estimate
+                    at a time, the jamming power and then the channel, and shows what each costs.
 * ``lmmse_da`` / ``p_r_e_soft_da`` / ``true_soft_da`` - ``lmmse``, ``p_r_e_soft`` and ``true_soft``
                     with ``DATA_AIDED`` data-aided passes (``jamloc.recovery``): after a failed
                     decoding, the decoded symbols of the data cells the map calls clean become
@@ -74,6 +78,13 @@ Every point is simulated in the original order and with the original number of b
 random draws do not depend on which receivers decode); its counts must reproduce the earlier
 CSV, which ``check_replay`` verifies.
 
+With ``--receivers`` as well, a replay decodes those receivers at every point instead, and adds
+their rows to the run's own CSVs: the way to add receivers to an earlier run on the same slots.
+A receiver of the earlier run decoded again must reproduce its counts.
+
+    python -m jamloc.experiments.recovery --channel C --seeds 0 --replay DIR \\
+        --receivers true_shrink true_power genie
+
     python -m jamloc.experiments.recovery --channel C --seeds 0 1 2 --unet nominal \\
         --replay results/recovery_pr9
 
@@ -105,6 +116,7 @@ from jamloc.paths import data_dir, results_dir
 from jamloc.plotting import new_figure, paper_style, plot_bler, save, zero_error_handle
 from jamloc.recovery import MapAwareReceiver
 from jamloc.train import checkpoint_path, load_model
+from jamloc.ue import take_allocation
 
 ALLOC = (6, 12)  # UE on PRBs 6-17
 JAM_SIZE = 4  # jammed PRBs, placed inside the allocation
@@ -167,7 +179,13 @@ RECEIVERS = {
     # shrinkage with the map of the classical block test, which also tests the pilots
     "nomap_pw": (None, "cell"),
     "block_shrink": ("block_test", "soft"),
+    # References that know what the receivers estimate (KNOWN)
+    "true_power": ("true", "soft"),
+    "genie": ("true", "soft"),
 }
+# What these references are given: the true mean jamming power of every resource element of the
+# allocation (jam_var), and the true channel (MapAwareReceiver.call)
+KNOWN = {"true_power": ("jam_var",), "genie": ("jam_var", "channel")}
 # Data-aided passes after the first decoding (jamloc.recovery); three take most of the gain
 DATA_AIDED = {
     "lmmse_da": 3,
@@ -443,6 +461,18 @@ STYLE = {
         "marker": "^",
         "linestyle": "-",
     },
+    "true_power": {
+        "label": "True map and jamming power",
+        "color": "#5AAE61",
+        "marker": "^",
+        "linestyle": "--",
+    },
+    "genie": {
+        "label": "True map, jamming power and channel",
+        "color": "#1B7837",
+        "marker": "*",
+        "linestyle": "-",
+    },
     "cell_shrink": {
         "label": "No map, shrinkage over each PRB row",
         "color": "#C2A5CF",
@@ -658,9 +688,16 @@ def simulate_point(
     for _ in range(max_mc_iter):
         if not active and not fixed:
             break
-        out = link(scenario_fn(), decode="standard" in active, receive=bool(active))
+        # The link keeps the true channels only when a reference needs them (same draws)
+        known = any(rx in KNOWN for rx in active)
+        out = link(
+            scenario_fn(), decode="standard" in active, receive=bool(active), keep_channel=known
+        )
         if not active:
             continue
+        truth = {}
+        if known:
+            truth = {"jam_var": take_allocation(out.jam_var, *ALLOC), "channel": out.h_ue}
         map_aware = map_aware or MapAwareReceiver(out.tx, cfg)
         maps = {"true": out.labels[:, alloc]}
         maps["true_prb"] = coarsen_to_prb(maps["true"], cfg.dmrs_symbols)
@@ -676,8 +713,15 @@ def simulate_point(
             else:
                 cells = maps[source] if source else None
                 passes = DATA_AIDED.get(rx, 0)
+                given = {name: truth[name] for name in KNOWN.get(rx, ())}
                 b_hat = map_aware(
-                    out.y_alloc, out.no, cells, mode=mode, iterations=passes, **OPTIONS.get(rx, {})
+                    out.y_alloc,
+                    out.no,
+                    cells,
+                    mode=mode,
+                    iterations=passes,
+                    **OPTIONS.get(rx, {}),
+                    **given,
                 )["b_hat"]
             errors = out.b != b_hat
             block_errors = errors.any(-1).reshape(-1)
@@ -780,6 +824,7 @@ def simulate(
         whole += RESOLUTION
         whole += tuple(DATA_AIDED)
         whole += ("gen_soft", "gen_shrink", "pr_shrink", "resnet_shrink", "block_shrink")
+        whole += tuple(KNOWN)
         cases.append(("pilot", True, whole))  # per PRB = exact here
     elif jammer == "first_dmrs":  # its data attack is the nominal one
         cases = [(attack, False, tuple(RECEIVERS)) for attack in ("pilot", "partial")]
@@ -809,6 +854,8 @@ def simulate(
             else:
                 point = tuple(slot_key(name, jsr, "").split(";")[:2])
                 batches, decode = replay
+                if point not in batches:  # not simulated then, so it drew nothing
+                    continue
                 receivers = tuple(rx for rx in decode.get(point, ()) if rx in usable)
                 counts, failed = simulate_point(
                     link,
@@ -1163,7 +1210,7 @@ def main(argv=None):
     if args.dmrs2:
         stem = stem.with_name(f"{stem.name}_dmrs2")
     original = stem  # the name of the run a replay repeats
-    if args.replay:
+    if args.replay and not args.receivers:  # with receivers, a replay adds to the run itself
         stem = stem.with_name(f"{stem.name}_replay")
 
     # Every seed has its own CSV, so seeds can run as parallel processes; the combined CSV and
@@ -1179,10 +1226,13 @@ def main(argv=None):
             replay = None
             if args.replay:
                 before = Path(args.replay) / f"{original.name}_seed{seed}.csv"
-                replay = (
-                    batches_per_point(before, args.batch_size),
-                    QUOTED[args.jammer, args.snr_db],
-                )
+                batches = batches_per_point(before, args.batch_size)
+                # the quoted receivers at the quoted points, or the given ones at every point
+                if args.receivers:
+                    decode = {point: tuple(args.receivers) for point in batches}
+                else:
+                    decode = QUOTED[args.jammer, args.snr_db]
+                replay = (batches, decode)
                 # the JSR grid of the earlier run
                 args.jsr_db = sorted(
                     {r["jsr_db"] for r in _read_rows(before) if r["jsr_db"] == r["jsr_db"]}
@@ -1205,8 +1255,9 @@ def main(argv=None):
                 args.unet,
                 args.dmrs2,
             )
-            if args.replay:
-                bad = check_replay(rows, before)
+            if args.replay:  # the receivers the earlier run decoded must reproduce it
+                earlier = rows_rx(_read_rows(before))
+                bad = check_replay([r for r in rows if r["receiver"] in earlier], before)
                 print(f"replay of seed {seed}: " + ("; ".join(bad) or "all counts reproduced"))
             path = seed_path(seed)
             if args.receivers and path.is_file():  # keep the other receivers' rows

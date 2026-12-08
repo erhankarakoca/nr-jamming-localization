@@ -136,6 +136,8 @@ def test_recovery_script_runs(tmp_path, monkeypatch):
         "true_shrink",
         "cell_shrink",
         "block_shrink",  # the classical map of paper v14
+        "true_power",  # the true map with its true jamming power
+        "genie",  # ... and the true channel
         *recovery.DATA_AIDED,
         *recovery.RESOLUTION,
     }
@@ -194,6 +196,25 @@ def test_recovery_script_runs(tmp_path, monkeypatch):
         ("none", r["jsr_db"]) for r in replayed if r["attack"] == "none"
     } | {("partial", 3.0)}
     assert not recovery.check_replay(replayed, earlier / "recovery_A_seed0.csv")
+
+    # Receivers added to an earlier run: every point gets the batches it had, so the slots are the
+    # same, the new rows join the old ones, and a receiver decoded again reproduces its counts
+    first = recovery._read_rows(earlier / "recovery_A_seed0.csv")
+    recovery._write_rows(
+        [r for r in first if r["receiver"] != "genie"], out / "recovery_A_seed0.csv"
+    )
+    recovery.main([*args, "--replay", str(out), "--receivers", "true_shrink", "genie"])
+    added = recovery._read_rows(out / "recovery_A_seed0.csv")
+    assert len(added) == len(first)
+
+    def points(rows, rx):
+        return {
+            recovery.slot_key(r["attack"], r["jsr_db"], "") for r in rows if r["receiver"] == rx
+        }
+
+    assert points(added, "genie") == points(first, "genie") == points(first, "standard")
+    again = [r for r in added if r["receiver"] in ("true_shrink", "genie")]
+    assert again and not recovery.check_replay(again, earlier / "recovery_A_seed0.csv")
 
     # The noise power estimated per slot: only the detectors trained or calibrated on it
     generate("train_nest", num_slots=64, batch_size=32)
