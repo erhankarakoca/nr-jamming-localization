@@ -53,6 +53,38 @@ def test_jammer_power():
     assert torch.all(power[..., :36] == 0)
 
 
+def test_jammer_reports_its_mean_energy_per_resource_element():
+    import dataclasses
+
+    batch = 32
+    cells = cell_mask(
+        torch.full((batch,), ATTACKS.index("partial")),
+        torch.full((batch,), 4),
+        torch.full((batch,), 8),
+        cfg,
+    )
+    for waveform in ("gaussian", "qpsk", "tone", "ue"):
+        jam = dataclasses.replace(cfg, jammer_waveform=waveform)
+        config.seed = 3
+        plain = Jammer(jam)(cells, torch.full((batch,), 6.0))
+        config.seed = 3
+        z, energy = Jammer(jam)(cells, torch.full((batch,), 6.0), return_energy=True)
+        assert torch.equal(z, plain), waveform  # the same draw
+        assert energy.shape == z.shape and not energy.is_complex()
+        assert torch.equal(energy > 0, z != 0), waveform  # zero exactly where nothing is sent
+        # the mean energy of the waveform, symbol by symbol (pilots of a neighbor UE carry twice)
+        for sym in (cfg.dmrs_symbol, 5):
+            sent = z[..., sym, :].abs() ** 2
+            on = energy[..., sym, :] > 0
+            mean = energy[..., sym, :][on].mean().item()
+            assert abs(sent[on].mean().item() - mean) / mean < 0.05, (waveform, sym)
+    assert torch.allclose(energy[..., 5, :][energy[..., 5, :] > 0], torch.tensor(10**0.6))
+    assert torch.allclose(
+        energy[..., cfg.dmrs_symbol, :][energy[..., cfg.dmrs_symbol, :] > 0],
+        torch.tensor(2 * 10**0.6),
+    )
+
+
 def test_pilot_comb_jammer_leaves_the_empty_comb_clean():
     import dataclasses
 

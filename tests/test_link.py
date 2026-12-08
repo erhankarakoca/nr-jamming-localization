@@ -38,14 +38,30 @@ def test_keep_channel_replays_the_same_slot():
         return JammedPUSCHLink(cfg)(sc, decode=True, **kwargs)
 
     ordinary, recorded = run(), run(keep_channel=True)
-    assert ordinary.h_ue is None
+    assert ordinary.h_ue is None and ordinary.jam_var is None
     assert recorded.h_ue.shape == (4, cfg.num_symbols, 144)
     assert recorded.h_ue.is_complex() and recorded.h_ue.isfinite().all()
-    for field in ("y", "y_alloc", "labels", "b", "no", "no_true"):
+    assert recorded.jam_var.shape == (4, cfg.num_symbols, 288)
+    for field in ("y", "y_alloc", "y_jam", "labels", "b", "no", "no_true"):
         assert torch.equal(getattr(ordinary, field), getattr(recorded, field)), field
     assert ordinary.rx.keys() == recorded.rx.keys()
     for field in ordinary.rx:
         assert torch.equal(ordinary.rx[field], recorded.rx[field]), field
+
+
+def test_kept_jamming_power_is_that_of_the_received_jamming():
+    rng = seed_everything(2)
+    sc = draw_scenario(rng, 64, cfg, "C", attacks=(PARTIAL,), jsr_db=6.0, alloc=(6, 12))
+    out = link(sc, keep_channel=True)
+    # nonzero exactly on the jammed resource elements, all inside the jammed cells
+    on = out.jam_var > 0
+    assert torch.equal(on, out.y_jam != 0)
+    cells = out.labels.repeat_interleave(12, dim=1).transpose(1, 2)  # [B, 14, 288]
+    assert not (on & ~cells).any() and on.any()
+    # E|y_jam|^2 = JSR |g|^2: the received jamming, normalized by it, has unit mean energy
+    ratio = (out.y_jam[on].abs() ** 2 / out.jam_var[on]).mean().item()
+    assert abs(ratio - 1) < 0.05
+    assert abs(out.jam_var[on].mean().item() / 10**0.6 - 1) < 0.2  # a unit-power channel
 
 
 def test_benign_high_snr_decodes():

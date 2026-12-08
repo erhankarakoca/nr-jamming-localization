@@ -131,6 +131,8 @@ class SlotBatch:
     no_true: torch.Tensor | None = None  # true noise variance [B]
     h_ue: torch.Tensor | None = None  # UE frequency response on the allocation [B, 14, 12 n]
     y_jam: torch.Tensor | None = None  # jamming signal at the gNB, before the noise [B, 14, 288]
+    # mean jamming energy of every RE at the gNB, JSR |g|^2 with the jammer's channel g [B, 14, 288]
+    jam_var: torch.Tensor | None = None
 
 
 class JammedPUSCHLink:
@@ -175,7 +177,8 @@ class JammedPUSCHLink:
     ) -> SlotBatch:
         """One batch of slots. ``receive=False`` skips the receiver chain (``rx`` is then empty):
         the random draws are the same, so a run can be replayed while decoding only some of it.
-        ``keep_channel=True`` retains the UE channel response used in this very draw."""
+        ``keep_channel=True`` retains the UE channel response used in this very draw, and the
+        mean jamming energy of every resource element after the jammer's channel."""
         cfg, sc = self.cfg, scenario
         tx = self.ue.transmitter(sc.alloc_size)
 
@@ -214,13 +217,23 @@ class JammedPUSCHLink:
         if cfg.jammer_duty < 1.0:  # pulsed jammer: only some of the OFDM symbols
             labels = pulse_mask(labels, cfg.jammer_duty, self.jammer.torch_rng)
         # (the pilot-spoofing waveform replays the UE's pilots, so the jammer gets the UE grid)
-        z = self.jammer(labels, sc.jsr_db, x)
+        if keep_channel:  # also the mean energy of every jammed resource element
+            z, energy = self.jammer(labels, sc.jsr_db, x, return_energy=True)
+        else:
+            z = self.jammer(labels, sc.jsr_db, x)
         if cfg.dmrs_additional_position:
             # Label the transmitted support. For example, the tones of a sparse jammer can
             # miss the active comb entirely in a PRB. Keep the historical one-DMRS labels.
             z_cells = z[:, 0, 0].reshape(sc.batch_size, cfg.num_symbols, cfg.num_prb, 12)
             labels = z_cells.ne(0).any(dim=-1).transpose(1, 2)
-        y_jam = self.jammer_channel[sc.channel](z)
+        channel = self.jammer_channel[sc.channel]
+        jam_var = None
+        if keep_channel:  # as for the UE: one draw of the channel, its response retained
+            g = channel.generate(z.shape[0])
+            y_jam = channel.apply(z, g)
+            jam_var = g[:, 0, 0, 0, 0].abs() ** 2 * energy[:, 0, 0]
+        else:
+            y_jam = channel(z)
 
         # Receiver noise (UE data REs have unit energy, so no = 10^(-SNR/10))
         no = 10 ** (-sc.snr_db.to(self.device) / 10)
@@ -244,6 +257,7 @@ class JammedPUSCHLink:
             no_true=no,
             h_ue=h_ue,
             y_jam=y_jam[:, 0, 0],
+            jam_var=jam_var,
         )
 
 
