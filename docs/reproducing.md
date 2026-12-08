@@ -515,14 +515,23 @@ mkdir -p results/v11_known
 for c in $CASES; do cp -r results/v11/$c results/v11_known/; done
 CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v11 run results/v11_known \
     --cases $CASES --receivers true_shrink true_power genie --parallel 21
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v11 run results/v11_genie \
+    --cases q_nom d2_nom d2_whole --receivers genie --no-replay --parallel 9
 CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v22 results/v11 \
-    --out results/v22/figures/resolution_sweep_known --known results/v11_known  # Fig. 6
+    --out results/v22/figures/resolution_sweep_known \
+    --known results/v11_known results/v11_genie                                  # Fig. 6
 ```
 
 The oracle map is decoded again as a control, and each run prints whether it reproduced the
 counts of the earlier run. It does for every v14 case and for `d2_hop`, but not for the other six
 sweep cases, which were simulated on Colab. Their +P and +H curves rest on other slots than the
 rest of Fig. 6 (section 36 of `results.md`).
+
+A replay decodes only the slots of the earlier run, which stopped once its receivers had made 70
+errors. That is too few for +H in the three cases where only the pilots are jammed, panels (a),
+(e) and (g). `--no-replay` decodes it alone in a folder of its own under the usual rule, which gives
+it the full 160 batches per seed at every point. `--known` takes each reference from the last
+folder that holds it, so +H comes from `results/v11_genie` in those three panels.
 
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
 `plan-v10.md` to `plan-v20.md` list what each revision of the paper adds.

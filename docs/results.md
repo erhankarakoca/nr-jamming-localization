@@ -2841,26 +2841,43 @@ of +P and +H.
 | (b) QPSK, hopping, both | 6.00 | 6.16 | 5.07 | 0.58 |
 | (c) 16-QAM, hopping, both | 17.7 | 17.2 | 15.3 | 3.20 |
 | (d) 64-QAM, hopping, both | 16.8 | 15.5 | 14.1 | 1.71 |
-| (e) 2 DMRS, block, pilot | 1.33 | 1.26 | 0.85 | 0.04 |
+| (e) 2 DMRS, block, pilot | 1.33 | 1.26 | 0.85 | 0.08 |
 | (f) 2 DMRS, hopping, both | 1.66 | 1.66 | 1.54 | 0.76 |
-| (g) 2 DMRS, every pilot | 27.0 | 26.7 | 20.5 | 0.00 |
+| (g) 2 DMRS, every pilot | 27.0 | 26.7 | 20.5 | 0.08 |
+
+In (a), (e) and (g) the +H column comes from the separate runs described below, so at +9 dB it
+does not share the slots of "Oracle again".
 
 Reading.
 - **The ordering holds at every JSR.** On its own slots +P stays at or below the oracle map, with
   one exception within noise at -9 dB in (e) (0.11 against 0.10%). Against the curves of Fig. 6 it
   lies slightly above the oracle map at -6 dB in (a) (0.32 against 0.29%), at -3 dB in (e) (0.21
-  against 0.20%) and at -3 dB in (g) (0.54 against 0.51%), inside the confidence bands. +H lies well
-  below everything else, from a factor of 2 in (f) to more than a decade in (a), (e) and (g).
-- **+H has no jamming left when every pilot is jammed.** With the true channel the jammed pilots go
-  unused, and the data is clean, so (g) shows the noise floor (0.02 to 0.06%). From +3 dB on, +H had
-  no error in 896 to 6016 slots. A replay decodes at most the slots of the original run, which
-  stopped there once its receivers had reached 70 errors. The figure draws those points as upper
-  bounds, which rise with the JSR only because fewer slots were decoded.
+  against 0.20%) and at -3 dB in (g) (0.54 against 0.51%), inside the confidence bands. At +9 dB
+  +H lies well below everything else, from a factor of 2 in (f) to more than a decade in (a), (e)
+  and (g).
+- **+H has no jamming left when only the pilots are jammed.** With the true channel the jammed
+  pilots go unused and the data is clean, so (a), (e) and (g) show the noise floor, 0.02 to 0.09%
+  and flat in the JSR. In (e) and (g) +H is one and the same curve, since both cases send the same
+  slots and +H does not look at the pilots. With 6 to 27 errors per point it wobbles inside its
+  band, most visibly at 0 dB in (e) and (g), where it made only 6 errors.
 - The two oracle-map runs differ by up to 1.3 points (64-QAM at +9 dB), which is the slot noise that
   separates the references from the other curves in six panels.
 
-To fit nine legend entries into the free panel, the legend of this figure uses shorter handles and
-the label "No block error (upper bound)", since the caption gives the 95% level. In the paper Fig. 6
+**More slots for +H.** In the replay +H made no error in (g) from +3 dB on, in 896 to 6016 slots. A
+replay decodes at most the slots of the original run, which stopped there once its receivers had
+reached 70 errors. The first version of the figure drew those points as upper bounds, which rose
+with the JSR only because fewer slots were decoded, and (g) had no +H line. +H was then decoded
+alone for the three pilot-only cases in `results/v11_genie`, under the usual rule
+(`paper_v11 run --no-replay`). It never reaches 70 errors, so every point got 160 batches per
+seed, 30,720 slots pooled. The nine runs took about an hour on the CPU, from 20:28 to 21:35. Each
+exited with an error after saving its results, since with one receiver the paired CSV had no pair
+to write. That is fixed, and the saved results are complete. As a check, the points where the
+replay already had 160 batches per seed draw the same slots, and they gave the same counts seed by
+seed, from -9 to 0 dB in (a), -9 to +3 dB in (e) and -9 to -3 dB in (g).
+
+The legend of this figure uses shorter handles so that nine entries fit into the free panel. The
+ninth, "No block error (upper bound)", appears only when some point has no error. With the new +H
+runs every point has errors, so the figure in the paper shows eight. In the paper Fig. 6
 is `figures/v22/resolution_sweep_known.pdf`, with the caption and text unchanged. Pointing the +P
 paragraph to Fig. 6 as well would add a line and unbalance the last page, so the text still cites
 Table I only.
