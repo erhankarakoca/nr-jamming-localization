@@ -34,3 +34,26 @@ def test_reproducing_draws_the_v22_sweep():
     text = (REPO_ROOT / "docs" / "reproducing.md").read_text(encoding="utf-8")
     block = text.split("**Paper v22.**", 1)[1]
     assert "sweep-v22 results/v11" in block and "results/v22/figures/resolution_sweep" in block
+
+
+def test_known_sweep_adds_the_true_power_and_channel_to_the_v22_receivers():
+    v22, known = resolution.SWEEP_RECEIVERS_V22, resolution.SWEEP_RECEIVERS_V22_KNOWN
+    # the v22 receivers unchanged, then the two references of Table I
+    assert list(known) == [*v22, "true_power", "genie"]
+    assert all(known[rx] == style for rx, style in v22.items())
+    assert known["true_power"][0].endswith("(+P)") and known["genie"][0].endswith("(+H)")
+    # every curve its own colour and marker, and the hollow downward triangle stays reserved
+    assert len({s[1] for s in known.values()}) == len({s[2] for s in known.values()}) == 8
+    assert "v" not in {s[2] for s in known.values()}
+
+
+def test_sweep_v22_can_draw_the_known_references(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(
+        resolution,
+        "sweep_grid",
+        lambda root, layout, out, *a, **kw: seen.update(layout=layout, **kw),
+    )
+    resolution.main(["sweep-v22", str(tmp_path), "--out", str(tmp_path / "fig"), "--known"])
+    assert seen["layout"] is resolution.V21_LAYOUT and seen["legend_slot"]
+    assert seen["receivers"] is resolution.SWEEP_RECEIVERS_V22_KNOWN

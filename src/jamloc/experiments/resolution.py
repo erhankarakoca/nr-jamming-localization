@@ -25,6 +25,7 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from jamloc.plotting import (
+    KNOWN_STYLE,
     RECEIVER_STYLE,
     boxed_legend,
     matlab_axes,
@@ -486,6 +487,8 @@ SWEEP_RECEIVERS_V22 = {
     rx: (label.replace("True map", "Oracle map"), *style)
     for rx, (label, *style) in SWEEP_RECEIVERS_V21.items()
 }
+# The v22 figure with the references of Table I that also know the jamming power and the channel
+SWEEP_RECEIVERS_V22_KNOWN = {**SWEEP_RECEIVERS_V22, **KNOWN_STYLE}
 
 
 def main(argv=None):
@@ -513,6 +516,7 @@ def main(argv=None):
     w = sub.add_parser("sweep-v22", help="BLER against JSR, paper v22 (v21 with the oracle map)")
     w.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
     w.add_argument("--out", type=Path, required=True)
+    w.add_argument("--known", action="store_true", help="also the true power and channel")
     args = p.parse_args(argv)
     if args.command == "merge":
         problems = merge(args.out, args.folders)
@@ -535,6 +539,8 @@ def main(argv=None):
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command in ("sweep-v21", "sweep-v22"):
         receivers = SWEEP_RECEIVERS_V21 if args.command == "sweep-v21" else SWEEP_RECEIVERS_V22
+        if getattr(args, "known", False):
+            receivers = SWEEP_RECEIVERS_V22_KNOWN
         sweep_grid(
             args.root,
             V21_LAYOUT,
