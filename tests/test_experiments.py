@@ -404,3 +404,32 @@ def test_first_dmrs_jammer_attacks_the_pilots_and_both(tmp_path, monkeypatch):
     # with one DMRS symbol it would be the nominal jammer
     with pytest.raises(ValueError, match="two DMRS"):
         recovery.simulate("C", 8.0, [9.0], 8, 1, 10, 0, ["standard"], jammer="first_dmrs")
+
+
+def test_recovery_runs_one_receiver_alone(tmp_path, monkeypatch):
+    # a reference decoded on its own, in a folder of its own, has no partner for the paired CSV
+    import numpy as np
+
+    from jamloc.experiments import recovery
+
+    monkeypatch.setenv("JAMLOC_RESULTS_DIR", str(tmp_path))
+
+    def simulate(channel, snr_db, jsr_db, *args):
+        # two failed slots of 64 at every point, for +H only
+        seed = args[3]
+        fields = ["jammer", "noise_estimate", "attack", "ber", "bler", "block_errors", "blocks"]
+        rows, slots = [], {}
+        for jsr in jsr_db:
+            values = ["nominal", "true", "pilot", 1e-4, 2 / 64, 2, 64]
+            rows.append({"receiver": "genie", "seed": seed, "jsr_db": jsr, "snr_db": snr_db})
+            rows[-1].update(zip(fields, values))
+            slots[recovery.slot_key("pilot", jsr, "genie")] = np.arange(64) < 2
+        return rows, slots
+
+    monkeypatch.setattr(recovery, "simulate", simulate)
+    args = ["--channel", "C", "--snr-db", "8", "--jsr-db", "-3", "3", "--attacks", "pilot"]
+    recovery.main([*args, "--receivers", "genie", "--seeds", "0", "1"])
+    out = tmp_path / "recovery"
+    pooled = recovery.pool_seeds(recovery._read_rows(out / "recovery_C_snr8.csv"))
+    assert {(r["receiver"], r["block_errors"], r["blocks"]) for r in pooled} == {("genie", 4, 128)}
+    assert not (out / "recovery_C_snr8_paired.csv").exists()

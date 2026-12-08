@@ -1276,7 +1276,12 @@ def main(argv=None):
     pooled = pool_seeds(rows)
     slot_files = sorted(stem.parent.glob(f"{stem.name}_seed*_slots.npz"))
     if slot_files:
-        _write_rows(paired_rows(slot_files), stem.with_name(f"{stem.name}_paired.csv"))
+        pairs = paired_rows(slot_files)
+        paired = stem.with_name(f"{stem.name}_paired.csv")
+        if pairs:
+            _write_rows(pairs, paired)
+        else:  # a receiver decoded alone has no partner
+            paired.unlink(missing_ok=True)
     if (
         args.jam_prb is not None
         or args.mcs is not None
