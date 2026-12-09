@@ -53,6 +53,12 @@ RECEIVER_STYLE = {
     "p_r_e_shrink": ("U-Net map, shrinkage", M_BLUE, "o", "-", True),
     "true_shrink": ("True map, shrinkage", CHARCOAL, "^", (0, (2.5, 1.5)), False),
 }
+# The references that also know the jamming power (+P) and the channel (+H): hollow triangles
+# and dashes like the oracle map they extend
+KNOWN_STYLE = {
+    "true_power": ("Oracle map, true power (+P)", M_ORANGE, "<", (0, (5, 1.5)), False),
+    "genie": ("Oracle map, true channel (+H)", "#A2142F", ">", (0, (1, 1)), False),
+}
 
 # MATLAB's parula colormap (nine samples), for feature maps
 PARULA = LinearSegmentedColormap.from_list(
@@ -174,7 +180,10 @@ def plot_bler(ax, x, errors, blocks, style: dict, label: str | None = None) -> N
     ax.plot(x[~seen], hi[~seen], ls="none", marker="v", mfc="none", mec=color, ms=4)
 
 
-def zero_error_handle():
+ZERO_ERROR_LABEL = "No block error (95% upper bound)"
+
+
+def zero_error_handle(label: str = ZERO_ERROR_LABEL):
     """Legend entry explaining the hollow triangles drawn by ``plot_bler``."""
     from matplotlib.lines import Line2D
 
@@ -186,5 +195,5 @@ def zero_error_handle():
         mfc="none",
         mec="black",
         ms=4,
-        label="No block error (95% upper bound)",
+        label=label,
     )

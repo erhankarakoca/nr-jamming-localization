@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from jamloc.experiments import paper_v14
-from jamloc.experiments.recovery import OPTIONS, RECEIVERS
+from jamloc.experiments.recovery import KNOWN, OPTIONS, RECEIVERS
 
 
 def test_new_receivers():
@@ -13,6 +13,40 @@ def test_new_receivers():
     # shrinkage on the map of the classical block test, as for the other maps
     assert RECEIVERS["block_shrink"] == ("block_test", "soft")
     assert OPTIONS["block_shrink"] == OPTIONS["evm_shrink"]
+
+
+def test_receivers_that_know_the_jamming_power_and_the_channel():
+    # The oracle map, then also its jamming power, then also the channel: one estimate fewer at
+    # each step, on the same receiver
+    assert RECEIVERS["true_power"] == RECEIVERS["genie"] == RECEIVERS["true_shrink"]
+    assert KNOWN == {"true_power": ("jam_var",), "genie": ("jam_var", "channel")}
+    for _, receivers in paper_v14.CASES.values():
+        assert {"true_shrink", "true_power", "genie"} <= set(receivers)
+    steps = {("true_power", "true_shrink"), ("genie", "true_power"), ("p_r_e_shrink", "genie")}
+    assert steps <= set(paper_v14.PAIRS)
+    # the table ends with the same steps: the oracle map, its true power, the true channel
+    assert paper_v14.TABLE_COLUMNS[-3:] == ("true_shrink", "true_power", "genie")
+
+
+def test_known_receivers_leave_the_slots_unchanged():
+    from jamloc.config import SimConfig
+    from jamloc.experiments import recovery
+    from jamloc.link import JammedPUSCHLink, seed_everything
+
+    def run(receivers):
+        rng = seed_everything(3)
+        link = JammedPUSCHLink(SimConfig())
+
+        def scenario():
+            return recovery._scenario(rng, 16, "C", "pilot", 12.0, 6.0, jam_size=8)
+
+        return recovery.simulate_point(link, {}, scenario, receivers, 2, 100)
+
+    _, alone = run(["true_shrink"])
+    counts, both = run(["true_shrink", "true_power", "genie"])
+    assert (alone["true_shrink"] == both["true_shrink"]).all()  # the same slots
+    assert both["true_shrink"].any()  # a point where the oracle map still loses blocks
+    assert counts["genie"][2] < counts["true_shrink"][2]
 
 
 def test_cases():
@@ -35,6 +69,17 @@ def test_commands():
     assert folder == Path("out") / "q9_hop" and log.name == "q9_hop_1.log"
     assert " ".join(options) in " ".join(cmd) and "--seeds 1" in " ".join(cmd)
     assert cmd[cmd.index("--receivers") + 1 :] == list(receivers)
+
+
+def test_commands_can_run_some_receivers():
+    ((_, cmd, _),) = paper_v14.commands(
+        Path("out"), ["q9"], seeds=(0,), receivers=("true_power", "genie")
+    )
+    assert cmd[cmd.index("--receivers") + 1 :] == ["true_power", "genie"]
+    # on the slots of the earlier run of that case, joined to its rows
+    assert cmd[cmd.index("--replay") + 1] == str(Path("out") / "q9" / "recovery")
+    ((_, full, _),) = paper_v14.commands(Path("out"), ["q9"], seeds=(0,))
+    assert "--replay" not in full
 
 
 def test_table(tmp_path):
@@ -68,7 +113,7 @@ def test_two_dmrs_rows():
     # with two DMRS symbols: a jammer on the pilots of both symbols or of the first only, on the
     # pilots and data, hopping, and on every pilot, each case decoding the receivers of the table
     rows = [r for r in paper_v14.TABLE_ROWS if r[3] == "QPSK, 2 DMRS"]
-    labels = ["Block, pilot", "Block, 1st DMRS", "Block, both", "Hopping, both", "Every pilot"]
+    labels = ["Block, pilot", "1st DMRS", "Block, both", "Hopping, both", "Every pilot"]
     assert [r[4] for r in rows] == labels
     for case, attack, jsr, *_ in rows:
         options, receivers = paper_v14.CASES[case]

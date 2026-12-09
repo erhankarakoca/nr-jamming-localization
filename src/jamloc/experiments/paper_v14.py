@@ -19,6 +19,7 @@ new ones, under the Monte Carlo rule of v11 (70 block errors or 160 batches of 6
 seeds). The text of the paper quotes its +9 dB numbers from these runs.
 
     python -m jamloc.experiments.paper_v14 run ROOT [--cases ...] [--parallel 8]
+    python -m jamloc.experiments.paper_v14 run ROOT --receivers true_power genie  # add to a run
     python -m jamloc.experiments.paper_v14 pool ROOT     # pooled CSVs and paired differences
     python -m jamloc.experiments.paper_v14 numbers ROOT  # BLER and differences at each point
     python -m jamloc.experiments.paper_v14 table ROOT    # the rows of Table III in LaTeX
@@ -40,6 +41,10 @@ ATTRIBUTION = ("standard", "lmmse", "nomap_pw", "nomap_shrink")
 # Every receiver of paper v11 plus the new ones, so that every number the text quotes at +9 dB
 # comes from one run on the same slots. The block test's nulls come from one-DMRS QPSK data.
 ARMS = (*paper_v11.ALL, "lmmse", "nomap_pw")
+# The oracle map, then also its true jamming power, then also the true channel: what estimating
+# the power and the channel costs (added after v22, decoded on the same slots as the rest)
+KNOWN = ("true_power", "genie")
+ARMS = (*ARMS, *KNOWN)
 QPSK_ARMS = (*ARMS, "block_shrink")
 # case of paper_v11 (same options): receivers
 CASES = {
@@ -67,9 +72,13 @@ PAIRS = (
     ("block_shrink", "nomap_shrink"),
     ("p_r_e_shrink", "block_shrink"),
     ("block_shrink", "true_shrink"),
+    ("true_power", "true_shrink"),
+    ("genie", "true_power"),
+    ("genie", "true_shrink"),
+    ("p_r_e_shrink", "genie"),
 )
 # Table III of the paper: (case, attack, JSR as the CSV writes it, group, row label), and the
-# receivers of its columns
+# receivers of its columns (the last two from the runs that add KNOWN to an earlier run)
 TABLE_ROWS = (
     ("q9", "pilot", "9.0", "QPSK", "Block, pilot"),
     ("q9", "data", "9.0", "QPSK", "Block, data"),
@@ -79,7 +88,7 @@ TABLE_ROWS = (
     ("q9_pulse", "partial", "9.0", "QPSK", "Pulsed, both"),
     ("q9_whole", "pilot_whole_allocation", "9.0", "QPSK", "Every pilot"),
     ("d2_9", "pilot", "9.0", "QPSK, 2 DMRS", "Block, pilot"),
-    ("d2_9_first", "pilot", "9.0", "QPSK, 2 DMRS", "Block, 1st DMRS"),
+    ("d2_9_first", "pilot", "9.0", "QPSK, 2 DMRS", "1st DMRS"),
     ("d2_9_both", "partial", "9.0", "QPSK, 2 DMRS", "Block, both"),
     ("d2_9_hop", "partial", "9.0", "QPSK, 2 DMRS", "Hopping, both"),
     ("d2_9_whole", "pilot_whole_allocation", "9.0", "QPSK, 2 DMRS", "Every pilot"),
@@ -88,26 +97,33 @@ TABLE_ROWS = (
     ("m64_9", "partial", "9.0", "64-QAM", "Block, both"),
     ("m64_9hop", "partial", "9.0", "64-QAM", "Hopping, both"),
 )
-TABLE_COLUMNS = (*ATTRIBUTION, "evm_shrink", "block_shrink", "p_r_e_shrink", "true_shrink")
+TABLE_COLUMNS = (*ATTRIBUTION, "evm_shrink", "block_shrink", "p_r_e_shrink", "true_shrink", *KNOWN)
 # Groups whose name is too wide for the first column: its lines, one per row
 GROUP_LINES = {"QPSK, 2 DMRS": ("QPSK,", "2 DMRS")}
 
 
-def commands(root: Path, cases, seeds=SEEDS) -> list[tuple[Path, list[str], Path]]:
-    """(results folder, command, log file) of every case and seed."""
+def commands(root: Path, cases, seeds=SEEDS, receivers=None) -> list[tuple[Path, list[str], Path]]:
+    """(results folder, command, log file) of every case and seed. ``receivers`` replaces the
+    receivers of every case and adds them to the earlier run in the case's folder: a replay of
+    it, so they decode the same slots (``experiments.recovery``)."""
     out = []
     for case in cases:
-        options, receivers = CASES[case]
+        options, arms = CASES[case]
+        arms = arms if receivers is None else receivers
         for seed in seeds:
             cmd = [sys.executable, "-m", "jamloc.experiments.recovery", *paper_v11.COMMON]
-            cmd += [*options, "--seeds", str(seed), "--receivers", *receivers]
+            cmd += [*options, "--seeds", str(seed)]
+            if receivers is not None:
+                cmd += ["--replay", str(root / case / "recovery")]
+            cmd += ["--receivers", *arms]
             out.append((root / case, cmd, root / "logs" / f"{case}_{seed}.log"))
     return out
 
 
-def run(root: Path, cases, parallel: int, models: Path, seeds=SEEDS) -> list[int]:
+def run(root: Path, cases, parallel: int, models: Path, seeds=SEEDS, receivers=None) -> list[int]:
     """Run every case and seed, ``parallel`` processes at a time with one thread each. Returns
-    the exit codes."""
+    the exit codes. With ``receivers``, only those are decoded, and their rows replace or join
+    those of an earlier run in ``root`` (the slots are the same)."""
     (root / "logs").mkdir(parents=True, exist_ok=True)
     for case in cases:
         (root / case).mkdir(parents=True, exist_ok=True)
@@ -128,7 +144,7 @@ def run(root: Path, cases, parallel: int, models: Path, seeds=SEEDS) -> list[int
         return code
 
     with ThreadPoolExecutor(parallel) as pool:
-        return list(pool.map(one, commands(root, cases, seeds)))
+        return list(pool.map(one, commands(root, cases, seeds, receivers)))
 
 
 def pool(root: Path, cases) -> None:
@@ -213,9 +229,12 @@ def main(argv=None):
             s.add_argument("--parallel", type=int, default=8)
             s.add_argument("--models", type=Path, default=results_dir() / "models")
             s.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS))
+            s.add_argument("--receivers", nargs="+", help="only these, added to an earlier run")
     args = p.parse_args(argv)
     if args.command == "run":
-        codes = run(args.root, args.cases, args.parallel, args.models, tuple(args.seeds))
+        codes = run(
+            args.root, args.cases, args.parallel, args.models, tuple(args.seeds), args.receivers
+        )
         failed = sum(c != 0 for c in codes)
         print(f"{len(codes) - failed} runs done, {failed} failed")
         sys.exit(1 if failed else 0)

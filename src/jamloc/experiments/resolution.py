@@ -25,7 +25,9 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from jamloc.plotting import (
+    KNOWN_STYLE,
     RECEIVER_STYLE,
+    ZERO_ERROR_LABEL,
     boxed_legend,
     matlab_axes,
     new_figure,
@@ -278,6 +280,9 @@ def sweep_grid(
     xticks=None,
     h_pad: float | None = None,
     legend_slot: bool = False,
+    legend_kw: dict | None = None,
+    references: list[Path] | None = None,
+    zero_label: str = ZERO_ERROR_LABEL,
 ) -> None:
     """BLER against JSR in rows of labelled panel groups. ``layout`` is a list of rows, a row a
     list of groups ``(label, panels)``, a panel ``(case, stem, attack, title)`` whose per-seed
@@ -285,13 +290,21 @@ def sweep_grid(
     ``(label, colour, marker, line style)``, optionally followed by whether its marker is
     filled. ``h_pad`` (inches) narrows the vertical gaps between the titles, the panels, the
     axis title and the legend. With ``legend_slot`` the legend fills the panels that the last
-    row leaves free instead of a row of its own."""
+    row leaves free instead of a row of its own. ``legend_kw`` goes to the legend, for example a
+    tighter ``labelspacing`` when many receivers share the free panel. ``references`` are
+    folders of runs like ``root`` from which the receivers of ``KNOWN_STYLE`` are drawn, each
+    from the last folder that holds it; every other curve still comes from ``root``. ``zero_label`` names the points without a block
+    error in the legend."""
     data = {}
     for row in layout:
         for _, panels in row:
             for case, stem, _, _ in panels:
                 for key, v in pooled(root / case / "recovery", stem).items():
                     data[(case, stem, *key)] = v
+                for folder in references or []:
+                    for key, v in pooled(folder / case / "recovery", stem).items():
+                        if key[0] in KNOWN_STYLE:
+                            data[(case, stem, *key)] = v
     n_panels = max(sum(len(panels) for _, panels in row) for row in layout)  # in the widest row
     free = n_panels - sum(len(panels) for _, panels in layout[-1])
     if legend_slot and free < 1:
@@ -369,10 +382,10 @@ def sweep_grid(
         labels = [s[0] for s in receivers.values() if s[0] in legend]
         handles = [legend[label] for label in labels]
         if zero_points:
-            handles.append(zero_error_handle())
+            handles.append(zero_error_handle(zero_label))
             labels.append(handles[-1].get_label())
         if legend_slot:
-            boxed_legend(legend_fig, handles, labels, loc="center")
+            boxed_legend(legend_fig, handles, labels, loc="center", **(legend_kw or {}))
         else:
             boxed_legend(fig, handles, labels, loc="outside lower center", ncols=legend_cols)
     save(fig, out)
@@ -486,6 +499,8 @@ SWEEP_RECEIVERS_V22 = {
     rx: (label.replace("True map", "Oracle map"), *style)
     for rx, (label, *style) in SWEEP_RECEIVERS_V21.items()
 }
+# The v22 figure with the references of Table I that also know the jamming power and the channel
+SWEEP_RECEIVERS_V22_KNOWN = {**SWEEP_RECEIVERS_V22, **KNOWN_STYLE}
 
 
 def main(argv=None):
@@ -513,6 +528,12 @@ def main(argv=None):
     w = sub.add_parser("sweep-v22", help="BLER against JSR, paper v22 (v21 with the oracle map)")
     w.add_argument("root", type=Path, help="folder with one subfolder per decoding case")
     w.add_argument("--out", type=Path, required=True)
+    w.add_argument(
+        "--known",
+        type=Path,
+        nargs="+",
+        help="also the true power and channel, from the runs in these folders (the last wins)",
+    )
     args = p.parse_args(argv)
     if args.command == "merge":
         problems = merge(args.out, args.folders)
@@ -535,6 +556,18 @@ def main(argv=None):
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command in ("sweep-v21", "sweep-v22"):
         receivers = SWEEP_RECEIVERS_V21 if args.command == "sweep-v21" else SWEEP_RECEIVERS_V22
+        extra = {}
+        if getattr(args, "known", None) is not None:  # nine legend entries in the free panel
+            receivers = SWEEP_RECEIVERS_V22_KNOWN
+            # shorter handles and a shorter last entry keep the box beside the last row
+            extra["legend_kw"] = {
+                "labelspacing": 0.2,
+                "borderpad": 0.3,
+                "handlelength": 1.2,
+                "handletextpad": 0.4,
+            }
+            extra["zero_label"] = "No block error (upper bound)"  # the caption gives the 95%
+            extra["references"] = args.known
         sweep_grid(
             args.root,
             V21_LAYOUT,
@@ -544,6 +577,7 @@ def main(argv=None):
             xticks=[-9, 0, 9],
             h_pad=0.03,
             legend_slot=True,
+            **extra,
         )
         print(f"Wrote {args.out}.pdf/.png")
     elif args.command == "table":

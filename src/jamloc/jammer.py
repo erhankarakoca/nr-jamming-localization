@@ -117,6 +117,8 @@ class Jammer(Block):
     the neighbor UE the same scale sets the data energy, and its pilots carry twice that energy.
 
     Output: jamming grid ``[B, 1, 1, num_symbols, 12 * num_prb]`` (before the jammer's channel).
+    With ``return_energy=True`` also the mean energy of every resource element of that grid (real,
+    same shape): what a receiver that knows the jammer's statistics, but not its samples, knows.
     """
 
     def __init__(self, cfg: SimConfig, **kwargs):
@@ -124,8 +126,12 @@ class Jammer(Block):
         self.cfg = cfg
 
     def call(
-        self, cells: torch.Tensor, jsr_db: torch.Tensor, x: torch.Tensor | None = None
-    ) -> torch.Tensor:
+        self,
+        cells: torch.Tensor,
+        jsr_db: torch.Tensor,
+        x: torch.Tensor | None = None,
+        return_energy: bool = False,
+    ):
         cfg = self.cfg
         cells, jsr_db = cells.to(self.device), jsr_db.to(self.device)
         batch = cells.shape[0]
@@ -167,7 +173,16 @@ class Jammer(Block):
         elif cfg.jammer_waveform != "gaussian":
             raise ValueError(f"unknown jammer waveform {cfg.jammer_waveform!r}")
         amplitude = torch.sqrt(10 ** (jsr_db.to(self.dtype) / 10))
-        return z * amplitude[:, None, None, None, None] * re_mask
+        z = z * amplitude[:, None, None, None, None] * re_mask
+        if not return_energy:
+            return z
+        # Every waveform has unit mean energy per resource element, except the pilots of the
+        # neighbor UE, which carry the cell's energy on half of the subcarriers
+        unit = torch.ones(re_mask.shape[-2:], dtype=self.dtype, device=self.device)
+        if cfg.jammer_waveform == "ue":
+            unit[cfg.dmrs_symbols, :] = 2.0
+        energy = (amplitude**2)[:, None, None, None, None] * unit * re_mask
+        return z, energy
 
     def _spoofed_pilots(self, x: torch.Tensor | None, batch: int, num_sc: int) -> torch.Tensor:
         """Unit-energy pilot replay on each DMRS symbol ``[B, 1, 1, num_dmrs, num_sc]``.

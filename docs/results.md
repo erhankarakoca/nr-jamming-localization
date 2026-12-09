@@ -2741,3 +2741,143 @@ its sentences choppy, some too long, and its wording too plain for a paper. No r
   its last column "Oracle", with column gaps of 2.0 pt instead of 2.2 pt to keep it in the column.
 - **Layout.** The build stays at seven pages. The conclusion now starts in the first column of the
   last page, so `\balance` moves to its start.
+
+## 36. What the oracle map still estimates (jamming power and channel)
+
+Round of 8 December 2026. The author asked whether the oracle should know the true channel and the
+true jamming power as well. The oracle map stays as it is, because it changes only the map, so the
+gap between the U-Net and the oracle map is the cost of map errors alone. Two references were added
+next to it, each removing one more estimate from the same soft receiver with shrinkage.
+
+- `true_power` gets the true map and the true mean jamming power of every resource element. Each
+  pilot gets its true LS noise variance and each data symbol its true extra noise
+  (`MapAwareReceiver.call(jam_var=...)`).
+- `genie` also gets the true channel of every resource element and equalizes with it, with no
+  channel error (`channel=...`).
+
+Both know the variance of the jamming (JSR times the squared magnitude of the jammer's channel), not
+its realized samples, which would let a receiver cancel the jamming. The link returns that variance
+as `SlotBatch.jam_var` when `keep_channel=True`, with the same random draws as before.
+
+**Runs.** `results/v14_known` is a copy of `results/v14` with the new receivers added by
+`python -m jamloc.experiments.paper_v14 run results/v14_known --receivers true_shrink true_power
+genie`. With `--receivers` the runner replays every case and seed with the batches the v14 run drew
+at each point, so the new receivers decode exactly the same slots and pair with every receiver of
+v14. The oracle map was decoded again in all 39 runs as a control and reproduced its counts every
+time. A new receiver decodes at most the batches of the v14 run, so at points where every v14
+receiver reached 70 errors early, the references rest on fewer slots than the 70-error rule would
+give them. The runs took about four hours with 24 processes. In the balanced power profile the
+cores ran at about 900 MHz for the first 80 minutes, and the performance profile brought them to
+3 to 3.5 GHz.
+
+BLER (%) at +9 dB JSR, three seeds pooled (`results/v14_known/ladder.md` has the paired intervals).
+
+| Case | U-Net | Oracle map | + true power | + true channel |
+| --- | --- | --- | --- | --- |
+| QPSK, block, pilot | 2.72 | 2.72 | 2.15 | 0.06 |
+| QPSK, block, data | 8.07 | 8.07 | 7.45 | 4.72 |
+| QPSK, block, both | 11.0 | 10.6 | 9.80 | 5.92 |
+| QPSK, hopping, data | 1.51 | 1.45 | 1.39 | 0.78 |
+| QPSK, hopping, both | 5.53 | 5.23 | 4.41 | 0.52 |
+| QPSK, pulsed, both | 3.25 | 2.70 | 2.40 | 0.57 |
+| QPSK, every pilot | 49.3 | 48.6 | 43.6 | 0.17 |
+| QPSK 2 DMRS, block, pilot | 1.29 | 1.28 | 0.92 | 0.04 |
+| QPSK 2 DMRS, first DMRS | 0.12 | 0.12 | 0.12 | 0.04 |
+| QPSK 2 DMRS, block, both | 6.97 | 6.97 | 6.38 | 4.43 |
+| QPSK 2 DMRS, hopping, both | 1.81 | 1.64 | 1.43 | 0.70 |
+| QPSK 2 DMRS, every pilot | 27.9 | 27.5 | 21.0 | 0.00 |
+| 16-QAM, block, both | 26.1 | 26.0 | 23.8 | 19.5 |
+| 16-QAM, hopping, both | 19.2 | 17.3 | 16.1 | 2.68 |
+| 64-QAM, block, both | 22.9 | 22.3 | 21.0 | 15.2 |
+| 64-QAM, hopping, both | 15.6 | 14.3 | 13.1 | 1.69 |
+
+Reading.
+- **Shrinkage comes close to the true jamming power.** Knowing the power saves 0.0 to 0.82 points
+  with QPSK and 1.2 to 2.3 points with 16-QAM and 64-QAM. Only when every pilot is jammed does it
+  save more (5.0 and 6.5 points), since the pilot weights then rest on residuals of jammed pilots
+  alone. This step excludes zero in every row except hopping data (-0.06, -0.12 to +0.00) and the
+  first DMRS symbol (-0.00, -0.02 to +0.02).
+- **The channel estimate carries most of what is left.** Knowing the channel saves another 0.1 to
+  5.8 points under the block and pulsed attacks and under hopping with QPSK, 11 to 13 points under
+  hopping with 16-QAM and 64-QAM, and 21 to 43 points when every pilot is jammed. There the genie
+  decodes almost every block, since it needs no pilot at all. This step excludes zero in every
+  row.
+- **Jammed data stays lost.** With the true map, power and channel, 4.4 to 5.9% of the QPSK blocks
+  and 15 to 20% of the QAM blocks still fail under block jamming of the data. Those resource
+  elements carry almost no information at +9 dB JSR, which no receiver can change.
+- **The U-Net stays at the oracle map.** It is within 0.0 to 0.7 points of the oracle map with QPSK
+  and within 1.6 points with 16-QAM and 64-QAM, as in section 32.
+- The genie is a bound, not a target. It shows how much a better channel estimate under jammed
+  pilots could still give, for example from the data-aided passes of section 21.
+
+In the paper (v22, 8 December 2026) Table I gains the columns +P (`true_power`) and +H (`genie`)
+under the heading "Known", and one paragraph in the attribution subsection reads them. The
+definition sits after that of the oracle map. To keep the table in one column, the LMMSE column is
+now +I, the first-DMRS row is labelled "1st DMRS" (as `paper_v14.TABLE_ROWS` prints it), and the
+column gap is 1.6 pt. The caption says that +P and +H decode at most as many slots as the others.
+The paper is still 7 pages, with a balanced last page.
+
+### The references in the JSR sweeps (Fig. 6)
+
+The author then asked for +P and +H on top of the BLER curves of Fig. 6. The runner replayed copies
+of the seven sweep cases in `results/v11_known` (commands in `reproducing.md`, Paper v22). The 21
+runs took about five hours on the CPU, from 13:46 to 18:51, and all exited cleanly.
+
+**Not the same slots.** Only `d2_hop`, panel (f), reproduced the oracle-map counts of `results/v11`.
+That case was simulated on this laptop (its logs are in `results/v11/logs`). The other six came from
+Colab, and this machine draws other slots for them, on the CPU and on its RTX 4070 alike, with
+failing slots that overlap the originals no more than chance would. In panels (a) to (e) and (g), +P
+and +H are therefore not paired with the other curves. Each run decoded the oracle map again on its
+own slots, so +P and +H do pair with that second oracle map. Its rows replace the v11 ones in
+`results/v11_known`, and `sweep-v22 --known` takes only +P and +H from there. The author chose to
+overlay them anyway, with no note in the paper, and to record the fact here.
+
+BLER (%) at +9 dB JSR, three seeds pooled. "Oracle again" is the oracle map decoded on the slots
+of +P and +H.
+
+| Panel | Oracle in Fig. 6 | Oracle again | +P | +H |
+| --- | --- | --- | --- | --- |
+| (a) QPSK, block, pilot | 2.77 | 2.85 | 2.01 | 0.08 |
+| (b) QPSK, hopping, both | 6.00 | 6.16 | 5.07 | 0.58 |
+| (c) 16-QAM, hopping, both | 17.7 | 17.2 | 15.3 | 3.20 |
+| (d) 64-QAM, hopping, both | 16.8 | 15.5 | 14.1 | 1.71 |
+| (e) 2 DMRS, block, pilot | 1.33 | 1.26 | 0.85 | 0.08 |
+| (f) 2 DMRS, hopping, both | 1.66 | 1.66 | 1.54 | 0.76 |
+| (g) 2 DMRS, every pilot | 27.0 | 26.7 | 20.5 | 0.08 |
+
+In (a), (e) and (g) the +H column comes from the separate runs described below, so at +9 dB it
+does not share the slots of "Oracle again".
+
+Reading.
+- **The ordering holds at every JSR.** On its own slots +P stays at or below the oracle map, with
+  one exception within noise at -9 dB in (e) (0.11 against 0.10%). Against the curves of Fig. 6 it
+  lies slightly above the oracle map at -6 dB in (a) (0.32 against 0.29%), at -3 dB in (e) (0.21
+  against 0.20%) and at -3 dB in (g) (0.54 against 0.51%), inside the confidence bands. At +9 dB
+  +H lies well below everything else, from a factor of 2 in (f) to more than a decade in (a), (e)
+  and (g).
+- **+H has no jamming left when only the pilots are jammed.** With the true channel the jammed
+  pilots go unused and the data is clean, so (a), (e) and (g) show the noise floor, 0.02 to 0.09%
+  and flat in the JSR. In (e) and (g) +H is one and the same curve, since both cases send the same
+  slots and +H does not look at the pilots. With 6 to 27 errors per point it wobbles inside its
+  band, most visibly at 0 dB in (e) and (g), where it made only 6 errors.
+- The two oracle-map runs differ by up to 1.3 points (64-QAM at +9 dB), which is the slot noise that
+  separates the references from the other curves in six panels.
+
+**More slots for +H.** In the replay +H made no error in (g) from +3 dB on, in 896 to 6016 slots. A
+replay decodes at most the slots of the original run, which stopped there once its receivers had
+reached 70 errors. The first version of the figure drew those points as upper bounds, which rose
+with the JSR only because fewer slots were decoded, and (g) had no +H line. +H was then decoded
+alone for the three pilot-only cases in `results/v11_genie`, under the usual rule
+(`paper_v11 run --no-replay`). It never reaches 70 errors, so every point got 160 batches per
+seed, 30,720 slots pooled. The nine runs took about an hour on the CPU, from 20:28 to 21:35. Each
+exited with an error after saving its results, since with one receiver the paired CSV had no pair
+to write. That is fixed, and the saved results are complete. As a check, the points where the
+replay already had 160 batches per seed draw the same slots, and they gave the same counts seed by
+seed, from -9 to 0 dB in (a), -9 to +3 dB in (e) and -9 to -3 dB in (g).
+
+The legend of this figure uses shorter handles so that nine entries fit into the free panel. The
+ninth, "No block error (upper bound)", appears only when some point has no error. With the new +H
+runs every point has errors, so the figure in the paper shows eight. In the paper Fig. 6
+is `figures/v22/resolution_sweep_known.pdf`, with the caption and text unchanged. Pointing the +P
+paragraph to Fig. 6 as well would add a line and unbalance the last page, so the text still cites
+Table I only.
