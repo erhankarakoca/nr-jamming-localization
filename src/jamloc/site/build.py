@@ -438,6 +438,43 @@ def _check_demo(root):
         _check_demo_scenario(_read_json(path, location), location, manifest["receivers"])
 
 
+def _check_stream(root):
+    """The slots of the overview's waterfall (``site.demo.export_stream``)."""
+    location = "data/stream.json"
+    if not (root / location).is_file():
+        raise ValueError(f"{location}: missing. Write it with python -m jamloc.site stream")
+    document = _read_json(root / location, location)
+    _require_fields(document, location, schema_version=int, metadata=dict, slots=list)
+    if document["schema_version"] != 1:
+        raise ValueError(f"{location}: expected schema version 1")
+    meta = document["metadata"]
+    _require_fields(
+        meta,
+        f"{location}.metadata",
+        alloc=list,
+        num_symbols=int,
+        dmrs_symbols=list,
+        snr_db=_NUMBER,
+        jsr_db=_NUMBER,
+        paper_bler=dict,
+    )
+    _require_fields(
+        meta["paper_bler"],
+        f"{location}.metadata.paper_bler",
+        standard=_NUMBER,
+        nomap_shrink=_NUMBER,
+    )
+    if not document["slots"]:
+        raise ValueError(f"{location}.slots: expected slots")
+    width, symbols = meta["alloc"][1], meta["num_symbols"]
+    for index, slot in enumerate(document["slots"]):
+        label = f"{location}.slots[{index}]"
+        _require_fields(slot, label, jamming_db=list, assumed_db=list, crc=dict)
+        for key in ("jamming_db", "assumed_db"):
+            _require_numeric_shape(slot[key], f"{label}.{key}", width, symbols)
+        _require_fields(slot["crc"], f"{label}.crc", standard=bool, nomap_shrink=bool)
+
+
 def check_build(root: Path) -> None:
     """Check local references, script origins, and the pages' versioned case data."""
     for page in sorted(root.rglob("*.html")):
@@ -468,6 +505,7 @@ def check_build(root: Path) -> None:
 
     _check_cases(root)
     _check_demo(root)
+    _check_stream(root)
 
     results = json.loads((root / "data" / "results.json").read_text(encoding="utf-8"))
     for section in results.values():
