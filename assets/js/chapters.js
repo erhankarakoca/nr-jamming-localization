@@ -2,7 +2,7 @@
 // receivers of the paper. A chapter's figure stays in view while its steps scroll past. Each step
 // names what the figure shows (data-grid, data-rx) next to its text, and every number, count and
 // outcome in the text is filled in from the slot, so the words cannot drift from the data.
-import { svgNode } from "./grid.js";
+import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
 import {
   EMPTY, INK, JAM_DB, MUTED, OURS, PILOT, STANDARD, TRUST_GRADIENT,

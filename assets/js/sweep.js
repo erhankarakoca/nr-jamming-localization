@@ -1,5 +1,5 @@
 import { loadCase, signedDb, slotDetails } from "./data.js";
-import { svgNode } from "./grid.js";
+import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
 import { FAIL as RED, OURS as BLUE } from "./palette.js";
 
