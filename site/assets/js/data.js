@@ -22,7 +22,7 @@ function checkVersion(document) {
   return document;
 }
 
-export function loadManifest() {
+function loadManifest() {
   return readJSON(new URL("manifest.json", dataRoot)).then(checkVersion);
 }
 
@@ -128,7 +128,7 @@ export function selectionText(slot) {
     return `Decoding failed even with the true map in ${s.failure_count} of ${size} slots. This is the first of them.`;
   }
   if (s.hit_rate == null) return `The first of ${size} slots without jamming.`;
-  return `Of ${size} slots, the one whose U-Net hit rate (${percent(s.hit_rate)} of the jammed cells) is closest to the median (${percent(s.batch_median)}); the earliest on a tie.`;
+  return `Of ${size} slots, the one whose U-Net hit rate (${percent(s.hit_rate)} of the jammed cells) is closest to the median (${percent(s.batch_median)}). The earliest wins a tie.`;
 }
 
 // Seeds, calibration and the selection rule, folded away under the slot's one-line conditions.
@@ -137,11 +137,4 @@ export function slotDetails(slot) {
   details.append(element("summary", "How this slot was chosen"),
     element("p", selectionText(slot)), element("p", calibrationText(slot)));
   return details;
-}
-
-export function batchText(slot, names = Object.keys(slot.receivers)) {
-  const counts = slot.metadata.batch_crc;
-  const size = counts[names[0]].slots;
-  const summary = names.map(name => `${receiverName(name)} ${counts[name].failures}`);
-  return `CRC failures in ${size} slots: ${summary.join(", ")}.`;
 }

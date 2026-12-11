@@ -2,11 +2,12 @@
 // complete state of the three panels (the cells used as pilots, the channel and the symbols), so
 // any step can be reached from any other; only a move to the next step is animated.
 import { conditions, loadCase, selectionText } from "./data.js";
-import { crcBadge } from "./constellation.js";
-import { svgNode } from "./grid.js";
+import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
 import { PASS, STANDARD } from "./palette.js";
 import { BLUE, BOX, PILOT, RED, constellationView, drawFrame, mean, symbols, tween } from "./points.js";
+
+const crcBadge = passed => element("span", passed ? "CRC pass" : "CRC fail", `badge ${passed ? "pass" : "fail"}`);
 
 const GREY = STANDARD;
 const PASS_GREEN = PASS;
