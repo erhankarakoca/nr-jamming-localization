@@ -1192,3 +1192,24 @@ def test_check_build_checks_the_stream(tmp_path, change, message):
     path.unlink()
     with pytest.raises(ValueError, match="stream.json: missing"):
         check_build(tmp_path)
+
+
+def test_data_aided_summary_reads_as_plain_sentences():
+    from jamloc.site.results import _data_aided_summary
+
+    def row(snr, attack, jsr, receiver, bler):
+        return {"snr_db": snr, "attack": attack, "jsr_db": jsr, "receiver": receiver, "bler": bler}
+
+    rows = [
+        row(15.0, "pilot_whole_allocation", jsr, rx, bler)
+        for jsr in (9.0, 3.0)
+        for rx, bler in (("p_r_e_soft", 0.4), ("p_r_e_soft_da", 0.2), ("lmmse_da", 0.3))
+    ] + [
+        row(8.0, attack, 3.0, rx, bler)
+        for attack in ("data", "partial")
+        for rx, bler in (("p_r_e_soft", 0.1), ("p_r_e_soft_da", 0.05))
+    ]
+    text = _data_aided_summary(rows)
+    assert "from 40.0% to 20.0% at +9 dB JSR" in text
+    assert "lower it to 5.0–5.0%" in text
+    assert ";" not in text and ":" not in text
