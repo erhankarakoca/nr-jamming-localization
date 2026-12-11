@@ -537,6 +537,28 @@ def _write_demo_data(data):
         "scenarios": [{**entry, "file": "q_block_pilot.json"}],
     }
     (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    _write_stream_data(data)
+
+
+def _write_stream_data(data):
+    import json
+
+    grid = [[None] * 14 for _ in range(12)]
+    slot = {
+        "jamming_db": grid,
+        "assumed_db": grid,
+        "crc": {"standard": False, "nomap_shrink": True},
+    }
+    meta = {
+        "alloc": [6, 12],
+        "num_symbols": 14,
+        "dmrs_symbols": [2],
+        "snr_db": 8,
+        "jsr_db": 9,
+        "paper_bler": {"standard": 57.3, "nomap_shrink": 2.12},
+    }
+    document = {"schema_version": 1, "metadata": meta, "slots": [slot, slot]}
+    (data / "stream.json").write_text(json.dumps(document), encoding="utf-8")
 
 
 def test_check_build_requires_page_cases(tmp_path):
@@ -1095,4 +1117,78 @@ def test_check_build_checks_the_demonstrator(tmp_path, change, message):
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     scenario_path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(ValueError, match=message):
+        check_build(tmp_path)
+
+
+def test_stream_export_keeps_the_jamming_the_estimate_and_both_verdicts(tiny_models):
+    import json
+
+    import numpy as np
+
+    from jamloc.site.__main__ import main
+
+    numbers = tiny_models / "results" / "v14" / "numbers.md"
+    numbers.parent.mkdir(parents=True, exist_ok=True)
+    numbers.write_text(
+        "### q9_hop\n\n| point | standard | lmmse | nomap_shrink |\n| --- | --- | --- | --- |\n"
+        "| data 9.0 | 57.3 | 54.3 | 2.12 |\n",
+        encoding="utf-8",
+    )
+    main(["stream", "--slots", "3", "--unet", "nominal"])
+    document = json.loads(
+        (tiny_models / "results" / "site" / "data" / "stream.json").read_text(encoding="utf-8")
+    )
+    assert document["schema_version"] == 1
+    meta = document["metadata"]
+    assert meta["name"] == "q_hop_data" and meta["jammer"] == "hopping"
+    assert meta["alloc"] == [6, 12] and meta["jsr_db"] == 9 and meta["snr_db"] == 8
+    # only the two receivers the waterfall compares
+    assert meta["paper_bler"] == {"standard": 57.3, "nomap_shrink": 2.12}
+    assert len(document["slots"]) == 3
+
+    dmrs = meta["dmrs_symbols"][0]
+    for slot in document["slots"]:
+        assert set(slot) == {"jamming_db", "assumed_db", "crc"}
+        assert set(slot["crc"]) == {"standard", "nomap_shrink"}
+        assert all(isinstance(v, bool) for v in slot["crc"].values())
+        jamming = np.array(slot["jamming_db"], dtype=float)
+        assumed = np.array(slot["assumed_db"], dtype=float)
+        assert jamming.shape == assumed.shape == (12, meta["num_symbols"])
+        # the jammer hops over the data symbols only, a band of at most four PRBs at a time
+        assert np.isnan(jamming[:, dmrs]).all()
+        assert (np.isfinite(jamming).sum(axis=0) <= 4).all() and np.isfinite(jamming).any()
+        # shrinkage assumes jamming somewhere in a jammed slot
+        assert np.isfinite(assumed[:, [s for s in range(14) if s != dmrs]]).any()
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda d: d.update(schema_version=2), "stream.json: expected schema version 1"),
+        (lambda d: d.update(slots=[]), r"stream.json.slots: expected slots"),
+        (lambda d: d["metadata"]["paper_bler"].pop("standard"), "paper_bler.*standard"),
+        (lambda d: d["slots"][1].update(assumed_db=[[None] * 14]), r"slots\[1\]\.assumed_db"),
+        (lambda d: d["slots"][0].update(crc={"standard": True}), r"slots\[0\]\.crc.*nomap_shrink"),
+        (lambda d: d["slots"][0].update(crc={"standard": 1, "nomap_shrink": True}), "standard"),
+    ],
+)
+def test_check_build_checks_the_stream(tmp_path, change, message):
+    import copy
+    import json
+
+    from jamloc.site.build import check_build
+
+    data = tmp_path / "data"
+    _write_case_data(data)
+    (data / "results.json").write_text("{}", encoding="utf-8")
+    check_build(tmp_path)
+    path = data / "stream.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["slots"] = [copy.deepcopy(s) for s in document["slots"]]
+    change(document)
+    path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        check_build(tmp_path)
+    path.unlink()
+    with pytest.raises(ValueError, match="stream.json: missing"):
         check_build(tmp_path)

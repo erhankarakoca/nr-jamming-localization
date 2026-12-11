@@ -30,6 +30,15 @@ complex values are [real, imaginary] pairs. Undefined values are JSON null.
     |LLR| of the coded bits of each cell), wrong (coded bits of each cell whose LLR has the wrong
     sign) and misled (the sum of |LLR| over those wrong bits, the confidence the decoder is given
     in them). confidence, wrong and misled are null on the DMRS symbols.
+
+The overview's waterfall plays many slots of one jammer, kept lean:
+
+    python -m jamloc.site stream [--slots 256]
+
+This writes ``results/site/data/stream.json`` with schema_version, metadata (as above, with
+paper_bler for the standard receiver and shrinkage only) and slots. Each slot has jamming_db, the
+assumed_db of shrinkage without a map (nomap_shrink) and crc, whether each of the two receivers
+decoded it.
 """
 
 import dataclasses
@@ -369,4 +378,50 @@ def export_demo(names=None, *, slots: int = 4, unet: str = "all", numbers: Path 
     return folder
 
 
-__all__ = ["RECEIVERS", "SCENARIOS", "cell_grid", "export_demo", "paper_bler", "simulate"]
+# The waterfall: the hopping jammer on QPSK data, the standard receiver against shrinkage
+STREAM = "q_hop_data"
+STREAM_RECEIVERS = ("standard", "nomap_shrink")
+
+
+def export_stream(*, slots: int = 256, unet: str = "all", numbers: Path | None = None) -> Path:
+    """Write ``data/stream.json``, the slots of the overview's waterfall."""
+    numbers = numbers or results_dir() / "v14" / "numbers.md"
+    scenario = next(s for s in SCENARIOS if s.name == STREAM)
+    bler = paper_bler(numbers, scenario.paper_case, scenario.attack)
+    commit, _ = _git_revision()
+    with _cpu():
+        document = simulate(scenario, load_detectors(unet), slots)
+    metadata = document["metadata"] | {
+        "git_commit": commit,
+        "paper_bler": {rx: bler[rx] for rx in STREAM_RECEIVERS},
+    }
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "metadata": metadata,
+        "slots": [
+            {
+                "jamming_db": slot["jamming_db"],
+                "assumed_db": slot["receivers"]["nomap_shrink"]["assumed_db"],
+                "crc": {rx: slot["receivers"][rx]["crc"] for rx in STREAM_RECEIVERS},
+            }
+            for slot in document["slots"]
+        ],
+    }
+    path = results_dir() / "site" / "data" / "stream.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(payload, separators=(",", ":"))
+    path.write_text(text, encoding="utf-8")
+    print(f"stream {STREAM}: {len(payload['slots'])} slots, {len(text) / 1e3:.0f} kB", flush=True)
+    return path
+
+
+__all__ = [
+    "RECEIVERS",
+    "SCENARIOS",
+    "STREAM_RECEIVERS",
+    "cell_grid",
+    "export_demo",
+    "export_stream",
+    "paper_bler",
+    "simulate",
+]
