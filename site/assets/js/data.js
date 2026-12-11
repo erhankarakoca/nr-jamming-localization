@@ -119,13 +119,13 @@ export function conditions(slot) {
 export function selectionText(slot) {
   const { selection: s, batch_size: size } = slot.metadata;
   if (s.rule === "first_crc_flip") {
-    return `Standard decoding failed and U-Net soft decoding passed in ${s.flip_count} of ${size} slots; this is the first of them.`;
+    return `Standard decoding failed and U-Net soft decoding passed in ${s.flip_count} of ${size} slots. This is the first of them.`;
   }
   if (s.rule === "first_aided_crc_flip") {
-    return `The receiver with the U-Net map failed and its data-aided passes rescued the block in ${s.flip_count} of ${size} slots; this is the first of them.`;
+    return `The receiver with the U-Net map failed and its data-aided passes rescued the block in ${s.flip_count} of ${size} slots. This is the first of them.`;
   }
   if (s.rule === "first_true_soft_failure") {
-    return `Decoding failed even with the true map in ${s.failure_count} of ${size} slots; this is the first of them.`;
+    return `Decoding failed even with the true map in ${s.failure_count} of ${size} slots. This is the first of them.`;
   }
   if (s.hit_rate == null) return `The first of ${size} slots without jamming.`;
   return `Of ${size} slots, the one whose U-Net hit rate (${percent(s.hit_rate)} of the jammed cells) is closest to the median (${percent(s.batch_median)}); the earliest on a tie.`;

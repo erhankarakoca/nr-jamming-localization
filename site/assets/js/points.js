@@ -1,25 +1,18 @@
-// Views shared by the overview's teaser and animations: the user's resource grid with switchable
-// layers, the equalized symbols of a receiver, and a constellation that morphs between two
+// Views shared by the overview's animation and the explore page: the equalized symbols of a
+// receiver, what decoding does with their bits, and a constellation that morphs between two
 // receivers. Every panel is drawn for the same 420 x 330 box, so panels side by side line up.
 import { svgNode } from "./grid.js";
+import { FAIL, FONT, OURS, PASS, PILOT as SAND } from "./palette.js";
 
-export const RED = "#cc0000";
-export const BLUE = "#0033cc";
+export const RED = FAIL;
+export const BLUE = OURS;
 export const BOX = { width: 420, height: 330 };
 const SUBCARRIERS_PER_PRB = 12;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Opacity that encodes how much the decoder is told to trust a bit (|LLR|), as on the other pages
 export const reliabilityAlpha = llr => 0.12 + 0.83 * (1 - Math.exp(-(llr ?? 0) / 14));
-export const PILOT = "#ecdca4";
-
-// Grey of a cell whose bits the decoder trusts with mean |LLR| `llr`: near white for none, mid grey
-// for full trust (light enough for the jam outlines and flags on top)
-function trustGrey(llr) {
-  const level = 1 - Math.exp(-(llr ?? 0) / 10);
-  const v = Math.round(247 - (247 - 128) * level);
-  return `rgb(${v},${v},${v})`;
-}
+export const PILOT = SAND;
 
 // Equalized data symbols of one receiver (all of the allocation's PRBs, or only `prbs`), in the
 // export's order, with their cell, bit reliability and whether the jammer hit that cell.
@@ -125,14 +118,14 @@ export function decodingPanel(slot, names, labels, { width = BOX.width, height =
     const stampText = passed ? "All bits right" : "Block lost";
     const stampW = 12 + stampText.length * 6.6;
     stamp.append(
-      svgNode("rect", { x: x0 + gridW / 2 - stampW / 2, y: mid - 11, width: stampW, height: 22, fill: "#fff", stroke: passed ? "#006600" : RED, "stroke-width": 1.5 }),
-      svgNode("text", { x: x0 + gridW / 2, y: mid + 4.5, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: passed ? "#006600" : RED }, stampText),
+      svgNode("rect", { x: x0 + gridW / 2 - stampW / 2, y: mid - 11, width: stampW, height: 22, fill: "#fff", stroke: passed ? PASS : RED, "stroke-width": 1.5 }),
+      svgNode("text", { x: x0 + gridW / 2, y: mid + 4.5, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: passed ? PASS : RED }, stampText),
     );
     svg.append(base, errorLayer, jam, doubted, lost, frame, stamp);
     const y1 = top + gridH + 16;
     const before = svgNode("text", { x: x0 + gridW / 2, y: y1, "text-anchor": "middle", "font-size": 11 },
       wrong ? `${wrong.toLocaleString()} wrong bits` : "no wrong bits");
-    const after = svgNode("text", { x: x0 + gridW / 2, y: y1, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: passed ? "#006600" : RED, opacity: 0 },
+    const after = svgNode("text", { x: x0 + gridW / 2, y: y1, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: passed ? PASS : RED, opacity: 0 },
       passed ? "CRC pass" : "CRC fail, sent again");
     const trust = decisions ? "flagged cells' bits doubted" : "every bit trusted";
     const where = svgNode("text", { x: x0 + gridW / 2, y: y1 + 14, "text-anchor": "middle", "font-size": 10, fill: "#555" }, trust);
@@ -167,22 +160,7 @@ export function decodingPanel(slot, names, labels, { width = BOX.width, height =
   return { svg, set, panels };
 }
 
-// Mean bit reliability per cell ("prb,symbol" -> mean |LLR|) of a receiver's symbols
-export function cellTrust(points) {
-  const sums = new Map();
-  for (const p of points) {
-    const key = `${p.prb},${p.symbol}`;
-    const [s, n] = sums.get(key) ?? [0, 0];
-    sums.set(key, [s + p.llr, n + 1]);
-  }
-  return new Map([...sums].map(([key, [s, n]]) => [key, s / n]));
-}
-
 export const mean = values => values.reduce((a, b) => a + b, 0) / Math.max(values.length, 1);
-export function median(values) {
-  const v = values.filter(Number.isFinite).sort((a, b) => a - b);
-  return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : NaN;
-}
 
 // Tween `draw(t)` from t = 0 to 1 with an ease-in-out; instant with reduced motion. It stops
 // without drawing again as soon as `alive()` turns false (the viewer moved to another step).
@@ -210,78 +188,6 @@ export function fadeTo(node, to, duration = 450, alive = () => true) {
   return tween(duration, t => node.setAttribute("opacity", String(from + (to - from) * t)), alive);
 }
 
-// A share of the allocation in words ("a third", "half"), or as a percentage
-export function shareText(fraction) {
-  const words = [[1, "all"], [3 / 4, "three quarters"], [2 / 3, "two thirds"], [1 / 2, "half"],
-    [1 / 3, "a third"], [1 / 4, "a quarter"], [1 / 6, "a sixth"], [0, "none"]];
-  const match = words.find(([f]) => Math.abs(f - fraction) < 1e-9);
-  return match ? match[1] : `${Math.round(100 * fraction)}%`;
-}
-
-// The user's allocation (PRBs bottom to top, OFDM symbols left to right) with layers the steps
-// switch on: jammed cells, detector flags, and how much each receiver trusts each cell's bits.
-export function allocationGrid(slot, { trust = {}, label = "The user's resource grid" } = {}) {
-  const { width, height } = BOX;
-  const [start, count] = slot.metadata.alloc;
-  const cols = slot.grids.allocation[0].length;
-  const dmrs = slot.metadata.config.dmrs_symbol;
-  const x0 = 50;
-  const y0 = 24;
-  const cw = (width - x0 - 8) / cols;
-  const ch = (height - y0 - 34) / count;
-  const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, class: "viz", role: "img", "aria-label": label });
-  const cell = (prb, s) => ({ x: x0 + s * cw, y: y0 + (start + count - 1 - prb) * ch });
-  const layer = (name, opacity = 0) => svgNode("g", { class: `layer ${name}`, opacity });
-
-  const base = layer("base", 1);
-  const layers = { jam: layer("jam"), flags: layer("flags") };
-  for (const name of Object.keys(trust)) layers[`trust_${name}`] = layer(`trust ${name}`);
-  for (let prb = start; prb < start + count; prb++) {
-    for (let s = 0; s < cols; s++) {
-      const { x, y } = cell(prb, s);
-      base.append(svgNode("rect", {
-        x, y, width: cw, height: ch, fill: s === dmrs ? PILOT : "#dedede", stroke: "#fff", "stroke-width": 1,
-      }));
-      for (const [name, values] of Object.entries(trust)) {
-        const llr = values.get(`${prb},${s}`);
-        if (llr == null) continue;
-        layers[`trust_${name}`].append(svgNode("rect", {
-          x, y, width: cw, height: ch, fill: trustGrey(llr), stroke: "#fff", "stroke-width": 1,
-        }));
-      }
-      if (slot.grids.truth[prb][s]) {
-        layers.jam.append(svgNode("rect", {
-          x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: "none", stroke: RED, "stroke-width": 2,
-        }));
-      }
-      if (slot.detectors.fused.decisions[prb][s]) {
-        // A dot, so the cell's own shading (e.g. how much its bits are trusted) stays visible
-        layers.flags.append(svgNode("circle", {
-          cx: x + cw / 2, cy: y + ch / 2, r: Math.min(cw, ch) * 0.24, fill: BLUE, stroke: "#fff", "stroke-width": 1,
-        }));
-      }
-    }
-    if (count <= 16 || prb % 2 === 0) {
-      svg.append(svgNode("text", { x: x0 - 5, y: cell(prb, 0).y + ch / 2 + 3.5, "text-anchor": "end", "font-size": 10 }, prb));
-    }
-  }
-  for (let s = 0; s < cols; s++) {
-    svg.append(svgNode("text", {
-      x: x0 + s * cw + cw / 2, y: y0 - 6, "text-anchor": "middle", "font-size": 10, "font-weight": s === dmrs ? 700 : 400,
-    }, s));
-  }
-  svg.append(svgNode("text", { x: x0 + (cols * cw) / 2, y: height - 8, "text-anchor": "middle", "font-size": 11 },
-    `OFDM symbol (time); pilots on symbol ${dmrs}`));
-  const mid = y0 + (count * ch) / 2;
-  svg.append(svgNode("text", { x: 12, y: mid, "text-anchor": "middle", "font-size": 11, transform: `rotate(-90 12 ${mid})` },
-    "PRB (frequency)"));
-  // Trust layers go under the jam outlines and the flags
-  const trustLayers = Object.keys(trust).map(name => layers[`trust_${name}`]);
-  svg.append(base, ...trustLayers, layers.jam, layers.flags);
-  svg.append(svgNode("rect", { x: x0, y: y0, width: cols * cw, height: count * ch, fill: "none", stroke: "#000", "stroke-width": 0.8 }));
-  return { svg, layers, cell, cw, ch };
-}
-
 // A constellation in the shared box: a square plot area, axes at +-limit
 export function constellationView(canvas, limit = 2.5) {
   const { width, height } = BOX;
@@ -305,7 +211,7 @@ export function constellationView(canvas, limit = 2.5) {
 // and the number of points that lie outside the axes in this frame.
 export function drawFrame(view, from, to, t) {
   const { ctx, width, height, left, top, size, limit, px, py } = view;
-  const serif = '"STIX Two Text", "Times New Roman", Times, serif';
+  const serif = FONT;
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, width, height);
