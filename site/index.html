@@ -20,8 +20,7 @@
       <a class="wordmark" href="index.html">Jamming-Aware NR Receivers</a>
       <nav aria-label="Main navigation">
         <a href="index.html" aria-current="page">Overview</a>
-        <a href="explore.html">Explore</a>
-        <a href="results.html">Results</a>
+        <a href="results.html">Earlier study</a>
       </nav>
     </div>
   </header>
@@ -43,7 +42,7 @@
         <a class="button solid" href="#story">Read the story</a>
         <span class="button" aria-disabled="true">Paper (in preparation)</span>
         <a class="button" href="https://github.com/erhankarakoca/nr-jamming-localization">Code</a>
-        <a class="button" href="explore.html">Explore slots</a>
+        <a class="button" href="#demo-heading">Try the receiver</a>
       </p>
     </div>
     <figure class="waterfall" aria-labelledby="waterfall-caption">
@@ -232,7 +231,7 @@
   </details>
   <p class="context">Simulated as in the paper with +9 dB JSR, a 3GPP TDL-C channel, one DMRS
     symbol and a known noise power, QPSK at 8 dB, 16-QAM at 15 dB and 64-QAM at 18 dB SNR. The
-    earlier detection results are on the <a href="results.html">results page</a>.</p>
+    detection study that came before the paper has its own <a href="results.html">page</a>.</p>
 </section>
 
 <section class="band shell" aria-labelledby="aided-heading">
@@ -304,7 +303,7 @@
       (decoded data cells used as extra pilots) lower the BLER with the U-Net map at +9 dB JSR and
       15 dB SNR from 39% to 24%, but not to zero, and with the noise power estimated from the jammed pilot comb even the
       true map does not beat the standard receiver
-      (<a href="explore.html?case=pilot_whole_comb">see that slot</a>).</li>
+      (<a href="results.html#failures">earlier study</a>).</li>
     <li>The detector also flags legitimate interference such as a neighbouring UE. Telling intent
       apart needs other information.</li>
   </ul>

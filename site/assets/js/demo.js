@@ -1,7 +1,7 @@
 // The receiver demonstrator: one simulated slot of a jammer from the paper's main table, as each
 // receiver of that table sees it. Everything was decoded offline (python -m jamloc.site demo);
 // the page only replays it.
-import { svgNode } from "./grid.js";
+import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
 import {
   EMPTY, FAIL, INK, JAM_DB, OURS, PILOT, STANDARD, TRUST_GRADIENT,

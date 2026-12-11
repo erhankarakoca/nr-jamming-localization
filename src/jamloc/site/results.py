@@ -320,7 +320,7 @@ def _data_aided_summary(rows):
         "With every pilot of the allocation jammed there is no clean pilot to estimate the "
         "channel from. At 15 dB SNR, data-aided passes lower the BLER with the U-Net map from "
         f"{found[9.0, 'p_r_e_soft']} to {found[9.0, 'p_r_e_soft_da']} at +9 dB JSR and from "
-        f"{found[3.0, 'p_r_e_soft']} to {found[3.0, 'p_r_e_soft_da']} at +3 dB; the same passes "
+        f"{found[3.0, 'p_r_e_soft']} to {found[3.0, 'p_r_e_soft_da']} at +3 dB. The same passes "
         f"without a map reach {found[9.0, 'lmmse_da']} and {found[3.0, 'lmmse_da']}."
     )
     # At 8 dB SNR: data and partial-band jamming of 4 PRBs, where the map decides which data cells
@@ -336,7 +336,7 @@ def _data_aided_summary(rows):
         after = [low["p_r_e_soft_da", *k] for k in points]
         text += (
             " At 8 dB SNR, data and partial-band jamming of 4 PRBs still leave "
-            f"{min(before):.1f}–{max(before):.1f}% BLER with the map; the passes lower it to "
+            f"{min(before):.1f}–{max(before):.1f}% BLER with the map, and the passes lower it to "
             f"{min(after):.1f}–{max(after):.1f}%. Without a map they change little there, because "
             "they then also treat jammed data cells as pilots."
         )

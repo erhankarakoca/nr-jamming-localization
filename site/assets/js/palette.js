@@ -10,6 +10,11 @@ export const FAIL = "#dc2626";
 export const PASS = "#15803d";
 export const PILOT = "#e8d49a";
 export const EMPTY = "#eceef2"; // a cell without jamming
+// Two more series hues for the charts of the earlier study, after blue. With blue they stay
+// apart for every pair, also with red-green colour blindness. Further series are ink or grey.
+export const ORANGE = "#dd5f1d";
+export const TEAL = "#00a383";
+export const GRID = "#eceef2";
 
 // Jamming power in dB above the noise. Below the first value a cell counts as clean.
 export const JAM_DB = [3, 33];

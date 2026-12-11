@@ -3,117 +3,140 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Results · Jamming-Aware NR Receivers</title>
+  <title>Earlier study · Jamming-Aware NR Receivers</title>
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="assets/js/nav.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
   <script type="module" src="assets/js/results.js"></script>
 </head>
-<body>
+<body class="overview study">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
       <a class="wordmark" href="index.html">Jamming-Aware NR Receivers</a>
       <nav aria-label="Main navigation">
         <a href="index.html">Overview</a>
-        <a href="explore.html">Explore</a>
-        <a href="results.html" aria-current="page">Results</a>
+        <a href="results.html" aria-current="page">Earlier study</a>
       </nav>
     </div>
   </header>
-  <main class="shell" id="main" tabindex="-1">
-<header class="page-intro">
-  <h1>Results</h1>
-  <p>These results come from the detection and localization study that led to the paper. They
-    use the earlier U-Net and receivers, mostly at 15 dB SNR. The paper's own results are in the
-    paper, and the overview lets you <a href="index.html#demo-heading">try its receivers</a> on
+  <main id="main" tabindex="-1">
+<header class="study-intro shell">
+  <p class="kicker">Before the paper</p>
+  <h1>The earlier detection study</h1>
+  <p class="lede">The paper grew out of a study of where a jammer hits the resource grid and how
+    well a receiver does once it knows. That study used an earlier U-Net and earlier receivers,
+    mostly at 15 dB SNR, and some of their names do not appear in the paper. The receivers of the
+    paper are on the <a href="index.html#demo-heading">overview</a>, where you can try them on
     simulated slots.</p>
-  <p>Simulated single-antenna 5G NR PUSCH. Each section states its population, and the data behind
-    it can be downloaded under "How this was measured".</p>
+  <p class="context">Everything here is simulated with a single-antenna 5G NR PUSCH. Each section
+    states its population, and its data can be downloaded under "How this was measured".</p>
   <nav class="section-nav" aria-label="On this page">
-    <a href="#detection">Detection</a><a href="#margin">Margin</a><a href="#recovery">Recovery</a>
-    <a href="#width">Jammer width</a><a href="#no-clean-pilot">No clean pilot</a><a href="#dmrs">Two DMRS symbols</a><a href="#failures">Where it fails</a><a href="#matched">Matched false alarms</a>
+    <a href="#detection">Detection</a><a href="#margin">Margin</a><a href="#recovery">Block errors</a>
+    <a href="#after">After decoding</a><a href="#width">Jammer width</a><a href="#no-clean-pilot">No clean pilot</a>
+    <a href="#dmrs">Two DMRS symbols</a><a href="#failures">Where it fails</a><a href="#matched">Matched false alarms</a>
   </nav>
 </header>
 <div id="paper-results" aria-busy="true">
-  <section class="panel" id="detection">
-    <h2>Detection probability</h2>
-    <p>For pilot jamming at −15 dB JSR, adding the residual to power and EVM raises the share of jammed
-      pilot cells detected from 39.4% to 57.4%.</p>
-    <div class="controls"><label>Attack <select id="pd-attack" disabled></select></label></div>
-    <div id="pd-chart" class="plot" role="group" aria-label="Detection probability chart"></div>
-    <details class="more"><summary>How this was measured</summary><p class="population"></p>
-      <div id="pd-table"></div><div class="downloads" aria-label="Detection CSV downloads"></div></details>
+  <section class="band shell" id="detection" aria-labelledby="detection-title">
+    <h2 id="detection-title">Detection probability</h2>
+    <p>For pilot jamming at −15 dB JSR, adding the residual to power and EVM raises the share of
+      jammed pilot cells detected from 39.4% to 57.4%.</p>
+    <div class="card">
+      <div class="controls"><label>Attack <select id="pd-attack" disabled></select></label></div>
+      <div id="pd-chart" class="plot" role="group" aria-label="Detection probability chart"></div>
+      <details class="more"><summary>How this was measured</summary><p class="population"></p>
+        <div id="pd-table"></div><div class="downloads" aria-label="Detection CSV downloads"></div></details>
+    </div>
   </section>
-  <section class="panel" id="margin">
-    <h2>Detection margin</h2>
-    <p>JSR at which the standard receiver reaches 10% BLER minus the JSR at which 90% of jammed slots are
-      detected: positive means the detector warns first. It is positive at 15, 11 and 8 dB SNR and
-      negative at 5 dB. Open markers are upper bounds.</p>
-    <div id="margin-chart" class="plot" role="group" aria-label="Smallest detection margin chart"></div>
-    <details class="more"><summary>How this was measured</summary><p class="population"></p>
-      <div id="margin-table"></div><div class="downloads" aria-label="Margin CSV downloads"></div></details>
+  <section class="band shell" id="margin" aria-labelledby="margin-title">
+    <h2 id="margin-title">Detection margin</h2>
+    <p>The margin is the JSR at which the standard receiver reaches 10% BLER minus the JSR at which
+      90% of the jammed slots are detected. A positive margin means the detector warns first. It is
+      positive at 15, 11 and 8 dB SNR and negative at 5 dB. Hollow markers are upper bounds.</p>
+    <div class="card">
+      <div id="margin-chart" class="plot" role="group" aria-label="Smallest detection margin chart"></div>
+      <details class="more"><summary>How this was measured</summary><p class="population"></p>
+        <div id="margin-table"></div><div class="downloads" aria-label="Margin CSV downloads"></div></details>
+    </div>
   </section>
-  <section class="panel" id="recovery">
-    <h2>Block error rate at +9 dB JSR</h2>
+  <section class="band shell" id="recovery" aria-labelledby="recovery-title">
+    <h2 id="recovery-title">Block error rate at +9 dB JSR</h2>
     <p>Against the nominal jammer the U-Net map leaves at most 0.06% BLER (TDL-C, 15 dB SNR, known
       noise power). Against a hopping jammer, which it was never trained on, it leaves 21% (data) and
       31% (partial-band) when the receiver averages the jamming power over a PRB. Estimated per cell,
       with passes that refine the map from the decoder's output, it leaves none in 4,800 slots and
       0.25%, the same as the true map and as a network retrained on mixed attacks.</p>
-    <div class="controls"><label>Jammer <select id="recovery-jammer" disabled></select></label></div>
-    <div id="recovery-table"></div>
-    <details class="more"><summary>How this was measured</summary><p class="population"></p>
-      <div id="recovery-all"></div><div id="recovery-paired"></div>
-      <div class="downloads" aria-label="Recovery CSV downloads"></div></details>
+    <div class="card">
+      <div class="controls"><label>Jammer <select id="recovery-jammer" disabled></select></label></div>
+      <div id="recovery-chart" class="plot" role="group" aria-label="Block error rate by receiver and attack"></div>
+      <ul class="legend" id="recovery-legend"></ul>
+      <details class="more"><summary>How this was measured</summary><p class="population"></p>
+        <div id="recovery-table"></div><div id="recovery-all"></div><div id="recovery-paired"></div>
+        <div class="downloads" aria-label="Recovery CSV downloads"></div></details>
+    </div>
   </section>
-  <section class="panel" id="after">
-    <h2>Localization after decoding</h2>
+  <section class="band shell" id="after" aria-labelledby="after-title">
+    <h2 id="after-title">Localization after decoding</h2>
     <p id="after-lede">Once a slot decodes, every data symbol is known, and each scheduled cell gets a
       test whose threshold comes from the law of the residual, whatever the shape of the attack. On
       benign slots these tests flag about 1% of the cells. They beat the U-Net on jammers it never
       saw and lose to it on the block jammers it was trained on.</p>
-    <div id="after-chart" class="plot" role="group" aria-label="F1 before and after decoding by test grid"></div>
-    <details class="more"><summary>How this was measured</summary><p class="population"></p>
-      <div id="after-table"></div><div class="downloads" aria-label="After-decoding CSV downloads"></div></details>
-  </section>
-  <section class="panel" id="width">
-    <h2>How wide can the jammer be?</h2>
-    <div id="width-summary" aria-live="polite">Loading…</div>
-    <div class="controls">
-      <label>Attack <select id="width-attack" disabled></select></label>
-      <label>Jammer power <select id="width-jsr" disabled></select></label>
+    <div class="card">
+      <div id="after-chart" class="plot" role="group" aria-label="F1 before and after decoding by test grid"></div>
+      <details class="more"><summary>How this was measured</summary><p class="population"></p>
+        <div id="after-table"></div><div class="downloads" aria-label="After-decoding CSV downloads"></div></details>
     </div>
-    <div id="width-chart" class="plot" role="group" aria-label="Block error rate against the jammer's width"></div>
-    <p>Detection against the width of the test set's jammer blocks (anywhere on the 24-PRB carrier):</p>
-    <div id="width-pd-chart" class="plot" role="group" aria-label="Detection probability against the jammer's width"></div>
-    <details class="more"><summary>How this was measured</summary><p class="population"></p>
-      <div id="width-table"></div><div class="downloads" aria-label="Width sweep CSV downloads"></div></details>
   </section>
-  <section class="panel" id="no-clean-pilot">
-    <h2>When every pilot is jammed</h2>
+  <section class="band shell" id="width" aria-labelledby="width-title">
+    <h2 id="width-title">How wide can the jammer be?</h2>
+    <div id="width-summary" aria-live="polite">Loading…</div>
+    <div class="card">
+      <div class="controls">
+        <label>Attack <select id="width-attack" disabled></select></label>
+        <label>Jammer power <select id="width-jsr" disabled></select></label>
+      </div>
+      <div id="width-chart" class="plot" role="group" aria-label="Block error rate against the jammer's width"></div>
+      <p class="context">Detection against the width of the test set's jammer blocks, anywhere on the
+        24-PRB carrier, at each jammer power.</p>
+      <div id="width-pd-chart" class="plot" role="group" aria-label="Detection probability against the jammer's width"></div>
+      <details class="more"><summary>How this was measured</summary><p class="population"></p>
+        <div id="width-table"></div><div class="downloads" aria-label="Width sweep CSV downloads"></div></details>
+    </div>
+  </section>
+  <section class="band shell" id="no-clean-pilot" aria-labelledby="no-clean-pilot-title">
+    <h2 id="no-clean-pilot-title">When every pilot is jammed</h2>
     <div id="data-aided" aria-live="polite">Loading…</div>
     <details class="more"><summary>How this was measured</summary><p class="population"></p>
       <div id="data-aided-table"></div><div class="downloads" aria-label="Data-aided CSV downloads"></div></details>
   </section>
-  <section class="panel" id="dmrs">
-    <h2>One or two DMRS symbols</h2>
+  <section class="band shell" id="dmrs" aria-labelledby="dmrs-title">
+    <h2 id="dmrs-title">One or two DMRS symbols</h2>
     <p>With a second DMRS symbol, pilot jamming is detected more often and the standard and LMMSE
-      receivers lose fewer blocks; the receiver with the U-Net map stays at a few errors in 4,800.</p>
-    <div id="dmrs-table"></div>
-    <details class="more"><summary>How this was measured</summary><p class="population"></p>
-      <div class="downloads" aria-label="DMRS CSV downloads"></div></details>
+      receivers lose fewer blocks. The receiver with the U-Net map stays at a few errors in 4,800.</p>
+    <div class="card">
+      <div id="dmrs-chart" class="plot" role="group" aria-label="Detection and block error rate with one or two DMRS symbols"></div>
+      <ul class="legend" id="dmrs-legend"></ul>
+      <details class="more"><summary>How this was measured</summary><p class="population"></p>
+        <div id="dmrs-table"></div><div class="downloads" aria-label="DMRS CSV downloads"></div></details>
+    </div>
   </section>
-  <section class="panel" id="failures" aria-labelledby="failure-title">
+  <section class="band shell" id="failures" aria-labelledby="failure-title">
     <h2 id="failure-title">Where it fails</h2>
     <div id="failure-results" class="numbers" aria-live="polite">Loading the failure cases…</div>
   </section>
-  <section class="panel" id="matched">
-    <h2>Detectors at matched false-alarm rates</h2>
-    <div class="controls"><label>Attack <select id="matched-attack" disabled></select></label></div>
-    <div id="matched-table"></div>
-    <details class="more"><summary>How this was measured</summary><p class="population"></p>
-      <div id="matched-paired"></div><div class="downloads" aria-label="Matched false-alarm CSV downloads"></div></details>
+  <section class="band shell" id="matched" aria-labelledby="matched-title">
+    <h2 id="matched-title">Detectors at matched false-alarm rates</h2>
+    <p>Every detector's threshold is set for 1% false alarms on the scored cells, so they are
+      compared at the same false-alarm rate. Lines are 95% intervals. U-Net P+R+E, which reads the
+      same inputs as the map in the paper, is blue.</p>
+    <div class="card">
+      <div class="controls"><label>Attack <select id="matched-attack" disabled></select></label></div>
+      <div id="matched-chart" class="plot" role="group" aria-label="Cell F1 and detection probability of each detector"></div>
+      <details class="more"><summary>How this was measured</summary><p class="population"></p>
+        <div id="matched-table"></div><div id="matched-paired"></div>
+        <div class="downloads" aria-label="Matched false-alarm CSV downloads"></div></details>
+    </div>
   </section>
 </div>
   </main>
