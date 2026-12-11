@@ -1,9 +1,7 @@
 import { loadCase, signedDb, slotDetails } from "./data.js";
 import { svgNode } from "./grid.js";
 import { element, reportError } from "./nav.js";
-
-const RED = "#cc0000";
-const BLUE = "#0033cc";
+import { FAIL as RED, OURS as BLUE } from "./palette.js";
 
 function line(svg, x1, y1, x2, y2, attrs) {
   svg.append(svgNode("line", { x1, y1, x2, y2, ...attrs }));
