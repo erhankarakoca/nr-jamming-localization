@@ -545,8 +545,9 @@ const WIDTH_STYLE = {
   p_r_e_soft: [OURS, "circle", "solid"],
   p_r_e_soft_da: [OURS, "square", "dash"],
 };
-// Jammer power on the site's one scale for jamming, from −15 dB (dark) to +9 dB JSR (light)
-const jsrColor = jsr => jamColor(6 + ((jsr + 15) * 22) / 24);
+// Jammer power on the site's one scale for jamming, from −15 dB (orange) to +9 dB JSR (dark
+// purple). The palest part of the scale is left out, since these are lines on white.
+const jsrColor = jsr => jamColor(12 + ((jsr + 15) * 21) / 24);
 const JSRS = [-15, -9, -3, 3, 9];
 
 function widthSweep(section) {

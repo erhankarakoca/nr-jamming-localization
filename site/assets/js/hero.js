@@ -3,7 +3,7 @@
 // count of the slots each receiver lost. Every slot was decoded offline
 // (python -m jamloc.site stream); the page only plays them back.
 import { element, reportError } from "./nav.js";
-import { FONT, jamColor, jammedDb } from "./palette.js";
+import { FONT, jamColorDark, jammedDb } from "./palette.js";
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ROW_MS = 70; // one OFDM symbol per frame step, about one slot per second
@@ -98,7 +98,7 @@ async function waterfall(host) {
       for (let p = 0; p < count; p += 1) {
         const cells = [slot.jamming_db[p][l], slot.assumed_db[p][l]];
         cells.forEach((db, k) => {
-          ctx.fillStyle = pilots.has(l) && !jammedDb(db) ? PILOT : jammedDb(db) ? jamColor(db) : CLEAN;
+          ctx.fillStyle = pilots.has(l) && !jammedDb(db) ? PILOT : jammedDb(db) ? jamColorDark(db) : CLEAN;
           ctx.fillRect(panels[k] + p * CW, y, CW - 1, CH - 1);
         });
       }

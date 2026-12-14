@@ -4,11 +4,18 @@
 import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
 import {
-  EMPTY, FAIL, INK, JAM_DB, OURS, PILOT, STANDARD, TRUST_GRADIENT,
+  EMPTY, FAIL, INK, JAMMED_PRB, JAM_DB, MUTED, OURS, PILOT, TRUST_GRADIENT, TRUTH,
   jamColor, jamGradient, jammedDb, trustColor,
 } from "./palette.js";
 
 const BITS = { "QPSK": 2, "16-QAM": 4, "64-QAM": 6 };
+// Target code rate of each MCS index, PUSCH MCS table 1 of TS 38.214 (Table 5.1.3.1-1), times 1024
+const RATE_1024 = [
+  120, 157, 193, 251, 308, 379, 449, 526, 602, 679, 340, 378, 434, 490, 553, 616, 658,
+  438, 466, 517, 567, 616, 666, 719, 772, 822, 873, 910, 948,
+];
+// The receivers that know nothing of the jammer, drawn in ink and dashed
+const BASELINES = new Set(["standard", "lmmse"]);
 
 // What each receiver adds, in the order of the paper's main table
 const RECEIVERS = {
@@ -65,6 +72,8 @@ function loadScenario(file) {
   return cache.get(file);
 }
 
+const median = values => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
+
 function percentText(value) {
   if (value >= 10) return `${Math.round(value)}%`;
   if (value >= 1) return `${value.toFixed(1)}%`;
@@ -103,16 +112,18 @@ function cellGrid({ values, color, meta, jammed = null, flagged = null, dots = n
       svg.append(svgNode("rect", { x: x(s), y: y(p), width: cw, height: ch, fill, stroke: "#fff", "stroke-width": 0.8 }));
     }
   }
-  // The jammed cells, then the cells of the receiver's map, as outlines
-  for (const [mask, stroke, inset] of [[jammed, INK, 0.6], [flagged, OURS, 1.6]]) {
+  // The jammed cells, then the cells of the receiver's map, as outlines on the cell's edge. A thin
+  // white line just inside keeps each outline visible on the darkest cells.
+  const frame = (p, s, inset, stroke, strokeWidth) => svg.append(svgNode("rect", {
+    x: x(s) + inset, y: y(p) + inset, width: cw - 2 * inset, height: ch - 2 * inset, fill: "none", stroke, "stroke-width": strokeWidth,
+  }));
+  for (const [mask, stroke, strokeWidth] of [[jammed, INK, 1.1], [flagged, OURS, 1.8]]) {
     if (!mask) continue;
     for (let p = 0; p < count; p += 1) {
       for (let s = 0; s < symbols; s += 1) {
         if (!mask[p][s]) continue;
-        svg.append(svgNode("rect", {
-          x: x(s) + inset, y: y(p) + inset, width: cw - 2 * inset, height: ch - 2 * inset,
-          fill: "none", stroke, "stroke-width": stroke === OURS ? 2 : 1,
-        }));
+        frame(p, s, strokeWidth / 2, stroke, strokeWidth);
+        frame(p, s, strokeWidth + 0.35, "#fff", 0.7);
       }
     }
   }
@@ -122,13 +133,13 @@ function cellGrid({ values, color, meta, jammed = null, flagged = null, dots = n
         const share = dots[p][s];
         if (!share) continue;
         svg.append(svgNode("circle", {
-          cx: x(s) + cw / 2, cy: y(p) + ch / 2, r: 1.2 + 4.5 * Math.sqrt(share), fill: FAIL, "fill-opacity": 0.85,
+          cx: x(s) + cw / 2, cy: y(p) + ch / 2, r: 1.2 + 4.5 * Math.sqrt(Math.min(1, share)), fill: FAIL, "fill-opacity": 0.85,
         }));
       }
     }
   }
   if (note) {
-    svg.append(svgNode("text", { x: left + (symbols * cw) / 2, y: top + (count * ch) / 2 + 4, "text-anchor": "middle", "font-size": 11, fill: "#5b616e" }, note));
+    svg.append(svgNode("text", { x: left + (symbols * cw) / 2, y: top + (count * ch) / 2 + 4, "text-anchor": "middle", "font-size": 11, fill: MUTED }, note));
   }
   for (const s of [0, ...meta.dmrs_symbols, symbols - 1]) {
     svg.append(svgNode("text", {
@@ -142,38 +153,52 @@ function cellGrid({ values, color, meta, jammed = null, flagged = null, dots = n
   return svg;
 }
 
-// The channel on the pilot symbol: true response, the receiver's estimate and the LS pilots,
-// each pilot faded by the weight the receiver gives it
-function channelPlot(slot, rx, meta) {
+// A pilot is ink, or the colour of its jamming when the jammer hit it
+function pilotColor(slot, prb, dmrs) {
+  return slot.jammed[prb][dmrs] ? jamColor(slot.jamming_db[prb][dmrs] ?? JAM_DB[1]) : INK;
+}
+
+// The channel on the pilot symbol. The true response is a light band, the receiver's estimate a
+// line on top of it, and each LS pilot a dot filled as far as the receiver counts it, so a pilot
+// that is weighted down is a ring. Jammed pilots take the colour of their jamming.
+function channelPlot(slot, name, meta) {
   const { width, height, left, right, top, bottom } = BOX;
+  const rx = slot.receivers[name];
   const count = meta.alloc[1];
   const dmrs = meta.dmrs_symbols[0];
   const magnitude = ([re, im]) => Math.hypot(re, im);
   const truth = slot.channel.true.map(magnitude);
   const estimate = rx.h.map(magnitude);
-  const top_ = 2.2 * Math.max(...truth);
+  const ceiling = 2.2 * Math.max(...truth);
   const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Channel magnitude on the pilot symbol, true and estimated, with the pilots" });
   const x = k => left + ((k + 0.5) / (12 * count)) * (width - left - right);
-  const y = v => top + (1 - Math.min(v, top_) / top_) * (height - top - bottom);
+  const y = v => top + (1 - Math.min(v, ceiling) / ceiling) * (height - top - bottom);
   for (let p = 0; p < count; p += 1) {
     if (slot.jammed[p][dmrs]) {
-      svg.append(svgNode("rect", { x: x(12 * p) - 1, y: top, width: x(12 * p + 11) - x(12 * p) + 2, height: height - top - bottom, fill: jamColor(0.6 * JAM_DB[1]), "fill-opacity": 0.12 }));
+      svg.append(svgNode("rect", { x: x(12 * p - 0.5), y: top, width: x(12 * p + 11.5) - x(12 * p - 0.5), height: height - top - bottom, fill: JAMMED_PRB }));
     }
   }
+  for (let v = 1; v < ceiling; v += 1) {
+    svg.append(svgNode("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: "#e3e6eb" }));
+    svg.append(svgNode("text", { x: left - 4, y: y(v) + 3.5, "text-anchor": "end", "font-size": 10 }, String(v)));
+  }
+  svg.append(svgNode("text", { x: left - 4, y: y(0) + 3.5, "text-anchor": "end", "font-size": 10 }, "0"));
   svg.append(svgNode("rect", { x: left, y: top, width: width - left - right, height: height - top - bottom, fill: "none", stroke: "#bbb" }));
   const path = values => values.map((v, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  svg.append(svgNode("path", { d: path(truth), fill: "none", stroke: STANDARD, "stroke-width": 2.5 }));
+  svg.append(svgNode("path", { d: path(truth), fill: "none", stroke: TRUTH, "stroke-width": 6, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   slot.channel.pilot_sc.forEach((k, i) => {
     const prb = Math.floor(k / 12);
     const value = magnitude(slot.channel.ls[i]);
-    const clipped = value > top_;
-    const fill = slot.jammed[prb][dmrs] ? jamColor(slot.jamming_db[prb][dmrs] ?? JAM_DB[1]) : INK;
-    const opacity = 0.15 + 0.85 * Math.min(1, rx.weight[prb]);
-    svg.append(svgNode(clipped ? "rect" : "circle", clipped
-      ? { x: x(k) - 1.5, y: y(top_) - 1, width: 3, height: 2.5, fill, "fill-opacity": opacity }
-      : { cx: x(k), cy: y(value), r: 1.7, fill, "fill-opacity": opacity }));
+    const colour = pilotColor(slot, prb, dmrs);
+    const paint = { fill: colour, "fill-opacity": Math.min(1, rx.weight[prb]), stroke: colour, "stroke-width": 0.9 };
+    // a pilot above the plot is a small triangle on its top edge
+    svg.append(value > ceiling
+      ? svgNode("path", { d: `M${x(k).toFixed(1)} ${top + 0.5}l2.6 4.5h-5.2z`, ...paint })
+      : svgNode("circle", { cx: x(k), cy: y(value), r: 2, ...paint }));
   });
-  svg.append(svgNode("path", { d: path(estimate), fill: "none", stroke: OURS, "stroke-width": 1.6 }));
+  svg.append(svgNode("path", BASELINES.has(name)
+    ? { d: path(estimate), fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-dasharray": "5 3" }
+    : { d: path(estimate), fill: "none", stroke: OURS, "stroke-width": 2 }));
   for (const p of [0, count - 1]) {
     svg.append(svgNode("text", { x: x(12 * p + 5.5), y: height - bottom + 12, "text-anchor": "middle", "font-size": 10 }, String(meta.alloc[0] + p)));
   }
@@ -221,7 +246,7 @@ function toggleGroup(label, entries, current, onChoose) {
   const group = element("div", null, "toggle wrap");
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", label);
-  for (const { value, text, disabled = false, mark = null } of entries) {
+  for (const { value, text, disabled = false, mark = null, rate = null } of entries) {
     const button = element("button", text);
     button.type = "button";
     button.disabled = disabled;
@@ -229,8 +254,15 @@ function toggleGroup(label, entries, current, onChoose) {
     if (mark != null) {
       const sign = element("span", mark ? "✓" : "✗", `mark ${mark ? "pass" : "fail"}`);
       sign.setAttribute("aria-hidden", "true");
-      const hidden = element("span", mark ? " (decodes this slot)" : " (fails on this slot)", "visually-hidden");
+      const hidden = element("span", mark ? " (decodes this slot" : " (fails on this slot", "visually-hidden");
       button.append(" ", sign, hidden);
+      if (rate != null) {
+        const share = element("span", rate, "rate");
+        share.setAttribute("aria-hidden", "true");
+        button.append(" ", share, element("span", `, loses ${rate} of all test blocks)`, "visually-hidden"));
+      } else {
+        button.append(element("span", ")", "visually-hidden"));
+      }
     }
     button.addEventListener("click", () => onChoose(value));
     group.append(button);
@@ -259,11 +291,13 @@ async function demonstrator(host) {
   }
   let interacted = false;
   const controls = element("div", null, "demo-controls");
+  const point = element("p", null, "demo-point");
   const ladder = element("div", null, "demo-controls demo-ladder");
+  const ladderKey = element("p", "✓ decodes the slot shown and ✗ loses it. The percentage is the share of blocks the receiver loses over all of the paper's test slots.", "demo-point");
   const panels = element("div", null, "demo-panels");
   const caption = element("div", null, "demo-caption");
   caption.setAttribute("aria-live", "polite");
-  host.replaceChildren(controls, ladder, panels, caption);
+  host.replaceChildren(controls, point, ladder, ladderKey, panels, caption);
 
   async function render() {
     const scenario = scenarios.find(s => s.modulation === state.modulation && s.jammer === state.jammer);
@@ -300,11 +334,14 @@ async function demonstrator(host) {
         render();
       }),
     );
+    const rate = RATE_1024[meta.mcs_index];
+    point.textContent = `${meta.modulation} uses MCS ${meta.mcs_index}${rate ? ` with code rate ${(rate / 1024).toFixed(2)}` : ""} at ${meta.snr_db} dB SNR, and the jammer is ${meta.jsr_db} dB above the user. Each modulation has its own SNR and code rate, as in the paper, so compare receivers within one modulation.`;
     ladder.replaceChildren(
       ...groups.map(([group, label]) => toggleGroup(
         label,
         manifest.receivers.filter(name => RECEIVERS[name]?.group === group).map(name => ({
           value: name, text: RECEIVERS[name].label, mark: slot.receivers[name].crc,
+          rate: meta.paper_bler?.[name] != null ? percentText(meta.paper_bler[name]) : null,
         })),
         state.receiver,
         value => { state.receiver = value; interacted = true; render(); },
@@ -312,13 +349,22 @@ async function demonstrator(host) {
     );
 
     const bitsPerCell = 12 * BITS[meta.modulation];
-    const finite = Object.values(slot.receivers).flatMap(r => r.confidence.flat()).filter(Number.isFinite).sort((a, b) => a - b);
-    const top = finite[Math.floor(0.95 * (finite.length - 1))] || 1;
-    // The share of a fully trusted cell's confidence that sits on wrong bits
-    const misled = rx.misled.map(row => row.map(v => (v == null || v / (bitsPerCell * top) < 0.01 ? null : v / (bitsPerCell * top))));
+    // Trust is shaded against the confidence the receivers give the cells the jammer missed, the
+    // same for every receiver of this slot. A receiver that is surer of a jammed cell than of a
+    // clean one is shown at full trust there.
+    const clean = Object.values(slot.receivers)
+      .flatMap(r => r.confidence.flatMap((row, p) => row.filter((v, s) => Number.isFinite(v) && !slot.jammed[p][s])))
+      .sort((a, b) => a - b);
+    const top = clean[Math.floor(0.95 * (clean.length - 1))] || 1;
+    // The share of a fully trusted cell's confidence that sits on wrong bits. Shares below 5% are
+    // left out, since noise alone puts a few wrong bits of low confidence in many clean cells.
+    const misled = rx.misled.map(row => row.map(v => (v == null || v / (bitsPerCell * top) < 0.05 ? null : v / (bitsPerCell * top))));
     const wrongBits = rx.wrong.flat().reduce((a, v) => a + (v ?? 0), 0);
     const assumesNothing = rx.assumed_db.every(row => row.every(v => v == null));
     const powerScale = [`${JAM_DB[0]} to ${JAM_DB[1]} dB above the noise`, `width:3.5rem;background:${jamGradient()}`];
+    // Jamming on the pilots the jammer hit, for the colour of the jammed pilot in the key
+    const dmrs = meta.dmrs_symbols[0];
+    const pilotHit = slot.jamming_db.filter((row, p) => slot.jammed[p][dmrs] && row[dmrs] != null).map(row => row[dmrs]);
 
     panels.replaceChildren(
       panel("Jamming that hit the slot",
@@ -330,17 +376,24 @@ async function demonstrator(host) {
           label: `Jamming power that the ${info.label} receiver assumes in each cell`,
         }),
         legend([["same colours", `width:1.6rem;background:${jamGradient()}`], ["flagged by the map", `border:2px solid ${OURS};background:#fff`]])),
-      panel("Channel on the pilot symbol", channelPlot(slot, rx, meta),
+      panel("Channel on the pilot symbol", channelPlot(slot, state.receiver, meta),
         legend([
-          ["true", `background:${STANDARD};height:3px;border:0`],
-          ["estimate", `background:${OURS};height:2px;border:0`],
-          ["pilot, faded when weighted down", `background:${INK};border-color:${INK};border-radius:50%;width:0.55rem;height:0.55rem`],
-          ["jammed pilot", `background:${jamColor(0.8 * JAM_DB[1])};border:0;border-radius:50%;width:0.55rem;height:0.55rem`],
+          ["true", `background:${TRUTH};height:5px;border:0`],
+          BASELINES.has(state.receiver)
+            ? ["estimate", `border:0;border-top:2px dashed ${INK};height:0;width:1.2rem`]
+            : ["estimate", `background:${OURS};height:2px;border:0;width:1.2rem`],
+          ["pilot", `background:${INK};border:0;border-radius:50%;width:0.5rem;height:0.5rem`],
+          ["weighted down", `background:#fff;border:1px solid ${INK};border-radius:50%;width:0.5rem;height:0.5rem`],
+          ...(pilotHit.length ? [
+            ["jammed pilot", `background:${jamColor(median(pilotHit))};border:0;border-radius:50%;width:0.5rem;height:0.5rem`],
+            ["PRB with a jammed pilot", `background:${JAMMED_PRB};border:0`],
+          ] : []),
         ])),
       panel("The decoder's trust in each bit",
         cellGrid({ values: rx.confidence, color: v => trustColor(v / top), meta, jammed: slot.jammed, dots: misled, label: "Mean bit confidence of each cell, with the confidence given to wrong bits marked" }),
         legend([
           ["darker is surer", `width:2.2rem;background:${TRUST_GRADIENT}`],
+          ["jammed cell", `border:1.5px solid ${INK};background:#fff`],
           ["sure of wrong bits", `background:${FAIL};border-color:${FAIL};border-radius:50%;width:0.55rem;height:0.55rem`],
         ])),
     );
