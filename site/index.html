@@ -293,17 +293,21 @@
     <li>Everything is simulated with one receive antenna, one layer, perfect synchronization and a
       known noise power. The jammer is noise-like and aligned with the slot grid. Multi-antenna
       receivers could also suppress the jammer spatially.</li>
-    <li>Detection lags block errors at low SNR: the smallest margin is 8.6 dB at 15 dB SNR but
-      −6.1 dB at 5 dB SNR (TDL-C).</li>
-    <li>The detector misses part of a weak jammer: at −15 dB JSR the U-Net finds 57% of the jammed
-      pilot cells (<a href="results.html#detection">detection results</a>).</li>
-    <li>If every pilot of the allocation is jammed, no clean pilot remains. In the paper, the BLER of
-      every receiver then exceeds 48% with one DMRS symbol and 27% with two (QPSK, +9 dB JSR, 8 dB
-      SNR). Data-aided passes
-      (decoded data cells used as extra pilots) lower the BLER with the U-Net map at +9 dB JSR and
-      15 dB SNR from 39% to 24%, but not to zero, and with the noise power estimated from the jammed pilot comb even the
-      true map does not beat the standard receiver
-      (<a href="results.html#failures">earlier study</a>).</li>
+    <li>If every pilot of the allocation is jammed, no clean pilot remains. The BLER of every
+      receiver then exceeds 48% with one DMRS symbol and 27% with two (QPSK, +9 dB JSR, 8 dB SNR).
+      Knowing the true jamming power lowers it only to 44% and 21%. Knowing the true channel as
+      well brings it below 0.2%, so the channel estimate is what fails.</li>
+    <li>The learned map needs 5.45 million multiply-accumulate operations per slot. On one core of
+      an Apple M1 Pro its features and forward pass take 0.84 ms with one DMRS symbol, longer than
+      the 0.5 ms slot. A base station would run it on several cores or an accelerator.</li>
+    <li>The detection study that came before the paper used receivers without shrinkage
+      (<a href="results.html">earlier study</a>). There, detection lagged block errors at low SNR,
+      with a margin of 8.6 dB at 15 dB SNR but −6.1 dB at 5 dB SNR (TDL-C). At −15 dB JSR the U-Net
+      found 57% of the jammed pilot cells.</li>
+    <li>In the same study, data-aided passes (decoded data cells used as extra pilots) lowered the
+      BLER with the U-Net map and every pilot jammed from 39% to 24% at +9 dB JSR and 15 dB SNR,
+      but not to zero. With the noise power estimated from the jammed pilot comb, even the true
+      map lost 42 of 64 blocks at +3 dB JSR, against 41 for the standard receiver.</li>
     <li>The detector also flags legitimate interference such as a neighbouring UE. Telling intent
       apart needs other information.</li>
   </ul>
