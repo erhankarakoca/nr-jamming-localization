@@ -5,7 +5,7 @@
 import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
 import {
-  EMPTY, INK, JAM_DB, MUTED, OURS, PILOT, STANDARD, TRUST_GRADIENT,
+  EMPTY, INK, JAMMED_PRB, JAM_DB, MUTED, OURS, PILOT, STANDARD, TRUST_GRADIENT, TRUTH,
   jamColor, jamGradient, jammedDb, trustColor,
 } from "./palette.js";
 
@@ -244,20 +244,21 @@ async function chapter(section) {
     const r = rx ? slot.receivers[rx] : null;
     const nodes = [svgNode("text", { x: left, y: 12 }, "Channel on the pilot symbol, magnitude")];
     for (let p = 0; p < count; p += 1) {
-      if (jammed[p][dmrs]) nodes.push(svgNode("rect", { x: xs(12 * p) - 2, y: top, width: xs(12 * p + 11) - xs(12 * p) + 4, height: bottom - top, fill: jamColor(JAM_DB[1] * 0.6), opacity: 0.12 }));
+      if (jammed[p][dmrs]) nodes.push(svgNode("rect", { x: xs(12 * p - 0.5), y: top, width: xs(12 * p + 11.5) - xs(12 * p - 0.5), height: bottom - top, fill: JAMMED_PRB }));
     }
     nodes.push(svgNode("line", { x1: left, x2: right, y1: bottom, y2: bottom, stroke: "#c9cdd4" }));
     const path = values => values.map((v, k) => `${k ? "L" : "M"}${xs(k).toFixed(1)},${yv(v).toFixed(1)}`).join(" ");
-    nodes.push(svgNode("path", { d: path(truth), fill: "none", stroke: STANDARD, "stroke-width": 3, opacity: 0.8 }));
+    nodes.push(svgNode("path", { d: path(truth), fill: "none", stroke: TRUTH, "stroke-width": 7, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    // Each pilot is filled as far as the receiver counts it, so a pilot weighted down is a ring
     slot.channel.pilot_sc.forEach((k, i) => {
       const prb = Math.floor(k / 12);
       const value = magnitude(slot.channel.ls[i]);
       const hit = jammed[prb][dmrs];
-      const opacity = r ? 0.15 + 0.85 * Math.min(1, r.weight[prb]) : 1;
-      const fill = hit ? jamColor(slot.jamming_db[prb][dmrs] ?? JAM_DB[1]) : INK;
+      const colour = hit ? jamColor(slot.jamming_db[prb][dmrs] ?? JAM_DB[1]) : INK;
+      const paint = { fill: colour, "fill-opacity": r ? Math.min(1, r.weight[prb]) : 1, stroke: colour, "stroke-width": 1 };
       nodes.push(value > ceiling
-        ? svgNode("path", { d: `M${xs(k)} ${top - 1}l3 5h-6z`, fill, "fill-opacity": opacity })
-        : svgNode("circle", { cx: xs(k), cy: yv(value), r: 2.1, fill, "fill-opacity": opacity }));
+        ? svgNode("path", { d: `M${xs(k)} ${top - 1}l3 5h-6z`, ...paint })
+        : svgNode("circle", { cx: xs(k), cy: yv(value), r: 2.1, ...paint }));
     });
     if (r) {
       const estimate = r.h.map(magnitude);
@@ -281,7 +282,14 @@ async function chapter(section) {
     if (view === "flagged") items.push(["flagged by the map", `background:#fff;border:2px solid ${OURS}`]);
     if (lower === "strip" && view !== "slot") items.push([`PRB ${start + followed}, followed below`, `background:#fff;border:1.5px dashed ${MUTED}`]);
     if (lower === "channel") {
-      items.push(["true channel", `background:${STANDARD};height:3px;border:0`], ["pilot, faded when weighted down", `background:${INK};border-radius:50%;width:0.5rem;height:0.5rem;border:0`]);
+      items.push(["true channel", `background:${TRUTH};height:6px;border:0`], ["pilot", `background:${INK};border-radius:50%;width:0.5rem;height:0.5rem;border:0`]);
+      if (rx) items.push(["pilot weighted down", `background:#fff;border:1px solid ${INK};border-radius:50%;width:0.5rem;height:0.5rem`]);
+      if (hitPilot.length) {
+        items.push(
+          ["jammed pilot", `background:${jamColor(slot.jamming_db[hitPilot[0]][dmrs] ?? JAM_DB[1])};border-radius:50%;width:0.5rem;height:0.5rem;border:0`],
+          ["PRB with a jammed pilot", `background:${JAMMED_PRB};border:0`],
+        );
+      }
       if (rx) items.push([BASELINES.has(rx) ? "estimate (dashed)" : "estimate", BASELINES.has(rx) ? `border:0;border-top:2px dashed ${INK};height:0` : `background:${OURS};height:2px;border:0`]);
     }
     key.replaceChildren(...items.map(([label, style]) => {

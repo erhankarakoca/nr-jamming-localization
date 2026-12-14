@@ -190,6 +190,9 @@ tbody th { font-weight: 400; }
 .toggle.wrap button[aria-pressed="true"] { border-color: var(--ink); }
 .toggle .mark { font-weight: 700; }
 .toggle button[aria-pressed="true"] .mark { color: #fff; }
+.toggle .rate { font-size: 0.8em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toggle button[aria-pressed="true"] .rate { color: #d5d9e0; }
+.demo-point { font-size: 0.85rem; color: var(--muted); margin: 0.35rem 0 0; max-width: 90ch; }
 .demo-panels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 1.25rem; align-items: start; margin-top: 0.9rem; }
 .demo-panel { min-width: 0; }
 .demo-figure { background: #fff; border: 1px solid var(--line); }
