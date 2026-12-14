@@ -1,12 +1,12 @@
 // The receiver demonstrator: one simulated slot of a jammer from the paper's main table, as each
 // receiver of that table sees it. Everything was decoded offline (python -m jamloc.site demo);
 // the page only replays it.
-import { svgNode } from "./svg.js";
-import { element, reportError } from "./nav.js";
+import { svgNode } from "./svg.js?v=709fb8abea";
+import { element, reportError } from "./nav.js?v=709fb8abea";
 import {
   EMPTY, FAIL, INK, JAMMED_PRB, JAM_DB, MUTED, OURS, PILOT, TRUST_GRADIENT, TRUTH,
   jamColor, jamGradient, jammedDb, trustColor,
-} from "./palette.js";
+} from "./palette.js?v=709fb8abea";
 
 const BITS = { "QPSK": 2, "16-QAM": 4, "64-QAM": 6 };
 // Target code rate of each MCS index, PUSCH MCS table 1 of TS 38.214 (Table 5.1.3.1-1), times 1024

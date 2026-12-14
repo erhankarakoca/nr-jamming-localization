@@ -2,11 +2,11 @@
 // complete state of the three panels (the cells used as pilots, the channel and the symbols), so
 // any step can be reached from any other; only a move to the next step is animated. The reader
 // steps with Back and Next, or presses Play; nothing moves on its own while scrolling.
-import { conditions, loadCase, selectionText } from "./data.js";
-import { svgNode } from "./svg.js";
-import { element, reportError } from "./nav.js";
-import { EMPTY, INK, JAMMED_PRB, TRUTH, jamColor } from "./palette.js";
-import { BLUE, BOX, PILOT, constellationView, drawFrame, mean, symbols, tween } from "./points.js";
+import { conditions, loadCase, selectionText } from "./data.js?v=709fb8abea";
+import { svgNode } from "./svg.js?v=709fb8abea";
+import { element, reportError } from "./nav.js?v=709fb8abea";
+import { EMPTY, INK, JAMMED_PRB, TRUTH, jamColor } from "./palette.js?v=709fb8abea";
+import { BLUE, BOX, PILOT, constellationView, drawFrame, mean, symbols, tween } from "./points.js?v=709fb8abea";
 
 const crcBadge = passed => element("span", passed ? "CRC passes" : "CRC fails", `badge ${passed ? "pass" : "fail"}`);
 

@@ -3,12 +3,12 @@
 // changes only then, so it always shows what the text beside it describes. Each step names what
 // the figure shows (data-grid, data-rx) next to its text, and every number, count and outcome in
 // the text is filled in from the slot, so the words cannot drift from the data.
-import { svgNode } from "./svg.js";
-import { element, reportError } from "./nav.js";
+import { svgNode } from "./svg.js?v=709fb8abea";
+import { element, reportError } from "./nav.js?v=709fb8abea";
 import {
   EMPTY, INK, JAMMED_PRB, JAM_DB, MUTED, OURS, PILOT, STANDARD, TRUST_GRADIENT, TRUTH,
   jamColor, jamGradient, jammedDb, trustColor,
-} from "./palette.js";
+} from "./palette.js?v=709fb8abea";
 
 const NAMES = {
   standard: "Standard receiver",
@@ -59,6 +59,8 @@ function pick(slots, selector) {
 }
 
 async function chapter(section) {
+  // The first step's text shows while the slot loads
+  section.querySelector(".step")?.classList.add("current");
   const document_ = await loadScenario(section.dataset.scenario);
   const meta = document_.metadata;
   const choice = pick(document_.slots, section.dataset.select);
