@@ -1,16 +1,17 @@
 // The data-aided passes on a slot whose every pilot is jammed, step by step. Every step is a
 // complete state of the three panels (the cells used as pilots, the channel and the symbols), so
-// any step can be reached from any other; only a move to the next step is animated.
+// any step can be reached from any other; only a move to the next step is animated. The reader
+// steps with Back and Next, or presses Play; nothing moves on its own while scrolling.
 import { conditions, loadCase, selectionText } from "./data.js";
 import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
-import { PASS, STANDARD } from "./palette.js";
-import { BLUE, BOX, PILOT, RED, constellationView, drawFrame, mean, symbols, tween } from "./points.js";
+import { EMPTY, INK, JAMMED_PRB, TRUTH, jamColor } from "./palette.js";
+import { BLUE, BOX, PILOT, constellationView, drawFrame, mean, symbols, tween } from "./points.js";
 
-const crcBadge = passed => element("span", passed ? "CRC pass" : "CRC fail", `badge ${passed ? "pass" : "fail"}`);
+const crcBadge = passed => element("span", passed ? "CRC passes" : "CRC fails", `badge ${passed ? "pass" : "fail"}`);
 
-const GREY = STANDARD;
-const PASS_GREEN = PASS;
+// Every pilot here is jammed hard, so they share one colour from the jamming scale
+const JAMMED = jamColor(20);
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const abs = ([re, im]) => Math.hypot(re, im);
 const sqErr = (est, ref, ks) => mean(ks.map(k => (est[k][0] - ref[k][0]) ** 2 + (est[k][1] - ref[k][1]) ** 2));
@@ -32,7 +33,7 @@ function channelPanel(slot, channel, { jammedPRBs = [] } = {}) {
   const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, class: "viz", role: "img",
     "aria-label": "Channel magnitude across the user's subcarriers" });
   for (const b of jammedPRBs) {
-    svg.append(svgNode("rect", { x: x(12 * (b - start) - 0.5), y: top, width: x(12) - x(0), height: bottom - top, fill: "#fbe3e3" }));
+    svg.append(svgNode("rect", { x: x(12 * (b - start) - 0.5), y: top, width: x(12) - x(0), height: bottom - top, fill: JAMMED_PRB }));
   }
   for (let b = 0; b <= n / 12; b++) {
     svg.append(svgNode("line", { x1: x(b * 12 - 0.5), x2: x(b * 12 - 0.5), y1: top, y2: bottom, stroke: "#e6e6e6", "stroke-width": 0.6 }));
@@ -49,7 +50,7 @@ function channelPanel(slot, channel, { jammedPRBs = [] } = {}) {
   svg.append(svgNode("rect", { x: left, y: top, width: right - left, height: bottom - top, fill: "none", stroke: "#000", "stroke-width": 0.8 }));
 
   const path = values => values.map((v, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const trueLine = svgNode("path", { d: path(channel.true.map(abs)), fill: "none", stroke: GREY, "stroke-width": 3.2, opacity: 0 });
+  const trueLine = svgNode("path", { d: path(channel.true.map(abs)), fill: "none", stroke: TRUTH, "stroke-width": 6, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0 });
   const ghost = svgNode("path", { d: path(channel.standard.map(abs)), fill: "none", stroke: "#000", "stroke-width": 1.2, "stroke-dasharray": "5 3", opacity: 0 });
   const estimate = svgNode("path", { d: path(channel.standard.map(abs)), fill: "none", stroke: "#000", "stroke-width": 1.8, "stroke-dasharray": "5 3", opacity: 0 });
   const pilots = svgNode("g", { opacity: 0 });
@@ -57,7 +58,7 @@ function channelPanel(slot, channel, { jammedPRBs = [] } = {}) {
   const dots = channel.pilot_sc.map((k, i) => {
     const jammed = channel.pilot_jammed[i];
     const v = abs(channel.ls[i]);
-    const style = { fill: jammed ? RED : "#fff", stroke: jammed ? RED : BLUE, "stroke-width": 1.2 };
+    const style = { fill: jammed ? JAMMED : INK, stroke: jammed ? JAMMED : INK, "stroke-width": 1.2 };
     let dot;
     if (v > ymax) {
       above++;
@@ -87,7 +88,7 @@ function stepper(host, steps, { param, stages = null, dwell = 5200 } = {}) {
   let index = -1;
   let timer = null;
   const buttons = steps.map((step, i) => {
-    const b = element("button", String(i + 1));
+    const b = element("button", null, "step-dot");
     b.type = "button";
     b.title = step.title;
     b.setAttribute("aria-label", `Step ${i + 1}: ${step.title}`);
@@ -108,7 +109,7 @@ function stepper(host, steps, { param, stages = null, dwell = 5200 } = {}) {
   async function go(i) {
     const from = index;
     index = Math.max(0, Math.min(steps.length - 1, i));
-    buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === index)));
+    buttons.forEach((b, k) => b.setAttribute("aria-current", k === index ? "step" : "false"));
     stageItems.forEach((li, s) => li.classList.toggle("current", steps[index].stage === s));
     prev.disabled = index === 0;
     next.disabled = index === steps.length - 1;
@@ -138,17 +139,6 @@ function stepper(host, steps, { param, stages = null, dwell = 5200 } = {}) {
   });
   const linked = Number(new URLSearchParams(location.search).get(param));
   go(linked >= 1 ? linked - 1 : 0);
-  if (!(linked >= 1) && !reduceMotion) {
-    // Play once when the animation first comes into view
-    let started = false;
-    new IntersectionObserver((entries, observer) => {
-      if (started || !entries.some(e => e.isIntersecting)) return;
-      started = true;
-      observer.disconnect();
-      timer = 0;
-      setTimeout(run, 900);
-    }, { threshold: 0.6 }).observe(host.querySelector(".anim-stage"));
-  }
 }
 
 function legendItems(items) {
@@ -165,7 +155,7 @@ function legendItems(items) {
 }
 
 // The user's grid during the data-aided passes: the jammed pilot column, and each data cell shaded
-// green by how sure the decoder was of its symbols, which is how much it counts as a pilot.
+// blue by how sure the decoder was of its symbols, which is how much it counts as a pilot.
 function passGrid(slot) {
   const { width, height } = BOX;
   const [start, count] = slot.metadata.alloc;
@@ -184,11 +174,11 @@ function passGrid(slot) {
     for (let s = 0; s < cols; s++) {
       const x = x0 + s * cw;
       const y = y0 + (count - 1 - b) * ch;
-      svg.append(svgNode("rect", { x, y, width: cw, height: ch, fill: s === dmrs ? PILOT : "#e6e6e6", stroke: "#fff", "stroke-width": 1 }));
+      svg.append(svgNode("rect", { x, y, width: cw, height: ch, fill: s === dmrs ? PILOT : EMPTY, stroke: "#fff", "stroke-width": 1 }));
       if (s === dmrs) {
-        svg.append(svgNode("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: "none", stroke: RED, "stroke-width": 2 }));
+        svg.append(svgNode("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: "none", stroke: INK, "stroke-width": 1.2 }));
       } else {
-        const cell = svgNode("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: PASS_GREEN, opacity: 0 });
+        const cell = svgNode("rect", { x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, fill: BLUE, opacity: 0 });
         green[b][s] = cell;
         svg.append(cell);
       }
@@ -211,7 +201,7 @@ function passGrid(slot) {
         if (!green[b][s]) continue;
         const a = from?.[b][s] ?? 0;
         const z = to?.[b][s] ?? 0;
-        green[b][s].setAttribute("opacity", String(a + (z - a) * t));
+        green[b][s].setAttribute("opacity", String(0.8 * (a + (z - a) * t)));
       }
     }
   };
@@ -225,15 +215,15 @@ async function aidedAnimation(host) {
   const slot = await loadCase("aided_flip");
   const { channel, passes } = slot;
   if (!channel || !passes) throw new Error("The recorded slot has no data-aided passes.");
-  const [start, width] = slot.metadata.alloc;
   const grid = passGrid(slot);
-  const plot = channelPanel(slot, channel, { jammedPRBs: Array.from({ length: width }, (_, i) => start + i) });
+  // Every PRB is jammed here, so no PRB is tinted
+  const plot = channelPanel(slot, channel);
   plot.trueLine.setAttribute("opacity", 1);
   plot.pilots.setAttribute("opacity", 1);
   plot.aboveNote.setAttribute("opacity", 1);
   plot.dots.forEach(d => d.setAttribute("opacity", 0.35));
   plot.estimate.setAttribute("opacity", 1);
-  plot.estimate.setAttribute("stroke", RED);
+  plot.estimate.setAttribute("stroke", BLUE);
   plot.estimate.setAttribute("stroke-dasharray", "");
   const canvas = element("canvas", null, "viz");
   canvas.setAttribute("role", "img");
@@ -263,8 +253,9 @@ async function aidedAnimation(host) {
       crcLine.append(span);
     });
     legend.replaceChildren(legendItems([
-      ["pilot", "pilot cell (all jammed)"], ["pass-green", "data cell used as a pilot (darker means the decoder is surer)"],
-      ["line grey-line", "true channel"], ["line red-line", "estimate"], ["dot", "jammed pilot"], ["dot blue-dot", "data symbol"],
+      ["pilot jammed-frame", "pilot cell, all jammed"], ["used-cell", "data cell used as a pilot, darker when the decoder is surer"],
+      ["line truth-line", "true channel"], ["line ours-line", "estimate"], ["dot", "jammed pilot", { background: JAMMED, borderColor: JAMMED }],
+      ["dot blue-dot", "data symbol"],
     ]), crcLine);
     if (!animate || from < 0) {
       grid.paint(null, passes[i].certainty, 1);
@@ -283,9 +274,9 @@ async function aidedAnimation(host) {
   const steps = passes.map((p, i) => ({
     title: i === 0 ? "Every pilot is jammed, so the first estimate is poor" : `Pass ${i}`,
     text: i === 0
-      ? `All the pilots (yellow column, outlined red) are jammed. Even down-weighted, they leave the estimate (red line) far from the true channel (grey), with a mean squared error of ${error(errors[0])}. The data points spread and the CRC fails.`
+      ? `All the pilots (sand column, outlined) are jammed. Even down-weighted, they leave the estimate (blue line) far from the true channel (grey band), with a mean squared error of ${error(errors[0])}. The data points spread and the CRC fails.`
       : i <= firstPass || firstPass < 0
-        ? `The decoder's output says which symbol each data cell most likely carried, and how sure it is. Dividing a cell's received samples by those symbols gives one more look at the channel, so the data cells now count as extra pilots (green, darker when the decoder is surer, left out when it is nearly unsure). With them the estimate moves towards the channel (error ${error(errors[i])}) and the slot is decoded again.${p.crc ? " The CRC passes, so the receiver stops here." : ""}`
+        ? `The decoder's output says which symbol each data cell most likely carried, and how sure it is. Dividing a cell's received samples by those symbols gives one more look at the channel, so the data cells now count as extra pilots (blue, darker when the decoder is surer, left out when it is nearly unsure). With them the estimate moves towards the channel (error ${error(errors[i])}) and the slot is decoded again.${p.crc ? " The CRC passes, so the receiver stops here." : ""}`
         : `The block already decoded at pass ${firstPass}, so the receiver stops there. This pass is shown only to watch the estimate settle (error ${error(errors[i])}).`,
     render: (animate, from) => render(i, animate, from),
   }));

@@ -1,7 +1,8 @@
 // The overview's story: three chapters, each following one slot of the demonstrator through the
-// receivers of the paper. A chapter's figure stays in view while its steps scroll past. Each step
-// names what the figure shows (data-grid, data-rx) next to its text, and every number, count and
-// outcome in the text is filled in from the slot, so the words cannot drift from the data.
+// receivers of the paper. The reader steps through a chapter with Back and Next, and the figure
+// changes only then, so it always shows what the text beside it describes. Each step names what
+// the figure shows (data-grid, data-rx) next to its text, and every number, count and outcome in
+// the text is filled in from the slot, so the words cannot drift from the data.
 import { svgNode } from "./svg.js";
 import { element, reportError } from "./nav.js";
 import {
@@ -138,7 +139,8 @@ async function chapter(section) {
   for (let p = 0; p < count; p += 1) {
     cells.push([]);
     for (let s = 0; s < symbols; s += 1) {
-      const rect = svgNode("rect", { x: x(s) + 1, y: y(p) + 1, width: G.cw - 2, height: G.ch - 2, rx: 3, class: "cell" });
+      // --s staggers the colour change along the symbols (style.css)
+      const rect = svgNode("rect", { x: x(s) + 1, y: y(p) + 1, width: G.cw - 2, height: G.ch - 2, rx: 3, class: "cell", style: `--s: ${s}` });
       grid.append(rect);
       cells[p].push(rect);
     }
@@ -306,6 +308,10 @@ async function chapter(section) {
     const step = steps[index];
     const { grid: view, rx } = step.dataset;
     steps.forEach((s, i) => s.classList.toggle("current", i === index));
+    counter.textContent = `Step ${index + 1} of ${steps.length}`;
+    dots.forEach((dot, i) => dot.setAttribute("aria-current", i === index ? "step" : "false"));
+    back.disabled = index === 0;
+    next.textContent = index < steps.length - 1 ? "Next" : after.label;
     const titles = {
       slot: "The user's slot",
       truth: rx ? NAMES[rx] : "Jamming that hit each cell",
@@ -329,21 +335,54 @@ async function chapter(section) {
 
   let current = -1;
   const select = index => { if (index !== current) { current = index; show(index); } };
-  select(0);
-  // A step becomes current when it crosses the middle of the viewport
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) select(steps.indexOf(entry.target));
-  }, { rootMargin: "-48% 0px -48% 0px" });
-  steps.forEach(step => observer.observe(step));
+
+  // The left column: a step counter, the steps in one grid cell (so the column keeps the height of
+  // the longest step and the buttons stay put) and Back, one dot per step, Next
+  const list = section.querySelector(".steps");
+  const panel = element("div", null, "step-panel");
+  const counter = element("p", null, "step-count");
+  const nav = element("nav", null, "step-nav");
+  nav.setAttribute("aria-label", `Steps of the chapter ${section.querySelector("h2").textContent}`);
+  const back = element("button", "Back", "step-back");
+  const next = element("button", null, "step-next");
+  const dots = steps.map((step, i) => {
+    const dot = element("button", null, "step-dot");
+    dot.setAttribute("aria-label", `Step ${i + 1}, ${step.querySelector("h3").textContent}`);
+    dot.addEventListener("click", () => select(i));
+    return dot;
+  });
+  const dotRow = element("div", null, "step-dots");
+  dotRow.append(...dots);
+  for (const button of [back, next, ...dots]) button.type = "button";
+  nav.append(back, dotRow, next);
+  list.setAttribute("aria-live", "polite");
+  list.replaceWith(panel);
+  panel.append(counter, list, nav);
+
+  // After the last step, Next leads on to the following chapter or to the demonstrator
+  const following = section.nextElementSibling;
+  const after = following?.matches(".chapter")
+    ? { target: following, label: "Next chapter" }
+    : { target: document.getElementById("demo-heading")?.closest("section"), label: "Try the receiver" };
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  back.addEventListener("click", () => select(Math.max(0, current - 1)));
+  next.addEventListener("click", () => {
+    if (current < steps.length - 1) select(current + 1);
+    else after.target?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "start" });
+  });
+  // The arrow keys step too, while the focus is in the chapter
+  section.addEventListener("keydown", event => {
+    if (event.target.closest("input, select, textarea")) return;
+    if (event.key === "ArrowRight" && current < steps.length - 1) select(current + 1);
+    else if (event.key === "ArrowLeft" && current > 0) select(current - 1);
+    else return;
+    event.preventDefault();
+  });
+
   // ?step=<chapter id>:<step> opens a step, for links and screenshots
   const linked = new URLSearchParams(window.location.search).get("step");
-  if (linked?.startsWith(`${section.id}:`)) {
-    const index = Number(linked.split(":")[1]) - 1;
-    if (steps[index]) {
-      observer.disconnect();
-      select(index);
-    }
-  }
+  const index = linked?.startsWith(`${section.id}:`) ? Number(linked.split(":")[1]) - 1 : 0;
+  select(steps[index] ? index : 0);
 }
 
 for (const section of document.querySelectorAll(".chapter")) {
