@@ -561,6 +561,53 @@ def _write_stream_data(data):
     (data / "stream.json").write_text(json.dumps(document), encoding="utf-8")
 
 
+def _write_assets(root):
+    """A page with a stylesheet, a module script, a pinned CDN script and modules that import each other."""
+    js = root / "assets" / "js"
+    js.mkdir(parents=True)
+    (root / "assets" / "style.css").write_text("body { margin: 0; }\n", encoding="utf-8")
+    (js / "a.js").write_text(
+        'import { b } from "./b.js";\nimport {\n  c,\n} from "./c.js";\nimport "./d.js";\n',
+        encoding="utf-8",
+    )
+    for name in ("b", "c", "d"):
+        (js / f"{name}.js").write_text(f"export const {name} = 1;\n", encoding="utf-8")
+    (root / "index.html").write_text(
+        '<link rel="stylesheet" href="assets/style.css">\n'
+        '<script type="module" src="assets/js/a.js"></script>\n'
+        '<script defer src="https://cdn.example/x.js"></script>\n'
+        '<a href="results.html">results</a>\n',
+        encoding="utf-8",
+    )
+
+
+def test_version_assets_stamps_pages_and_imports(tmp_path):
+    from jamloc.site.build import version_assets
+
+    _write_assets(tmp_path)
+    version = version_assets(tmp_path)
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    module = (tmp_path / "assets" / "js" / "a.js").read_text(encoding="utf-8")
+    assert f'href="assets/style.css?v={version}"' in page
+    assert f'src="assets/js/a.js?v={version}"' in page
+    assert 'src="https://cdn.example/x.js"' in page and 'href="results.html"' in page
+    assert f'from "./b.js?v={version}"' in module
+    assert f'from "./c.js?v={version}"' in module
+    assert f'import "./d.js?v={version}"' in module
+
+
+def test_version_assets_follows_the_content(tmp_path):
+    from jamloc.site.build import version_assets
+
+    roots = [tmp_path / name for name in ("first", "second", "third")]
+    for root in roots:
+        _write_assets(root)
+    (roots[2] / "assets" / "style.css").write_text("body { margin: 1px; }\n", encoding="utf-8")
+    first, second, third = (version_assets(root) for root in roots)
+    assert first == second
+    assert third != first
+
+
 def test_check_build_requires_page_cases(tmp_path):
     import json
 

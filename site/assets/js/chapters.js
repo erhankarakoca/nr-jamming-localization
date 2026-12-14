@@ -59,6 +59,8 @@ function pick(slots, selector) {
 }
 
 async function chapter(section) {
+  // The first step's text shows while the slot loads
+  section.querySelector(".step")?.classList.add("current");
   const document_ = await loadScenario(section.dataset.scenario);
   const meta = document_.metadata;
   const choice = pick(document_.slots, section.dataset.select);

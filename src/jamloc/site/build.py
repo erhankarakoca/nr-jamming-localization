@@ -1,5 +1,6 @@
 """Assemble and check the static showcase."""
 
+import hashlib
 import json
 import re
 import shutil
@@ -16,6 +17,9 @@ PLOTLY_URL = "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.
 _MODULE_REFERENCE = re.compile(
     r"^\s*(?:import|export)\s+(?:[^;\n]*?\s+from\s+)?['\"]([^'\"]+)['\"]", re.MULTILINE
 )
+# A page's own stylesheet or script, and a module's relative import, without a query yet
+_ASSET_ATTRIBUTE = re.compile(r'(\s(?:href|src)=")(assets/[^"?#]+\.(?:css|js))(")')
+_ASSET_IMPORT = re.compile(r"""(\b(?:from|import)\s+)(["'])(\.{1,2}/[^"'?#]+\.js)\2""")
 _NUMBER = (int, float)
 _NULLABLE_NUMBER = (*_NUMBER, type(None))
 
@@ -475,6 +479,32 @@ def _check_stream(root):
         _require_fields(slot["crc"], f"{label}.crc", standard=bool, nomap_shrink=bool)
 
 
+def version_assets(root: Path) -> str:
+    """Add one content version to every page's stylesheets and scripts and to every module import.
+
+    GitHub Pages lets browsers cache each file for ten minutes, so without it a browser can pair a
+    new page with the previous build's styles or modules. All references to a module get the same
+    URL, so each module still loads once.
+    """
+    assets = root / "assets"
+    digest = hashlib.sha256()
+    for path in sorted(p for p in assets.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(root).as_posix().encode())
+        digest.update(path.read_bytes())
+    version = digest.hexdigest()[:10]
+    for page in root.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        page.write_text(
+            _ASSET_ATTRIBUTE.sub(rf"\g<1>\g<2>?v={version}\g<3>", text), encoding="utf-8"
+        )
+    for module in assets.rglob("*.js"):
+        text = module.read_text(encoding="utf-8")
+        module.write_text(
+            _ASSET_IMPORT.sub(rf"\g<1>\g<2>\g<3>?v={version}\g<2>", text), encoding="utf-8"
+        )
+    return version
+
+
 def check_build(root: Path) -> None:
     """Check local references, script origins, and the pages' versioned case data."""
     for page in sorted(root.rglob("*.html")):
@@ -525,6 +555,7 @@ def build_site(*, results_from: Path | None = None) -> Path:
         shutil.copytree(folder / "data", stage / "data")
         write_results(results if results_from is None else results_from, stage)
         (stage / ".nojekyll").touch()
+        version_assets(stage)
         check_build(stage)
 
         previous = Path(temp) / "previous"
