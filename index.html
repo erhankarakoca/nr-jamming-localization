@@ -32,17 +32,16 @@
       <h1 id="hero-heading">Follow the jammer, cell by cell.</h1>
       <p class="lede">A jammer that hops between OFDM symbols breaks a standard uplink receiver. Ours
         estimates the jamming power of every resource block in every symbol and keeps decoding.</p>
-      <p class="paper-title">Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and
-        Learned Attack Maps</p>
+      <p class="paper-title"><span class="tag">Paper in preparation</span>Jamming-Aware 5G NR Uplink
+        Receivers with Per-Cell Power Estimates and Learned Attack Maps</p>
       <p class="authors">Erhan Karakoca<sup>1,2</sup>, Ali Emre Pusane<sup>1</sup>, İbrahim
         Hökelek<sup>2,3</sup> and Ali Görçin<sup>2,3</sup></p>
       <p class="affiliations"><sup>1</sup>Boğaziçi University, Istanbul · <sup>2</sup>HİSAR Lab.,
         TÜBİTAK BİLGEM, Kocaeli · <sup>3</sup>Istanbul Technical University, Istanbul</p>
       <p class="hero-links">
         <a class="button solid" href="#story">Read the story</a>
-        <span class="button" aria-disabled="true">Paper (in preparation)</span>
-        <a class="button" href="https://github.com/erhankarakoca/nr-jamming-localization">Code</a>
         <a class="button" href="#demo-heading">Try the receiver</a>
+        <a class="button" href="https://github.com/erhankarakoca/nr-jamming-localization">Code</a>
       </p>
     </div>
     <figure class="waterfall" aria-labelledby="waterfall-caption">
@@ -63,9 +62,9 @@
 <div id="story" class="shell story-intro">
   <p class="kicker">The story</p>
   <h2>Three things the receiver gets right</h2>
-  <p>Each chapter follows one simulated slot through the receivers of the paper. Scroll, and the
-    figure changes with the text. The slots come from the demonstrator below, where you can try the
-    other jammers.</p>
+  <p>Each chapter follows one simulated slot through the receivers of the paper. Step through it
+    with Next, or the arrow keys, and the figure changes with the text. The slots come from the
+    demonstrator below, where you can try the other jammers.</p>
 </div>
 
 <section class="chapter shell" id="chapter-hop" aria-labelledby="chapter-hop-title"
@@ -74,7 +73,7 @@
     <p class="kicker">Chapter 1 · the jamming power of every cell</p>
     <h2 id="chapter-hop-title">A jammer that hops</h2>
   </header>
-  <div class="scrolly">
+  <div class="stepper">
     <div class="steps">
       <article class="step" data-grid="slot">
         <h3>One uplink slot</h3>
@@ -127,7 +126,7 @@
     <p class="kicker">Chapter 2 · pilot weights without a threshold</p>
     <h2 id="chapter-pilots-title">A jammer on the pilots</h2>
   </header>
-  <div class="scrolly">
+  <div class="stepper">
     <div class="steps">
       <article class="step" data-grid="truth">
         <h3>A block on the pilots</h3>
@@ -163,7 +162,7 @@
     <p class="kicker">Chapter 3 · a learned map of the attacked cells</p>
     <h2 id="chapter-map-title">A jammer on pilots and data</h2>
   </header>
-  <div class="scrolly">
+  <div class="stepper">
     <div class="steps">
       <article class="step" data-grid="truth">
         <h3>Pilots and data of four PRBs</h3>
@@ -247,11 +246,11 @@
     </div>
     <div class="anim-legend"></div>
     <div class="anim-caption" aria-live="polite"></div>
-    <div class="anim-controls">
-      <button type="button" class="anim-prev">Back</button>
+    <div class="anim-controls step-nav">
+      <button type="button" class="anim-prev step-back">Back</button>
+      <span class="anim-dots step-dots" role="group" aria-label="Steps"></span>
       <button type="button" class="anim-play">Play</button>
-      <button type="button" class="anim-next">Next</button>
-      <span class="anim-dots" role="group" aria-label="Steps"></span>
+      <button type="button" class="anim-next step-next">Next</button>
     </div>
     <p class="anim-note context"></p>
   </div>
