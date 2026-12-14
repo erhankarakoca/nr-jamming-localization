@@ -270,48 +270,6 @@
     <div id="sweep" aria-busy="true">Loading the power sweep…</div>
   </div>
 </section>
-
-<section class="band shell text-band" aria-labelledby="abstract-heading">
-  <p class="kicker">Paper</p>
-  <h2 id="abstract-heading">Abstract</h2>
-  <p>A jammer that knows the 5G NR numerology can attack the pilots, the data symbols, or a band of
-    resource blocks that hops between symbols. The receiver must therefore know the jamming power of
-    each symbol. We call one resource block in one OFDM symbol a cell and estimate its jamming power
-    from its excess received power. Empirical Bayes shrinkage then pools these estimates along each
-    resource block without a detector or training. Pilots that deviate from a smooth channel response
-    are down-weighted in the channel estimate. Under a hopping jammer on QPSK data 9 dB above the
-    signal, the receiver attains a block error rate (BLER) of 2%. A single estimate per resource block
-    instead yields 60%. Under pilot and data jamming, a learned attack map lowers the BLER by a further
-    15 to 34 percentage points with 16-QAM and 64-QAM. In contrast, a map based on the error vector
-    magnitude misses pilot attacks. Without the learned map, the receiver adds only about half a
-    million multiply-accumulate operations per slot.</p>
-</section>
-
-<section class="band shell text-band" aria-labelledby="limits-heading">
-  <h2 id="limits-heading">Limitations</h2>
-  <ul class="limits">
-    <li>Everything is simulated with one receive antenna, one layer, perfect synchronization and a
-      known noise power. The jammer is noise-like and aligned with the slot grid. Multi-antenna
-      receivers could also suppress the jammer spatially.</li>
-    <li>If every pilot of the allocation is jammed, no clean pilot remains. The BLER of every
-      receiver then exceeds 48% with one DMRS symbol and 27% with two (QPSK, +9 dB JSR, 8 dB SNR).
-      Knowing the true jamming power lowers it only to 44% and 21%. Knowing the true channel as
-      well brings it below 0.2%, so the channel estimate is what fails.</li>
-    <li>The learned map needs 5.45 million multiply-accumulate operations per slot. On one core of
-      an Apple M1 Pro its features and forward pass take 0.84 ms with one DMRS symbol, longer than
-      the 0.5 ms slot. A base station would run it on several cores or an accelerator.</li>
-    <li>The detection study that came before the paper used receivers without shrinkage
-      (<a href="results.html">earlier study</a>). There, detection lagged block errors at low SNR,
-      with a margin of 8.6 dB at 15 dB SNR but −6.1 dB at 5 dB SNR (TDL-C). At −15 dB JSR the U-Net
-      found 57% of the jammed pilot cells.</li>
-    <li>In the same study, data-aided passes (decoded data cells used as extra pilots) lowered the
-      BLER with the U-Net map and every pilot jammed from 39% to 24% at +9 dB JSR and 15 dB SNR,
-      but not to zero. With the noise power estimated from the jammed pilot comb, even the true
-      map lost 42 of 64 blocks at +3 dB JSR, against 41 for the standard receiver.</li>
-    <li>The detector also flags legitimate interference such as a neighbouring UE. Telling intent
-      apart needs other information.</li>
-  </ul>
-</section>
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
