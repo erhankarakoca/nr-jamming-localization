@@ -1,5 +1,7 @@
 # Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps
 
+Erhan Karakoca · Boğaziçi University, Istanbul
+
 **[Project page](https://erhankarakoca.github.io/nr-jamming-localization/)** ·
 [Results](docs/results.md) ·
 [Reproduce](docs/reproducing.md) ·
@@ -38,8 +40,8 @@ the map.</sub>
 4. **Localization after decoding**: once a block decodes, every data symbol is known, and the same
    residual law tests every scheduled cell, whatever the shape of the attack.
 
-The [project page](https://erhankarakoca.github.io/nr-jamming-localization/) lets you step through
-these receivers on simulated slots.
+The [project page](https://erhankarakoca.github.io/nr-jamming-localization/) shows these receivers
+side by side on simulated slots, and its demonstrator lets you try each of them.
 
 ## Results
 
@@ -94,6 +96,18 @@ paper.
 
 Datasets and checkpoints are not committed: the scripts rebuild them in `data/` and `results/`
 from recorded seeds. CPU and GPU runs can draw different samples and train different checkpoints.
+
+## Citation
+
+```bibtex
+@misc{karakoca2026jamming,
+  author = {Erhan Karakoca},
+  title = {Jamming-Aware {5G NR} Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps},
+  year = {2026},
+  note = {Paper in preparation},
+  url = {https://github.com/erhankarakoca/nr-jamming-localization}
+}
+```
 
 ---
 
