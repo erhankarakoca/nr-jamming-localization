@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps</title>
   <meta name="description" content="A 5G NR uplink receiver that estimates the jamming power of every resource block in every OFDM symbol, weights its pilots without a threshold and can add a learned map of the attacked cells.">
-  <link rel="stylesheet" href="assets/style.css?v=709fb8abea">
-  <script type="module" src="assets/js/nav.js?v=709fb8abea"></script>
-  <script type="module" src="assets/js/hero.js?v=709fb8abea"></script>
-  <script type="module" src="assets/js/chapters.js?v=709fb8abea"></script>
-  <script type="module" src="assets/js/demo.js?v=709fb8abea"></script>
-  <script type="module" src="assets/js/method.js?v=709fb8abea"></script>
-  <script type="module" src="assets/js/sweep.js?v=709fb8abea"></script>
+  <link rel="stylesheet" href="assets/style.css?v=eb1619948e">
+  <script type="module" src="assets/js/nav.js?v=eb1619948e"></script>
+  <script type="module" src="assets/js/hero.js?v=eb1619948e"></script>
+  <script type="module" src="assets/js/chapters.js?v=eb1619948e"></script>
+  <script type="module" src="assets/js/demo.js?v=eb1619948e"></script>
+  <script type="module" src="assets/js/method.js?v=eb1619948e"></script>
+  <script type="module" src="assets/js/sweep.js?v=eb1619948e"></script>
 </head>
 <body class="overview">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -62,139 +62,139 @@
 <div id="story" class="shell story-intro">
   <p class="kicker">The story</p>
   <h2>Three things the receiver gets right</h2>
-  <p>Each chapter follows one simulated slot through the receivers of the paper. Step through it
-    with Next, or the arrow keys, and the figure changes with the text. The slots come from the
-    demonstrator below, where you can try the other jammers.</p>
+  <p>Each chapter follows one simulated slot through the receivers of the paper, side by side like
+    the panels of a figure. What the jammer hit comes first, then each receiver with whether it
+    decodes the slot. The slots come from the demonstrator below, where you can try the other
+    jammers.</p>
 </div>
 
 <section class="chapter shell" id="chapter-hop" aria-labelledby="chapter-hop-title"
-  data-scenario="q_hop_data" data-select="nomap_prb nomap_shrink" data-lower="strip">
+  data-scenario="q_hop_data" data-select="nomap_prb nomap_shrink" data-plots="grid">
   <header class="chapter-head">
     <p class="kicker">Chapter 1 · the jamming power of every cell</p>
     <h2 id="chapter-hop-title">A jammer that hops</h2>
   </header>
-  <div class="stepper">
-    <div class="steps">
-      <article class="step" data-grid="slot">
-        <h3>One uplink slot</h3>
-        <p>The user holds 12 resource blocks (PRBs) for one slot of 14 OFDM symbols. We call one PRB
-          in one symbol a cell. Symbol 2 carries the pilots (DMRS), from which the receiver
-          estimates the channel. The other symbols carry coded data.</p>
-      </article>
-      <article class="step" data-grid="truth">
-        <h3>The jammer hops</h3>
-        <p>In every data symbol the jammer hits a band of four PRBs at a new random place, 9 dB
-          above the user. In this slot it reaches <span data-fact="jammed-data"></span> data cells.
-          The strip below follows PRB <span data-fact="prb"></span> (dashed outline).</p>
-      </article>
-      <article class="step" data-grid="trust" data-rx="standard">
-        <h3>The standard receiver trusts the jammed cells most</h3>
-        <p>It assumes no jamming. A jammed cell arrives with more power, so its bits reach the
-          decoder with <span data-fact="trust-ratio"></span> the confidence of a clean cell's bits.
-          Darker cells are trusted more. <span data-outcome></span> Over the paper's test slots
-          this receiver loses <span data-bler="standard"></span> of the blocks.</p>
-      </article>
-      <article class="step" data-grid="assumed" data-rx="nomap_prb">
-        <h3>One value per PRB smears the hops</h3>
-        <p>Measuring the jamming once per PRB, as an interference report does, spreads the
-          <span data-fact="hits"></span> hits on PRB <span data-fact="prb"></span> over all 13 data
-          symbols. Clean symbols look jammed and the jammed ones look mild.
-          <span data-outcome></span> Over the paper's test slots this receiver loses
-          <span data-bler="nomap_prb"></span> of the blocks.</p>
-      </article>
-      <article class="step" data-grid="assumed" data-rx="nomap_shrink">
-        <h3>Every cell, pooled by shrinkage</h3>
-        <p>Our receiver estimates the excess received power of each cell. One cell holds only 12
-          subcarriers, so empirical Bayes shrinkage pulls each estimate towards the mean of its PRB,
-          as far as the spread of the estimates says. The hops stay where they are.</p>
-      </article>
-      <article class="step" data-grid="trust" data-rx="nomap_shrink">
-        <h3>The decoder doubts the jammed cells</h3>
-        <p>With these estimates in its bit confidences, the receiver hands over the jammed cells'
-          bits with little confidence, and the decoder fills them in from the rest of the block.
-          <span data-outcome></span> Over the paper's test slots this receiver loses
-          <span data-bler="nomap_shrink"></span> of the blocks.</p>
-      </article>
-    </div>
-    <div class="stage"><figure class="stage-figure" aria-busy="true"><p class="loading">Loading the slot…</p></figure></div>
+  <p class="chapter-lede">The user holds 12 resource blocks (PRBs) for one slot of 14 OFDM symbols,
+    and one PRB in one symbol is a cell. Symbol 2 carries the pilots (DMRS), from which the receiver
+    estimates the channel, and the other symbols carry coded data. In every data symbol the jammer
+    hits four adjacent PRBs at a new random place, 9 dB above the user. A receiver that knows how
+    hard each cell was hit can tell the decoder which bits to doubt.</p>
+  <div class="strip" aria-busy="true">
+    <figure class="panel">
+      <div class="panel-head"><h3>What the jammer hit</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>The jammer reaches <span data-fact="jammed-data"></span> data cells, at a new
+        place in every symbol.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="standard">
+      <div class="panel-head"><h3>Standard receiver</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>It assumes no jamming. A jammed cell arrives with more power, so its bits reach
+        the decoder with <span data-fact="trust-ratio"></span> the confidence of a clean cell's
+        bits.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="nomap_prb">
+      <div class="panel-head"><h3>One value per PRB</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>Measured once per PRB, as an interference report does, the jamming is smeared
+        along each row. Clean symbols look jammed and the jammed ones look mild.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="nomap_shrink">
+      <div class="panel-head"><h3>One value per cell</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>Our receiver estimates the excess power of each cell and pulls it towards the
+        mean of its PRB only as far as the spread of the estimates says. The hops stay where they
+        are, so the decoder doubts the jammed bits.</p></figcaption>
+    </figure>
   </div>
+  <div class="strip-key"></div>
+  <p class="strip-note context"></p>
 </section>
 
 <section class="chapter shell" id="chapter-pilots" aria-labelledby="chapter-pilots-title"
-  data-scenario="q_block_pilot" data-select="lmmse nomap_pw" data-lower="channel">
+  data-scenario="q_block_pilot" data-select="lmmse nomap_pw" data-plots="channel">
   <header class="chapter-head">
     <p class="kicker">Chapter 2 · pilot weights without a threshold</p>
     <h2 id="chapter-pilots-title">A jammer on the pilots</h2>
   </header>
-  <div class="stepper">
-    <div class="steps">
-      <article class="step" data-grid="truth">
-        <h3>A block on the pilots</h3>
-        <p>The jammer hits the pilots of four adjacent PRBs and leaves the data alone. Below is the
-          channel on the pilot symbol. Each dot is one pilot divided by its known symbol, and the
-          jammed pilots scatter far from the true channel (grey).</p>
-      </article>
-      <article class="step" data-grid="truth" data-rx="lmmse">
-        <h3>Equal weights bend the estimate</h3>
-        <p>An LMMSE estimate that counts every pilot alike follows the jammed ones. Its estimate
-          (dashed) leaves the true channel on the jammed PRBs, and every data symbol there is
-          equalized with it. <span data-outcome></span> Over the paper's test slots this receiver
-          loses <span data-bler="lmmse"></span> of the blocks.</p>
-      </article>
-      <article class="step" data-grid="truth" data-rx="nomap_pw">
-        <h3>Each pilot weighted by its residual</h3>
-        <p>A smooth channel leaves little pilot energy outside the channel subspace. Our receiver
-          reads the jamming power of each PRB from that residual and weights its pilots by it, with
-          no threshold to tune. The jammed pilots drop out (bars on the right), so on those PRBs the
-          estimate (blue) is bridged from the clean pilots around them. It is not exact there, but
-          its error is <span data-fact="error-cut"></span> smaller than with equal weights.
-          <span data-outcome></span> Over the paper's test slots
-          this receiver loses <span data-bler="nomap_pw"></span> of the blocks.</p>
-      </article>
-    </div>
-    <div class="stage"><figure class="stage-figure" aria-busy="true"><p class="loading">Loading the slot…</p></figure></div>
+  <p class="chapter-lede">Now the jammer hits only the pilots, on PRBs <span data-fact="hit-prbs"></span>,
+    and leaves the data alone. The receiver estimates the channel from the pilots and equalizes
+    every data symbol with that estimate, so a jammed pilot misleads the whole PRB. Each panel shows
+    the channel on the pilot symbol, and the bars under it show how much each PRB's pilots
+    count.</p>
+  <div class="strip" aria-busy="true">
+    <figure class="panel">
+      <div class="panel-head"><h3>The pilots</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>Each dot is one pilot divided by its known symbol. The jammed pilots, coloured
+        by their jamming power, scatter far from the true channel (grey band).</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="standard">
+      <div class="panel-head"><h3>Standard receiver</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>It interpolates straight between the pilots, so its estimate (dashed) runs
+        through every jammed pilot.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="lmmse">
+      <div class="panel-head"><h3>LMMSE, equal weights</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>A smoother estimate, but every pilot still counts the same. It bends towards
+        the jammed pilots and leaves the true channel on their PRBs.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="nomap_pw">
+      <div class="panel-head"><h3>Residual weights</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>A smooth channel leaves little pilot energy outside the channel subspace. Our
+        receiver weights each PRB's pilots by that residual, with no threshold to tune. The jammed
+        pilots drop out and the estimate is bridged from the clean ones, with
+        <span data-fact="error-cut"></span> less error than equal weights.</p></figcaption>
+    </figure>
   </div>
+  <div class="strip-key"></div>
+  <p class="strip-note context"></p>
 </section>
 
 <section class="chapter shell" id="chapter-map" aria-labelledby="chapter-map-title"
-  data-scenario="m16_block_both" data-select="nomap_shrink p_r_e_shrink" data-lower="channel">
+  data-scenario="m16_block_both" data-select="nomap_shrink p_r_e_shrink" data-plots="grid weights">
   <header class="chapter-head">
     <p class="kicker">Chapter 3 · a learned map of the attacked cells</p>
     <h2 id="chapter-map-title">A jammer on pilots and data</h2>
   </header>
-  <div class="stepper">
-    <div class="steps">
-      <article class="step" data-grid="truth">
-        <h3>Pilots and data of four PRBs</h3>
-        <p>The jammer hits the same four PRBs in every symbol, pilots included, 9 dB above the user.
-          The user now sends 16-QAM at 15 dB SNR, which leaves the decoder less room.</p>
-      </article>
-      <article class="step" data-grid="assumed" data-rx="nomap_shrink">
-        <h3>Without a map</h3>
-        <p>Shrinkage alone weights the pilots by their residual. Here the residual also cuts the
-          pilot weight of <span data-fact="clean-down"></span> clean PRBs below one half, and the
-          receiver assumes jamming in <span data-fact="false-cells"></span> cells the jammer did not
-          touch. <span data-outcome></span> Over the paper's test slots this
-          receiver loses <span data-bler="nomap_shrink"></span> of the blocks.</p>
-      </article>
-      <article class="step" data-grid="flagged" data-rx="evm_shrink">
-        <h3>An EVM map misses the pilots</h3>
-        <p>A map from the error vector magnitude of the equalized data flags data cells only (blue
-          outlines). Every pilot keeps its full weight, the jammed ones included, so the estimate
-          bends. <span data-outcome></span> Over the paper's test slots this receiver loses
-          <span data-bler="evm_shrink"></span> of the blocks.</p>
-      </article>
-      <article class="step" data-grid="flagged" data-rx="p_r_e_shrink">
-        <h3>The learned map finds them</h3>
-        <p>A small U-Net reads the received power, the pilot residual and the EVM of each cell. Its
-          map also covers the jammed pilots, so only they drop out and the clean pilots keep their
-          full weight. <span data-outcome></span> Over the paper's test slots this receiver loses
-          <span data-bler="p_r_e_shrink"></span> of the blocks, and the oracle map, which knows the
-          attacked cells, loses <span data-bler="true_shrink"></span>.</p>
-      </article>
-    </div>
-    <div class="stage"><figure class="stage-figure" aria-busy="true"><p class="loading">Loading the slot…</p></figure></div>
+  <p class="chapter-lede">The jammer hits the same four PRBs in every symbol, pilots included, 9 dB
+    above the user. The user now sends 16-QAM at 15 dB SNR, which leaves the decoder less room. A
+    map of the attacked cells tells the receiver which cells to doubt and which pilots to drop. The
+    bars on the right of each grid show how much each PRB's pilots count.</p>
+  <div class="strip" aria-busy="true">
+    <figure class="panel">
+      <div class="panel-head"><h3>What the jammer hit</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>Four PRBs in every symbol, the pilot symbol included.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="nomap_shrink">
+      <div class="panel-head"><h3>Shrinkage without a map</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>The residual alone also cuts the pilot weight of
+        <span data-fact="clean-down"></span> clean PRBs below one half, and the receiver assumes
+        jamming in <span data-fact="false-cells"></span> cells the jammer did not touch.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="evm_shrink">
+      <div class="panel-head"><h3>EVM map</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>A map from the error vector magnitude of the equalized data flags data cells
+        only (blue outlines). The jammed pilots keep their full weight, so the estimate
+        bends.</p></figcaption>
+    </figure>
+    <figure class="panel" data-rx="p_r_e_shrink">
+      <div class="panel-head"><h3>U-Net map</h3></div>
+      <div class="panel-plot"></div>
+      <figcaption><p>A small U-Net reads the received power, the pilot residual and the EVM of each
+        cell. Its map also covers the jammed pilots, so only they drop out. Even an oracle map that
+        knows the attacked cells loses <span data-bler="true_shrink"></span>, hardly
+        fewer.</p></figcaption>
+    </figure>
   </div>
+  <div class="strip-key"></div>
+  <p class="strip-note context"></p>
 </section>
 
 <section class="band shell" aria-labelledby="demo-heading">
@@ -237,22 +237,12 @@
   <p class="kicker">The hard case</p>
   <h2 id="aided-heading">When every pilot is jammed</h2>
   <p>If the jammer covers every pilot, no clean pilot is left for the map to point to. The receiver
-    then decodes, uses the data cells it decoded as extra pilots, and decodes again.</p>
-  <div id="aided-anim" class="anim card" aria-busy="true" aria-label="Animated data-aided passes">
-    <div class="anim-stage three">
-      <div class="panel-col"><p class="panel-title">Cells used as pilots</p><div class="viz-box anim-grid"></div></div>
-      <div class="panel-col"><p class="panel-title">Channel estimate</p><div class="viz-box anim-left">Loading the slot…</div></div>
-      <div class="panel-col"><p class="panel-title">Equalized data symbols</p><div class="viz-box anim-right"></div></div>
-    </div>
-    <div class="anim-legend"></div>
-    <div class="anim-caption" aria-live="polite"></div>
-    <div class="anim-controls step-nav">
-      <button type="button" class="anim-prev step-back">Back</button>
-      <span class="anim-dots step-dots" role="group" aria-label="Steps"></span>
-      <button type="button" class="anim-play">Play</button>
-      <button type="button" class="anim-next step-next">Next</button>
-    </div>
-    <p class="anim-note context"></p>
+    then decodes, uses the data cells it decoded as extra pilots, and decodes again. The two rows
+    show the same slot before and after that pass.</p>
+  <div id="aided" class="aided card" aria-busy="true">
+    <div class="aided-rows"><p class="loading">Loading the slot…</p></div>
+    <div class="aided-key"></div>
+    <p class="aided-note context"></p>
   </div>
 </section>
 

@@ -2,8 +2,8 @@
 // the jamming that hit each cell next to the jamming power our receiver assumes, and a running
 // count of the slots each receiver lost. Every slot was decoded offline
 // (python -m jamloc.site stream); the page only plays them back.
-import { element, reportError } from "./nav.js?v=709fb8abea";
-import { FONT, jamColorDark, jammedDb } from "./palette.js?v=709fb8abea";
+import { element, reportError } from "./nav.js?v=eb1619948e";
+import { FONT, jamColorDark, jammedDb } from "./palette.js?v=eb1619948e";
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ROW_MS = 70; // one OFDM symbol per frame step, about one slot per second

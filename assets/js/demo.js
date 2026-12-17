@@ -1,12 +1,9 @@
 // The receiver demonstrator: one simulated slot of a jammer from the paper's main table, as each
 // receiver of that table sees it. Everything was decoded offline (python -m jamloc.site demo);
 // the page only replays it.
-import { svgNode } from "./svg.js?v=709fb8abea";
-import { element, reportError } from "./nav.js?v=709fb8abea";
-import {
-  EMPTY, FAIL, INK, JAMMED_PRB, JAM_DB, MUTED, OURS, PILOT, TRUST_GRADIENT, TRUTH,
-  jamColor, jamGradient, jammedDb, trustColor,
-} from "./palette.js?v=709fb8abea";
+import { element, reportError } from "./nav.js?v=eb1619948e";
+import { FAIL, INK, JAMMED_PRB, JAM_DB, OURS, PILOT, TRUST_GRADIENT, TRUTH, jamColor, jamGradient, trustColor } from "./palette.js?v=eb1619948e";
+import { BASELINES, cellGrid, channelPlot, legend, percentText, powerColor } from "./panels.js?v=eb1619948e";
 
 const BITS = { "QPSK": 2, "16-QAM": 4, "64-QAM": 6 };
 // Target code rate of each MCS index, PUSCH MCS table 1 of TS 38.214 (Table 5.1.3.1-1), times 1024
@@ -14,8 +11,6 @@ const RATE_1024 = [
   120, 157, 193, 251, 308, 379, 449, 526, 602, 679, 340, 378, 434, 490, 553, 616, 658,
   438, 466, 517, 567, 616, 666, 719, 772, 822, 873, 910, 948,
 ];
-// The receivers that know nothing of the jammer, drawn in ink and dashed
-const BASELINES = new Set(["standard", "lmmse"]);
 
 // What each receiver adds, in the order of the paper's main table
 const RECEIVERS = {
@@ -73,151 +68,6 @@ function loadScenario(file) {
 }
 
 const median = values => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
-
-function percentText(value) {
-  if (value >= 10) return `${Math.round(value)}%`;
-  if (value >= 1) return `${value.toFixed(1)}%`;
-  return `${value.toFixed(2)}%`;
-}
-
-// The site's jamming scale; a cell below its first value counts as clean
-const powerColor = db => (jammedDb(db) ? jamColor(db) : EMPTY);
-
-// Panels share one size, drawn at about the scale of the other figures on the page
-const BOX = { width: 280, height: 220, left: 30, right: 6, top: 6, bottom: 32 };
-
-function axisTitles(svg, xTitle, yTitle) {
-  const { width, height, left, right, top, bottom } = BOX;
-  const mid = top + (height - top - bottom) / 2;
-  svg.append(svgNode("text", { x: left + (width - left - right) / 2, y: height - 4, "text-anchor": "middle", "font-size": 11 }, xTitle));
-  svg.append(svgNode("text", { x: 10, y: mid, "text-anchor": "middle", "font-size": 11, transform: `rotate(-90 10 ${mid})` }, yTitle));
-}
-
-// A PRB-by-symbol grid of the allocation: PRBs upwards, OFDM symbols to the right
-function cellGrid({ values, color, meta, jammed = null, flagged = null, dots = null, note = null, label }) {
-  const { width, height, left, right, top, bottom } = BOX;
-  const [start, count] = meta.alloc;
-  const symbols = meta.num_symbols;
-  const pilots = new Set(meta.dmrs_symbols);
-  const cw = (width - left - right) / symbols, ch = (height - top - bottom) / count;
-  const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": label });
-  const x = s => left + s * cw;
-  const y = p => top + (count - 1 - p) * ch;
-  for (let p = 0; p < count; p += 1) {
-    for (let s = 0; s < symbols; s += 1) {
-      const v = values[p][s];
-      // a pilot cell stays sand unless jamming is shown on it
-      const clean = v == null || (color === powerColor && !jammedDb(v));
-      const fill = clean ? (pilots.has(s) ? PILOT : EMPTY) : color(v);
-      svg.append(svgNode("rect", { x: x(s), y: y(p), width: cw, height: ch, fill, stroke: "#fff", "stroke-width": 0.8 }));
-    }
-  }
-  // The jammed cells, then the cells of the receiver's map, as outlines on the cell's edge. A thin
-  // white line just inside keeps each outline visible on the darkest cells.
-  const frame = (p, s, inset, stroke, strokeWidth) => svg.append(svgNode("rect", {
-    x: x(s) + inset, y: y(p) + inset, width: cw - 2 * inset, height: ch - 2 * inset, fill: "none", stroke, "stroke-width": strokeWidth,
-  }));
-  for (const [mask, stroke, strokeWidth] of [[jammed, INK, 1.1], [flagged, OURS, 1.8]]) {
-    if (!mask) continue;
-    for (let p = 0; p < count; p += 1) {
-      for (let s = 0; s < symbols; s += 1) {
-        if (!mask[p][s]) continue;
-        frame(p, s, strokeWidth / 2, stroke, strokeWidth);
-        frame(p, s, strokeWidth + 0.35, "#fff", 0.7);
-      }
-    }
-  }
-  if (dots) {
-    for (let p = 0; p < count; p += 1) {
-      for (let s = 0; s < symbols; s += 1) {
-        const share = dots[p][s];
-        if (!share) continue;
-        svg.append(svgNode("circle", {
-          cx: x(s) + cw / 2, cy: y(p) + ch / 2, r: 1.2 + 4.5 * Math.sqrt(Math.min(1, share)), fill: FAIL, "fill-opacity": 0.85,
-        }));
-      }
-    }
-  }
-  if (note) {
-    svg.append(svgNode("text", { x: left + (symbols * cw) / 2, y: top + (count * ch) / 2 + 4, "text-anchor": "middle", "font-size": 11, fill: MUTED }, note));
-  }
-  for (const s of [0, ...meta.dmrs_symbols, symbols - 1]) {
-    svg.append(svgNode("text", {
-      x: x(s) + cw / 2, y: height - bottom + 12, "text-anchor": "middle", "font-size": 10, "font-weight": pilots.has(s) ? 700 : 400,
-    }, String(s)));
-  }
-  for (const p of [0, count - 1]) {
-    svg.append(svgNode("text", { x: left - 4, y: y(p) + ch / 2 + 3.5, "text-anchor": "end", "font-size": 10 }, String(start + p)));
-  }
-  axisTitles(svg, `OFDM symbol (pilots on ${meta.dmrs_symbols.join(", ")})`, "PRB");
-  return svg;
-}
-
-// A pilot is ink, or the colour of its jamming when the jammer hit it
-function pilotColor(slot, prb, dmrs) {
-  return slot.jammed[prb][dmrs] ? jamColor(slot.jamming_db[prb][dmrs] ?? JAM_DB[1]) : INK;
-}
-
-// The channel on the pilot symbol. The true response is a light band, the receiver's estimate a
-// line on top of it, and each LS pilot a dot filled as far as the receiver counts it, so a pilot
-// that is weighted down is a ring. Jammed pilots take the colour of their jamming.
-function channelPlot(slot, name, meta) {
-  const { width, height, left, right, top, bottom } = BOX;
-  const rx = slot.receivers[name];
-  const count = meta.alloc[1];
-  const dmrs = meta.dmrs_symbols[0];
-  const magnitude = ([re, im]) => Math.hypot(re, im);
-  const truth = slot.channel.true.map(magnitude);
-  const estimate = rx.h.map(magnitude);
-  const ceiling = 2.2 * Math.max(...truth);
-  const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Channel magnitude on the pilot symbol, true and estimated, with the pilots" });
-  const x = k => left + ((k + 0.5) / (12 * count)) * (width - left - right);
-  const y = v => top + (1 - Math.min(v, ceiling) / ceiling) * (height - top - bottom);
-  for (let p = 0; p < count; p += 1) {
-    if (slot.jammed[p][dmrs]) {
-      svg.append(svgNode("rect", { x: x(12 * p - 0.5), y: top, width: x(12 * p + 11.5) - x(12 * p - 0.5), height: height - top - bottom, fill: JAMMED_PRB }));
-    }
-  }
-  for (let v = 1; v < ceiling; v += 1) {
-    svg.append(svgNode("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: "#e3e6eb" }));
-    svg.append(svgNode("text", { x: left - 4, y: y(v) + 3.5, "text-anchor": "end", "font-size": 10 }, String(v)));
-  }
-  svg.append(svgNode("text", { x: left - 4, y: y(0) + 3.5, "text-anchor": "end", "font-size": 10 }, "0"));
-  svg.append(svgNode("rect", { x: left, y: top, width: width - left - right, height: height - top - bottom, fill: "none", stroke: "#bbb" }));
-  const path = values => values.map((v, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  svg.append(svgNode("path", { d: path(truth), fill: "none", stroke: TRUTH, "stroke-width": 6, "stroke-linejoin": "round", "stroke-linecap": "round" }));
-  slot.channel.pilot_sc.forEach((k, i) => {
-    const prb = Math.floor(k / 12);
-    const value = magnitude(slot.channel.ls[i]);
-    const colour = pilotColor(slot, prb, dmrs);
-    const paint = { fill: colour, "fill-opacity": Math.min(1, rx.weight[prb]), stroke: colour, "stroke-width": 0.9 };
-    // a pilot above the plot is a small triangle on its top edge
-    svg.append(value > ceiling
-      ? svgNode("path", { d: `M${x(k).toFixed(1)} ${top + 0.5}l2.6 4.5h-5.2z`, ...paint })
-      : svgNode("circle", { cx: x(k), cy: y(value), r: 2, ...paint }));
-  });
-  svg.append(svgNode("path", BASELINES.has(name)
-    ? { d: path(estimate), fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-dasharray": "5 3" }
-    : { d: path(estimate), fill: "none", stroke: OURS, "stroke-width": 2 }));
-  for (const p of [0, count - 1]) {
-    svg.append(svgNode("text", { x: x(12 * p + 5.5), y: height - bottom + 12, "text-anchor": "middle", "font-size": 10 }, String(meta.alloc[0] + p)));
-  }
-  axisTitles(svg, "PRB", "Channel magnitude");
-  return svg;
-}
-
-function legend(items) {
-  const list = element("ul", null, "legend");
-  for (const [label, style] of items) {
-    const item = element("li");
-    const swatch = element("i", null, "swatch");
-    swatch.setAttribute("aria-hidden", "true");
-    swatch.setAttribute("style", style);
-    item.append(swatch, label);
-    list.append(item);
-  }
-  return list;
-}
 
 function panel(title, figure, ...content) {
   const box = element("div", null, "demo-panel");

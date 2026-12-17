@@ -1,6 +1,6 @@
 // Views of the overview's animation of the data-aided passes: the equalized symbols of a receiver
 // and a constellation that morphs between two receivers, drawn for the same 420 x 330 box.
-import { FAIL, FONT, OURS, PILOT as SAND } from "./palette.js?v=709fb8abea";
+import { FAIL, FONT, OURS, PILOT as SAND } from "./palette.js?v=eb1619948e";
 
 export const RED = FAIL;
 export const BLUE = OURS;
