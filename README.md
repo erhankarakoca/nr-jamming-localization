@@ -5,6 +5,7 @@ Erhan Karakoca · Boğaziçi University, Istanbul
 **[Project page](https://erhankarakoca.github.io/nr-jamming-localization/)** ·
 [Results](docs/results.md) ·
 [Reproduce](docs/reproducing.md) ·
+[Paper draft](docs/paper.pdf) ·
 [Proposal](docs/proposal.pdf) ·
 [Open in Colab](https://colab.research.google.com/github/erhankarakoca/nr-jamming-localization/blob/main/notebooks/colab_setup.ipynb)
 

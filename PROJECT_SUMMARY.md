@@ -2,7 +2,7 @@
 
 **Project summary.** Erhan Karakoca, Department of Electrical and Electronics Engineering, Boğaziçi
 University. State of the repository on 18 December 2026 (`main` at commit `56ce593`) and of the
-paper draft `conference-v22.tex` on Overleaf.
+paper draft `conference-v22.tex` on Overleaf, whose PDF is in [`docs/paper.pdf`](docs/paper.pdf).
 
 This summary is written for readers with a graduate background in wireless communications. It
 states the problem, the method with its equations, the simulation setup, and what is finished and
@@ -519,4 +519,5 @@ Ordered by how much each limits the current results.
 - [`docs/results.md`](docs/results.md) for every experiment with its operating point.
 - [`docs/reproducing.md`](docs/reproducing.md) for the command behind every table and figure.
 - [`docs/claims-register.md`](docs/claims-register.md) for the evidence behind each claim.
+- [`docs/paper.pdf`](docs/paper.pdf) for the paper draft.
 - [`docs/proposal.pdf`](docs/proposal.pdf) for the original proposal.
