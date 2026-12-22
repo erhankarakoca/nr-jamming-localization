@@ -1,8 +1,9 @@
 # Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps
 
 **Project summary.** Erhan Karakoca, Department of Electrical and Electronics Engineering, Boğaziçi
-University. State of the repository on 18 December 2026 (`main` at commit `56ce593`) and of the
-paper draft `conference-v22.tex` on Overleaf, whose PDF is in [`docs/paper.pdf`](docs/paper.pdf).
+University. State of the repository on 18 December 2026 (`main` at commit `56ce593`), updated on
+22 December 2026 to the current text of the paper draft `conference-v22.tex` on Overleaf, whose PDF
+is in [`docs/paper.pdf`](docs/paper.pdf).
 
 This summary is written for readers with a graduate background in wireless communications. It
 states the problem, the method with its equations, the simulation setup, and what is finished and
@@ -29,11 +30,11 @@ given with it.
 
 A jammer does not need to cover the whole carrier to disrupt a 5G NR uplink. If it knows the
 numerology, the slot timing and the position of the demodulation reference signal (DMRS), it can
-put its power only on the pilots, only on the data symbols, or on a band of physical resource
-blocks (PRBs) that hops from one OFDM symbol to the next. In the simulations of this project, a
-band of 4 PRBs that hops in every OFDM symbol and jams the data 9 dB above the signal occupies one
-sixth of the carrier, yet it raises the block error rate (BLER) of a standard PUSCH receiver to
-57% (QPSK, 8 dB SNR, Table I).
+put its power only on the pilots, only on the data symbols, or on both. It can stay on a few
+physical resource blocks (PRBs), hop between them from one OFDM symbol to the next, or transmit in
+pulses. In the simulations of this project, a jammer that transmits 9 dB above the signal on only 4
+of the 24 PRBs raises the block error rate (BLER) of a standard PUSCH receiver from below 1% to
+between 45 and 92%, depending on the attack (QPSK, 8 dB SNR, one DMRS symbol, Table I).
 
 A standard receiver fails because it assumes that there is no jamming. It trusts jammed pilots,
 so the channel estimate of the whole slot is corrupted, and it trusts jammed data symbols, so
@@ -47,9 +48,9 @@ The project asks two questions that earlier work leaves open for the NR uplink.
 
 1. **Resolution.** Must the jamming power be estimated for every OFDM symbol, or is one value per
    PRB enough? An O-RAN radio unit reports interference plus noise as one value per allocated PRB,
-   measured on its DMRS. A value per PRB in each OFDM symbol (a *cell*) can follow a hopping
-   jammer but rests on only 12 subcarriers and is noisy. Earlier estimators fix this trade-off in
-   advance.
+   measured on its DMRS. That value misses a jammer that hits only the data. A value per PRB in
+   each OFDM symbol (a *cell*) suits any attack but rests on only 12 subcarriers and is noisy.
+   Earlier estimators fix this trade-off in advance.
 2. **Detection.** Does the receiver need a jamming detector at all? A detector that misses a cell
    leaves it fully trusted, and a detector based on the error vector magnitude (EVM) flags the data
    symbols that a pilot jammer damaged rather than the pilots it attacked.
@@ -62,7 +63,8 @@ does not change. The work tests three hypotheses.
 
 - **H1. Adaptive resolution without a detector.** Estimating the jamming power of every cell from
   its excess received power, and pooling these estimates along each PRB with empirical Bayes
-  shrinkage, protects decoding against block and hopping jammers without a detector or training.
+  shrinkage, protects decoding whether the jammer stays on its PRBs or moves, without a detector
+  or training.
 - **H2. Pilot weighting without a threshold.** The energy of the pilot least-squares (LS) values
   outside the delay subspace of the channel reveals the jamming power of each PRB's pilots, and
   weighting the pilots by it protects the LMMSE channel estimate.
@@ -82,8 +84,9 @@ support its map stage.
 ### 1.5 Contributions
 
 1. A per-cell jamming power estimate from the excess received power, stabilized by empirical Bayes
-   shrinkage along each PRB. It follows a hopping jammer without a detector or training (QPSK data
-   hopping at +9 dB JSR, BLER 2% against 60% with one value per PRB).
+   shrinkage along each PRB. It adapts to fixed and moving jammers without a detector or training
+   (jammed QPSK data at +9 dB JSR, BLER from 87% to 9% under a block jammer and from 55% to 2% under
+   a hopping one).
 2. Threshold-free pilot weighting in the LMMSE channel estimate, driven by the pilot residual
    outside the channel's delay subspace (jammed block of QPSK pilots, BLER from 21% to 3.4%).
 3. A compact U-Net attack map (66,553 parameters) that, unlike an EVM map, detects jammed pilots,
@@ -438,10 +441,11 @@ DMRS symbol unless stated, three seeds pooled.
 
 What the table and the JSR sweeps establish:
 
-- **H1 holds for QPSK.** Under data-only hopping, one estimate per PRB fails on 60% of the blocks
-  and shrinkage on about 2%. A PRB-resolution oracle map raises the PRB average to 71%, so pooling
-  cells that receive different powers is the harm. Without any map, shrinkage stays within 2.3
-  percentage points of the oracle map under QPSK hopping.
+- **H1 holds for QPSK.** With jammed data, adding the jamming estimate to the pilot weights lowers
+  the BLER from 87% to 8.8% under a block jammer and from 55% to 2.1% under a hopping one. Under
+  hopping, one estimate per PRB fails on 60% of the blocks. A PRB-resolution oracle map raises the
+  PRB average to 71%, so pooling cells that receive different powers is the harm. Without any map,
+  shrinkage stays within 2.3 percentage points of the oracle map under QPSK hopping.
 - **H2 holds unless every pilot is jammed.** Against a jammed block of pilots, the LMMSE
   interpolator alone lowers the BLER from 45% to 21% (it passes on about 26% of the jamming energy
   against 49% for the baseline estimator, §33), and the pilot weights bring it to 3.4%. With two
