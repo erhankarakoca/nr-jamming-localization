@@ -9,12 +9,12 @@ Erhan Karakoca · Boğaziçi University, Istanbul
 [Proposal](docs/proposal.pdf) ·
 [Open in Colab](https://colab.research.google.com/github/erhankarakoca/nr-jamming-localization/blob/main/notebooks/colab_setup.ipynb)
 
-A jammer that knows the 5G NR frame structure can hit only the pilots (DMRS), only the data, or a
-band of PRBs that hops from symbol to symbol of an uplink slot. This project builds a gNB receiver
-that estimates the jamming power of every cell (one PRB on one OFDM symbol), weights jammed pilots
-down and gives the bits of jammed cells less weight. A small U-Net can add a map of the attacked
-cells. Everything is simulated in [Sionna](https://nvlabs.github.io/sionna/) with the PyTorch
-backend.
+A jammer that knows the 5G NR frame structure can hit only the pilots (DMRS), only the data, or both.
+It can stay on a few PRBs, hop between them from symbol to symbol, or transmit in pulses. This
+project builds a gNB receiver that keeps decoding without being told which attack it faces. It
+estimates the jamming power of every cell (one PRB on one OFDM symbol), weights jammed pilots down
+and gives the bits of jammed cells less weight. A small U-Net can add a map of the attacked cells.
+Everything is simulated in [Sionna](https://nvlabs.github.io/sionna/) with the PyTorch backend.
 
 ![From the received grid to decoding with the jamming map](docs/img/system_views.png)
 <sub>One simulated slot with partial-band jamming on 4 of the user's 12 PRBs: (a) received grid,
@@ -26,7 +26,8 @@ the map.</sub>
 1. **The jamming power of every cell**: the receiver estimates it from the cell's excess power
    (the received power minus the expected power of the user's signal and the noise), shrinks it
    towards the mean of its PRB (empirical Bayes, nothing to tune) and gives the cell's bits less
-   weight. This needs no detector and no training, and it follows a jammer that hops.
+   weight. This needs no detector and no training, and it adapts to jammers that stay on their
+   PRBs and to jammers that move.
 2. **Pilot weights without a threshold**: every pilot is weighted down by the residual of its PRB,
    the part of the pilot estimates outside the channel's delay subspace. With no jamming, the
    channel inside that subspace and white noise of known power, the residual has a known
@@ -34,10 +35,10 @@ the map.</sub>
 3. **A learned attack map**: three clues per cell, from what the receiver already computes
    (received power, the DMRS residual and the EVM of the equalized symbols), go into a small
    U-Net (66,553 parameters), trained on block, hopping and pilot-comb jammers, three channel
-   conditions and QPSK and 16-QAM. It turns them into a 24 PRB × 14 symbol jamming map, and the
-   estimate of step 1 is then restricted to the flagged cells. Unlike a map from the EVM alone, it
-   also finds jammed pilots. When a block fails its CRC, data-aided passes use the decoder's
-   output to refine the map, the noise power and the channel.
+   conditions, QPSK, 16-QAM and 64-QAM, and one or two DMRS symbols. It turns them into a 24 PRB ×
+   14 symbol jamming map, and the estimate of step 1 is then restricted to the flagged cells.
+   Unlike a map from the EVM alone, it also finds jammed pilots. When a block fails its CRC,
+   data-aided passes use the decoder's output to refine the map, the noise power and the channel.
 4. **Localization after decoding**: once a block decodes, every data symbol is known, and the same
    residual law tests every scheduled cell, whatever the shape of the attack.
 
@@ -48,6 +49,7 @@ side by side on simulated slots, and its demonstrator lets you try each of them.
 
 | | Result | Conditions |
 | --- | --- | --- |
+| Every attack | With QPSK and four PRBs jammed on the pilots, the data or both, the baseline receiver loses 45 to 92% of the blocks and the receiver with the U-Net map 1.5 to 11%, whether the jammer stays, hops or pulses. When every pilot is jammed it still loses 49%, against 90% | +9 dB JSR, TDL-C, 8 dB SNR, one DMRS symbol (section 32 of the results) |
 | Detection | Cell-level F1 0.954 at 0.7% per-cell false alarms, 0.92 to 0.97 on hopping, pilot-comb, long-delay, fast and 16-QAM grids, and 0.82 on a pulsed jammer it never saw | Test grids (TDL-A and TDL-C, JSR −15 to +9 dB), three seeds (section 26 of the results) |
 | Decoding | Block error rate 89.8% with the baseline receiver and 0.12% with the U-Net map and shrinkage, the same as with the true map | Pilot + data jamming at +9 dB JSR on 4 of 12 PRBs, TDL-C, 15 dB SNR, 30,720 slots (section 27 of the results) |
 | Resolution and maps | Hopping data jamming: one jamming estimate per PRB fails on 51% of the slots, shrinkage without any map on none of 30,720. With 16-QAM the U-Net map lowers the block error rate by up to 12.6 percentage points over shrinkage alone and stays within 0.73 of the true map. With QPSK and every pilot jammed, an EVM map raises it by 29 points over shrinkage alone | +9 dB JSR, TDL-C, 15 dB SNR (QPSK) and 18 dB (16-QAM), one decoding attempt (section 27 of the results) |
@@ -55,7 +57,8 @@ side by side on simulated slots, and its demonstrator lets you try each of them.
 | Jammer width | 0.06%, 2.1% and 38% with the map of the earlier U-Net, trained on block jammers and QPSK only, when 4, 6 and 8 of 12 PRBs are jammed, against 53%, 79% and 92% with the baseline receiver | Partial-band jamming at +3 dB JSR, TDL-C, 15 dB SNR (section 22 of the results) |
 | Speed | 0.68 ms per slot to compute the features and run the U-Net | One core of an Apple M1 Pro, 24-PRB allocation; channel estimation, equalization and decoding not included |
 
-These come from a synchronized, single-antenna simulation with known noise power.
+These come from a synchronized, single-antenna simulation with known noise power. The rows from
+sections 26 and 27 use an earlier U-Net, trained on QPSK and 16-QAM with one DMRS symbol.
 [docs/results.md](docs/results.md) gives the operating point of each result and the cases where
 the method does less well: multi-tone jammers, 16-QAM without a map, low link margin, and jammers
 that cover most of the allocation.
@@ -78,10 +81,9 @@ on a GPU:
 uv run python -m jamloc.experiments.paper_run --seeds 0 1 2
 ```
 
-The current paper reads the general training runs and the paper v9 runs (sections 26 and 27 of
-the results), whose commands close [docs/reproducing.md](docs/reproducing.md). That file also
-lists every other experiment, and
-[docs/development.md](docs/development.md) covers Colab, VS Code, the code map and the Overleaf
+The current paper reads the runs in sections 30, 32, 34 and 36 of the results.
+[docs/reproducing.md](docs/reproducing.md) has their commands and those of every other experiment,
+and [docs/development.md](docs/development.md) covers Colab, VS Code, the code map and the Overleaf
 paper.
 
 ## Repository
