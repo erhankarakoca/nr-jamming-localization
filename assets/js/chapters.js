@@ -3,9 +3,9 @@
 // then each receiver, like the panels of a figure, so the reader compares them at a glance and
 // nothing changes on its own. The panels are the demonstrator's, and every number, count and
 // outcome in the text is filled in from the slot, so the words cannot drift from the data.
-import { element, reportError } from "./nav.js?v=eb1619948e";
-import { INK, JAMMED_PRB, JAM_DB, OURS, PILOT, TRUTH, jamColor, jamGradient, jammedDb } from "./palette.js?v=eb1619948e";
-import { cellGrid, channelPlot, legend, outcomeBadge, percentText, powerColor } from "./panels.js?v=eb1619948e";
+import { element, reportError } from "./nav.js?v=75e139349a";
+import { INK, JAMMED_PRB, JAM_DB, OURS, PILOT, TRUTH, jamColor, jamGradient, jammedDb } from "./palette.js?v=75e139349a";
+import { cellGrid, channelPlot, legend, outcomeBadge, percentText, powerColor } from "./panels.js?v=75e139349a";
 
 const NAMES = {
   standard: "Standard receiver",

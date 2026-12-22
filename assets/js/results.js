@@ -1,10 +1,10 @@
 // The earlier detection study: one chart per finding, with the tables and CSV files folded away
 // under "How this was measured". Blue is the U-Net with power, residual and EVM inputs (the
 // inputs of the map in the paper) and the receivers that use its map, grey the baselines.
-import { detectors, loadCase, loadResults, percent, receiverName, signedDb } from "./data.js?v=eb1619948e";
-import { svgNode } from "./svg.js?v=eb1619948e";
-import { element, options, reportError } from "./nav.js?v=eb1619948e";
-import { FONT, GRID, INK, MUTED, ORANGE, OURS, STANDARD, TEAL, jamColor } from "./palette.js?v=eb1619948e";
+import { detectors, loadCase, loadResults, percent, receiverName, signedDb } from "./data.js?v=75e139349a";
+import { svgNode } from "./svg.js?v=75e139349a";
+import { element, options, reportError } from "./nav.js?v=75e139349a";
+import { FONT, GRID, INK, MUTED, ORANGE, OURS, STANDARD, TEAL, jamColor } from "./palette.js?v=75e139349a";
 
 const attacks = {
   all: "All attacks", pilot: "Pilot", data: "Data", partial: "Partial-band",

@@ -2,8 +2,8 @@
 // the jamming that hit each cell next to the jamming power our receiver assumes, and a running
 // count of the slots each receiver lost. Every slot was decoded offline
 // (python -m jamloc.site stream); the page only plays them back.
-import { element, reportError } from "./nav.js?v=eb1619948e";
-import { FONT, jamColorDark, jammedDb } from "./palette.js?v=eb1619948e";
+import { element, reportError } from "./nav.js?v=75e139349a";
+import { FONT, jamColorDark, jammedDb } from "./palette.js?v=75e139349a";
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ROW_MS = 70; // one OFDM symbol per frame step, about one slot per second
@@ -152,7 +152,7 @@ async function waterfall(host) {
   const bler = meta.paper_bler;
   document.getElementById("waterfall-caption").replaceChildren(
     `Each row is one OFDM symbol of PRBs ${start} to ${start + count - 1}, the newest at the top. `
-    + `A jammer hops over the data symbols ${meta.jsr_db} dB above the user, QPSK at ${meta.snr_db} dB SNR, 3GPP TDL-${meta.channel}. `
+    + `In this example the jammer hops over the data symbols ${meta.jsr_db} dB above the user, QPSK at ${meta.snr_db} dB SNR, 3GPP TDL-${meta.channel}. `
     + `All ${slots.length} slots were simulated and decoded in advance, and the standard receiver lost ${lost.standard} of them and ours ${lost.ours}. `
     + `Over the paper's test slots the two lose ${percentText(bler.standard)} and ${percentText(bler.nomap_shrink)} of the blocks.`,
   );
