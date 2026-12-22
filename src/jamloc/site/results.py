@@ -53,8 +53,8 @@ POPULATIONS = {
         "hover text and the table give the standard deviation over the seeds."
     ),
     "margin": (
-        "The fused U-Net's smallest margin over pilot, data, and partial-band jamming on the "
-        "scheduled PRBs is the JSR at 10% standard-receiver BLER minus the JSR at 90% slot "
+        "The fused U-Net's smallest margin over block jammers on the pilots, the data and both "
+        "on the scheduled PRBs is the JSR at 10% standard-receiver BLER minus the JSR at 90% slot "
         "detection. Slot detection averages over training seeds 0, 1, and 2. Its JSR grid runs "
         "from −30 to 0 dB at 15 dB SNR and from −36 to 0 dB at 5, 8, and 11 dB SNR, in 3 dB "
         "steps. The 1% and 0.1% per-slot false-alarm thresholds are calibrated on every other "
@@ -84,32 +84,32 @@ POPULATIONS = {
     ),
     "recovery_curves": (
         "Block error rate (BLER) pools block errors and decoded blocks over detector training "
-        "seeds 0, 1, and 2 on TDL-C at 15 dB SNR with known noise power. The nominal jammer "
+        "seeds 0, 1, and 2 on TDL-C at 15 dB SNR with known noise power. The block jammer "
         "sweep spans −15 to +9 dB JSR and includes a benign reference. The UE occupies 12 PRBs. "
-        "The jammer occupies 4 PRBs for pilot, data, and partial-band jamming and all 12 PRBs "
-        "for whole-allocation pilot jamming."
+        "The jammer occupies 4 PRBs on the pilots, the data or both, and all 12 PRBs when it "
+        "hits every pilot."
     ),
     "matched": (
-        "On the nominal test split, thresholds are fitted by attack and detector to flag 1% "
-        "of scored clean cells, rounded down to a whole cell. F1 uses all cell decisions. "
+        "On the block jammers of the test split, thresholds are fitted by attack and detector to "
+        "flag 1% of scored clean cells, rounded down to a whole cell. F1 uses all cell decisions. "
         "Detection probability uses jammed scheduled cells at the weakest tested JSR. "
         "The values average over training seeds 0, 1, and 2. The 95% batch-bootstrap intervals hold "
         "the matched decisions fixed."
     ),
     "data_aided": (
         "Pilot jamming of every DMRS cell of the 12-PRB allocation (PRBs 6-17), TDL-C, known noise "
-        "power; at 8 dB SNR also data and partial-band jamming of 4 PRBs. Errors pool detector "
-        "training seeds 0, 1, and 2, up to 1,600 slots each; a receiver stops after 100 block "
-        "errors, so denominators differ. Data-aided: up to three passes after a failed decoding, "
+        "power; at 8 dB SNR also a block jammer on 4 PRBs that hits the data or both. Errors pool "
+        "detector training seeds 0, 1, and 2, up to 1,600 slots each; a receiver stops after 100 "
+        "block errors, so denominators differ. Data-aided: up to three passes after a failed decoding, "
         "in which the decoded symbols of the data cells the map calls clean act as extra pilots; a "
         "block keeps the first decoding whose CRC passes. The paired CSVs give each difference "
         "with a 95% interval on the slots both receivers decoded."
     ),
     "width_sweep": (
         "BLER with the jammer on 2-12 of the UE's 12 PRBs (PRBs 6-17), a block placed at random "
-        "inside the allocation, so it covers that share of the UE's pilots (pilot and partial-band "
-        "jamming) and data cells (data and partial-band jamming); TDL-C, 15 dB SNR, known noise "
-        "power, at -3, +3 and +9 dB JSR. Errors pool detector training seeds 0, 1, and 2, up to "
+        "inside the allocation, so it covers that share of the UE's pilots when it hits the pilots "
+        "or both, and of its data cells when it hits the data or both; TDL-C, 15 dB SNR, known "
+        "noise power, at -3, +3 and +9 dB JSR. Errors pool detector training seeds 0, 1, and 2, up to "
         "1,600 slots each; a receiver stops after 100 block errors, so denominators differ. "
         "Detection: Pd of the fused U-Net on the test split, whose jammer blocks are 2-12 PRBs wide "
         "anywhere on the carrier, grouped by the block's width; jammed cells inside the "
@@ -323,8 +323,8 @@ def _data_aided_summary(rows):
         f"{found[3.0, 'p_r_e_soft']} to {found[3.0, 'p_r_e_soft_da']} at +3 dB. The same passes "
         f"without a map reach {found[9.0, 'lmmse_da']} and {found[3.0, 'lmmse_da']}."
     )
-    # At 8 dB SNR: data and partial-band jamming of 4 PRBs, where the map decides which data cells
-    # may serve as pilots
+    # At 8 dB SNR: a block jammer on 4 PRBs that hits the data or both, where the map decides
+    # which data cells may serve as pilots
     low = {
         (r["receiver"], r["attack"], r["jsr_db"]): 100 * r["bler"]
         for r in rows
@@ -335,7 +335,7 @@ def _data_aided_summary(rows):
         before = [low["p_r_e_soft", *k] for k in points]
         after = [low["p_r_e_soft_da", *k] for k in points]
         text += (
-            " At 8 dB SNR, data and partial-band jamming of 4 PRBs still leave "
+            " At 8 dB SNR, a block jammer on 4 PRBs that hits the data or both still leaves "
             f"{min(before):.1f}–{max(before):.1f}% BLER with the map, and the passes lower it to "
             f"{min(after):.1f}–{max(after):.1f}%. Without a map they change little there, because "
             "they then also treat jammed data cells as pilots."

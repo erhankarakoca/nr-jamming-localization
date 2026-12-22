@@ -100,7 +100,7 @@ class DemoScenario:
     (``experiments.paper_v14``) whose BLER the page quotes."""
 
     name: str
-    jammer_title: str
+    jammer_title: str  # the attack's pattern and target, as named in the paper's table
     modulation: str
     jammer: str  # key of experiments.recovery.JAMMERS
     attack: str  # "pilot", "data", "partial" or "pilot_whole_allocation"
@@ -108,31 +108,19 @@ class DemoScenario:
 
 
 SCENARIOS = (
-    DemoScenario("q_block_pilot", "Block on the pilots", "QPSK", "nominal", "pilot", "q9"),
-    DemoScenario("q_block_data", "Block on the data", "QPSK", "nominal", "data", "q9"),
-    DemoScenario("q_block_both", "Block on pilots and data", "QPSK", "nominal", "partial", "q9"),
-    DemoScenario("q_hop_data", "Hopping on the data", "QPSK", "hopping", "data", "q9_hop"),
-    DemoScenario(
-        "q_hop_both", "Hopping on pilots and data", "QPSK", "hopping", "partial", "q9_hop"
-    ),
-    DemoScenario(
-        "q_pulse_both", "Pulsed on pilots and data", "QPSK", "pulsed", "partial", "q9_pulse"
-    ),
+    DemoScenario("q_block_pilot", "Block, pilot", "QPSK", "nominal", "pilot", "q9"),
+    DemoScenario("q_block_data", "Block, data", "QPSK", "nominal", "data", "q9"),
+    DemoScenario("q_block_both", "Block, both", "QPSK", "nominal", "partial", "q9"),
+    DemoScenario("q_hop_data", "Hopping, data", "QPSK", "hopping", "data", "q9_hop"),
+    DemoScenario("q_hop_both", "Hopping, both", "QPSK", "hopping", "partial", "q9_hop"),
+    DemoScenario("q_pulse_both", "Pulsed, both", "QPSK", "pulsed", "partial", "q9_pulse"),
     DemoScenario(
         "q_every_pilot", "Every pilot", "QPSK", "nominal", "pilot_whole_allocation", "q9_whole"
     ),
-    DemoScenario(
-        "m16_block_both", "Block on pilots and data", "16-QAM", "nominal", "partial", "m16_9"
-    ),
-    DemoScenario(
-        "m16_hop_both", "Hopping on pilots and data", "16-QAM", "hopping", "partial", "m16_9hop"
-    ),
-    DemoScenario(
-        "m64_block_both", "Block on pilots and data", "64-QAM", "nominal", "partial", "m64_9"
-    ),
-    DemoScenario(
-        "m64_hop_both", "Hopping on pilots and data", "64-QAM", "hopping", "partial", "m64_9hop"
-    ),
+    DemoScenario("m16_block_both", "Block, both", "16-QAM", "nominal", "partial", "m16_9"),
+    DemoScenario("m16_hop_both", "Hopping, both", "16-QAM", "hopping", "partial", "m16_9hop"),
+    DemoScenario("m64_block_both", "Block, both", "64-QAM", "nominal", "partial", "m64_9"),
+    DemoScenario("m64_hop_both", "Hopping, both", "64-QAM", "hopping", "partial", "m64_9hop"),
 )
 
 

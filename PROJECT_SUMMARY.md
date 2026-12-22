@@ -20,7 +20,7 @@ given with it.
 | Reference receivers with true power and true channel | Complete (8 December 2026) |
 | Paper draft | Version 22, six pages, IEEE conference format, venue not yet chosen |
 | Project page with an interactive demonstrator | Online at <https://erhankarakoca.github.io/nr-jamming-localization/> |
-| Test suite | 364 tests (`uv run pytest`) |
+| Test suite | 365 tests (`uv run pytest`) |
 
 ---
 
@@ -345,7 +345,7 @@ slot passes 0.61 million edge messages. The BLER results use the full solve.
 | Environment | `uv` with a locked environment, the same code on CPU (macOS, Windows, Linux) and CUDA (Colab) |
 | Hardware | MacBook Pro M1 Pro (CPU runs, all figures, timing), Google Colab T4 and L4 GPUs, an RTX 4070 laptop GPU |
 | Reproducibility | Datasets and checkpoints are not committed. Scripts rebuild them from recorded seeds (`docs/reproducing.md`) |
-| Code | `src/jamloc/` (20 modules), `src/jamloc/experiments/` (30 experiment and figure scripts), 364 tests |
+| Code | `src/jamloc/` (20 modules), `src/jamloc/experiments/` (30 experiment and figure scripts), 365 tests |
 
 | Module | Role |
 | --- | --- |

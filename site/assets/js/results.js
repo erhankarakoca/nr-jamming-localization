@@ -6,11 +6,14 @@ import { svgNode } from "./svg.js";
 import { element, options, reportError } from "./nav.js";
 import { FONT, GRID, INK, MUTED, ORANGE, OURS, STANDARD, TEAL, jamColor } from "./palette.js";
 
-const attacks = {
-  all: "All attacks", pilot: "Pilot", data: "Data", partial: "Partial-band",
-  pilot_whole_allocation: "Every pilot",
-};
-const jammers = { nominal: "Nominal", pulsed: "Pulsed", hopping: "Hopping" };
+// An attack is named by its pattern and its target, as in the paper
+const jammers = { nominal: "Block", pulsed: "Pulsed", hopping: "Hopping" };
+const targets = { pilot: "pilot", data: "data", partial: "both" };
+function attackName(attack, jammer = "nominal") {
+  if (attack === "all") return "All attacks";
+  if (attack === "pilot_whole_allocation") return "Every pilot";
+  return targets[attack] ? `${jammers[jammer] ?? jammer}, ${targets[attack]}` : attack;
+}
 const detectorName = name => detectors[name] ?? name;
 const decimal = (value, digits = 3) => value == null ? "—" : value.toFixed(digits).replace("-", "−");
 const interval = (lo, hi, format = decimal) => lo == null && hi == null ? "—" : `[${format(lo)}, ${format(hi)}]`;
@@ -184,7 +187,7 @@ function detection(section) {
   const levels = [...new Set(section.rows.map(row => row.attack))];
   const names = [...new Set(section.rows.map(row => row.detector))];
   const ordered = [...priority.filter(name => names.includes(name)), ...names.filter(name => !priority.includes(name))];
-  options(picker, levels.map(key => [key, attacks[key] ?? key]));
+  options(picker, levels.map(key => [key, attackName(key)]));
 
   function show() {
     const key = picker.value;
@@ -206,7 +209,7 @@ function detection(section) {
     renderPlot("pd-chart", traces, "JSR (dB)", "Detection probability", {
       yaxis: { ...axis("Detection probability"), range: [-0.02, 1.02] },
     });
-    target.replaceChildren(table(`${attacks[key] ?? key} jamming on the scheduled cells`,
+    target.replaceChildren(table(`Detection on the scheduled cells (${attackName(key)})`,
       ["Detector", "JSR", "Mean Pd ± SD", "Jammed cells", "Seeds"],
       ordered.flatMap(name => rows.filter(r => r.detector === name)
         .sort((a, b) => a.jsr_db - b.jsr_db)
@@ -320,7 +323,7 @@ function recovery(section) {
     const categories = shown.map(receiverName);
     const cols = narrow(host) ? 1 : Math.min(groups.length, 4);
     const xaxis = { ...axis("BLER"), type: "log", range: [-4.3, 0.08], ...(narrow(host) || cols > 3 ? SPARSE_TICKS : LOG_TICKS) };
-    const { layout, refs } = facets(groups.map(g => [attacks[g] ?? g, categories, xaxis]), cols, { right: narrow(host) });
+    const { layout, refs } = facets(groups.map(g => [attackName(g, key), categories, xaxis]), cols, { right: narrow(host) });
     const traces = groups.map((group, k) => {
       const points = shown.map(name => rows.find(r => r.receiver === name && r.attack === group)).filter(Boolean);
       return {
@@ -332,7 +335,7 @@ function recovery(section) {
           color: points.map(r => r.block_errors ? receiverColor(r.receiver) : "#fff"),
           line: { width: 2, color: points.map(r => receiverColor(r.receiver)) },
         },
-        hovertemplate: "%{y}<br>%{text}<extra>" + (attacks[group] ?? group) + "</extra>",
+        hovertemplate: "%{y}<br>%{text}<extra>" + attackName(group, key) + "</extra>",
       };
     });
     renderPlot("recovery-chart", traces, "", "", {
@@ -343,8 +346,8 @@ function recovery(section) {
       if (!row) return "—";
       return counts ? `${percent(row.bler, 2)} (${integer(row.block_errors)}/${integer(row.blocks)})` : percent(row.bler, 2);
     })]);
-    const labels = ["Receiver", ...groups.map(group => attacks[group] ?? group)];
-    document.querySelector("#recovery-table").replaceChildren(table(`BLER, ${jammers[key] ?? key} jammer`,
+    const labels = ["Receiver", ...groups.map(group => attackName(group, key))];
+    document.querySelector("#recovery-table").replaceChildren(table(`BLER, ${(jammers[key] ?? key).toLowerCase()} jammer`,
       labels, cells(shown, false)));
     document.querySelector("#recovery-all").replaceChildren(table("All receivers, BLER (block errors/blocks)",
       labels, cells(receivers, true)));
@@ -352,7 +355,7 @@ function recovery(section) {
     document.querySelector("#recovery-paired").replaceChildren(table(
       "First receiver minus second in percentage points",
       ["First receiver", "Second receiver", "Attack", "Common slots", "Difference", "95% interval"],
-      pairs.map(r => [receiverName(r.first), receiverName(r.second), attacks[r.attack] ?? r.attack, integer(r.slots),
+      pairs.map(r => [receiverName(r.first), receiverName(r.second), attackName(r.attack, key), integer(r.slots),
         percentagePoints(r.delta), interval(r.delta_lo, r.delta_hi, percentagePoints)]),
     ));
   }
@@ -362,7 +365,7 @@ function recovery(section) {
 
 // Localization after decoding (experiments.decoded_map): the replayed test grids and the maps
 const GRIDS = {
-  test: "Nominal", sched: "Scheduling-aware", combjam: "Pilot-comb", qpskjam: "QPSK jammer",
+  test: "Block", sched: "Scheduling-aware", combjam: "Pilot-comb", qpskjam: "QPSK jammer",
   neighbor: "Neighbor UE", hopjam: "Hopping", pulsejam: "Pulsed", tonejam: "Multi-tone",
   spoofjam: "Pilot spoofing", spoofpart: "Partial spoofing",
 };
@@ -404,7 +407,7 @@ function matched(section) {
   const picker = document.querySelector("#matched-attack");
   const host = document.querySelector("#matched-chart");
   const groups = [...new Set(section.rows.map(r => r.attack))].sort();
-  options(picker, groups.map(key => [key, attacks[key] ?? key]));
+  options(picker, groups.map(key => [key, attackName(key)]));
   const target = document.querySelector("#matched-table");
 
   function show() {
@@ -438,7 +441,7 @@ function matched(section) {
       };
     });
     renderPlot("matched-chart", traces, "", "", { ...layout, margin: FACET_MARGIN });
-    target.replaceChildren(table(`${attacks[key] ?? key} · mean and 95% interval`,
+    target.replaceChildren(table(`${attackName(key)} · mean and 95% interval`,
       ["Detector", "Cell F1", "Scored cell false alarms", `Scheduled cell Pd ${faintest}`],
       rows.map(r => [detectorName(r.detector), numberAndCI(r, "f1"),
         numberAndCI(r, "fa_scored", v => percent(v, 2)), numberAndCI(r, "pd")]),
@@ -526,7 +529,6 @@ function dataAided(section) {
   sectionContent("no-clean-pilot", section);
   const whole = section.rows.filter(r => r.attack === "pilot_whole_allocation");
   host.replaceChildren(element("p", section.summary), aidedBars(whole));
-  const attackName = key => key === "pilot_whole_allocation" ? "Pilots of the whole allocation" : attacks[key] ?? key;
   document.querySelector("#data-aided-table").replaceChildren(table("BLER with and without data-aided passes",
     ["Receiver", "Attack", "SNR", "JSR", "BLER", "Errors / blocks"],
     section.rows.map(r => [receiverName(r.receiver), attackName(r.attack), `${r.snr_db} dB`, signedDb(r.jsr_db),
@@ -562,7 +564,7 @@ function widthSweep(section) {
   const total = section.alloc_prb;
   const levels = ["partial", "pilot", "data"].filter(a => section.rows.some(r => r.attack === a));
   const jsrs = [...new Set(section.rows.map(r => r.jsr_db))].sort((a, b) => b - a);
-  options(attackPick, levels.map(key => [key, attacks[key] ?? key]));
+  options(attackPick, levels.map(key => [key, attackName(key)]));
   options(jsrPick, jsrs.map(j => [String(j), signedDb(j)]));
   jsrPick.value = String(jsrs.includes(3) ? 3 : jsrs[0]);
   const widths = [...new Set(section.rows.map(r => r.jam_prb))].sort((a, b) => a - b);
@@ -618,20 +620,20 @@ function widthSweep(section) {
     const why = key === "pilot"
       ? "Wider than that, fewer clean pilots are left to carry the channel estimate across the jammed band"
       : "Wider than that, the clean cells soon carry too few coded bits for the code (rate about 0.37) to fill in the jammed ones. With 8 of 12 PRBs jammed, the clean third holds fewer coded bits than the block has information bits";
-    const head = `With ${attacks[key].toLowerCase()} jamming at ${signedDb(jsr)} JSR`;
+    const head = `With a block jammer on ${key === "partial" ? "both pilots and data" : key === "pilot" ? "the pilots" : "the data"} at ${signedDb(jsr)} JSR`;
     const passes = helped.length ? `. The data-aided passes lower the BLER at ${helped.join(", ")} PRBs.` : ".";
     summary.replaceChildren(element("p", widest === null
       ? `${head}, even the narrowest jammer costs the receiver with the U-Net map 1% of blocks or more${passes}`
       : widest === widths.at(-1)
         ? `${head}, the U-Net map keeps the BLER under 1% even with every PRB of the allocation jammed${passes}`
-        : `${head} and the jammer on up to ${widest} of the UE's ${total} PRBs (${Math.round(100 * widest / total)}% of its ${what(key)}), the U-Net map keeps the BLER under 1%. ${why}${passes}`));
+        : `${head} and up to ${widest} of the UE's ${total} PRBs jammed (${Math.round(100 * widest / total)}% of its ${what(key)}), the U-Net map keeps the BLER under 1%. ${why}${passes}`));
   }
   attackPick.addEventListener("change", show);
   jsrPick.addEventListener("change", show);
   show();
   document.querySelector("#width-table").replaceChildren(table("BLER against the jammer's width",
     ["Receiver", "Attack", "JSR", "Jammed PRBs", "BLER", "Errors / blocks"],
-    section.rows.map(r => [receiverName(r.receiver), attacks[r.attack] ?? r.attack, signedDb(r.jsr_db),
+    section.rows.map(r => [receiverName(r.receiver), attackName(r.attack), signedDb(r.jsr_db),
       `${r.jam_prb} of ${total}`, percent(r.bler, 2), `${integer(r.block_errors)}/${integer(r.blocks)}`])));
 }
 
@@ -727,11 +729,11 @@ async function failures(host, data) {
   const mixed = hoppingRows.find(r => r.receiver === "p_r_e_atk_soft");
   host.replaceChildren(
     finding("Pilot spoofing", `${hitCount(spoof, "fused")} of ${jammed}`,
-      `spoofed pilot cells flagged by the nominal U-Net in one slot, and ${hitCount(spoof, "fused_atk2")} of ${jammed} after training with spoofing.`),
-    finding("Whole-allocation pilot jamming", `${crc.failures} of ${crc.slots}`,
+      `spoofed pilot cells flagged in one slot by the U-Net trained on block jammers, and ${hitCount(spoof, "fused_atk2")} of ${jammed} after training with spoofing.`),
+    finding("Every pilot", `${crc.failures} of ${crc.slots}`,
       "blocks of one batch fail even with the true map (15 dB SNR, +3 dB JSR, noise power estimated from the empty pilot comb, which the jammer inflates)."),
-    ...(block && mixed ? [finding("Hopping jammer", `${percent(block.bler)} → ${percent(mixed.bler)}`,
-      `BLER on data-only hopping at ${signedDb(block.jsr_db)} JSR with the block-trained map, then with the map trained on mixed attacks.`)] : []),
+    ...(block && mixed ? [finding("Hopping, data", `${percent(block.bler)} → ${percent(mixed.bler)}`,
+      `BLER at ${signedDb(block.jsr_db)} JSR with the block-trained map, then with the map trained on mixed attacks.`)] : []),
   );
 }
 

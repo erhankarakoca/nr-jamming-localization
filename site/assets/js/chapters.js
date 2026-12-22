@@ -150,8 +150,8 @@ async function chapter(section) {
   link.href = `?scenario=${section.dataset.scenario}&rx=${choice.decoded}&slot=${choice.index + 1}#demo-heading`;
   note.replaceChildren(
     `✓ and ✗ say whether each receiver decodes this slot. ${choice.found
-      ? `It is slot ${choice.index + 1} of the demonstrator's ${document_.slots.length} for this jammer, the first in which ${inSentence(NAMES[choice.lost])} fails and ${inSentence(NAMES[choice.decoded])} decodes.`
-      : `It is slot 1 of the demonstrator's ${document_.slots.length} for this jammer.`} ${conditions}. `,
+      ? `It is slot ${choice.index + 1} of the demonstrator's ${document_.slots.length} for “${meta.jammer_title}”, the first in which ${inSentence(NAMES[choice.lost])} fails and ${inSentence(NAMES[choice.decoded])} decodes.`
+      : `It is slot 1 of the demonstrator's ${document_.slots.length} for “${meta.jammer_title}”.`} ${conditions}. `,
     link, ".",
   );
   section.querySelector(".strip").setAttribute("aria-busy", "false");

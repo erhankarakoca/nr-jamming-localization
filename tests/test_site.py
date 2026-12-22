@@ -1024,6 +1024,22 @@ def test_demo_scenarios_are_rows_of_the_paper_table():
     assert RECEIVERS[0] == "standard" and RECEIVERS[-1] == "true_shrink"
 
 
+def test_demo_jammers_carry_the_names_of_the_table():
+    import re
+    from pathlib import Path
+
+    from jamloc.experiments.paper_v14 import TABLE_ROWS
+    from jamloc.site.demo import SCENARIOS
+
+    names = {(case, attack): label for case, attack, _, _, label in TABLE_ROWS}
+    for s in SCENARIOS:
+        assert s.jammer_title == names[s.paper_case, s.attack]
+    # The view that opens first names one of them, or the page would fall back to another jammer
+    script = (Path(__file__).parents[1] / "site/assets/js/demo.js").read_text()
+    first = re.search(r'state = \{ modulation: "(.+?)", jammer: "(.+?)"', script).groups()
+    assert first in {(s.modulation, s.jammer_title) for s in SCENARIOS}
+
+
 def test_paper_bler_reads_the_numbers_tables(tmp_path):
     from jamloc.site.demo import paper_bler
 

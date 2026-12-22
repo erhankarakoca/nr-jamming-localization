@@ -203,8 +203,9 @@
 <section class="band shell" aria-labelledby="demo-heading">
   <p class="kicker">Try it</p>
   <h2 id="demo-heading">Try the receiver</h2>
-  <p>Pick a jammer and a receiver to see what that receiver does with one simulated slot. The
-    receivers are those of the paper, built up one part at a time, with a map of the attacked
+  <p>Pick a jammer and a receiver to see what that receiver does with one simulated slot. Each
+    jammer is named by how it moves and what it hits, so “Hopping, data” changes its place in every
+    symbol and hits only the data. The receivers are those of the paper, built up one part at a time, with a map of the attacked
     cells added last. Each slot was decoded in advance, and the four slots per jammer are the first
     four of a random batch.</p>
   <div id="demo" class="card" aria-busy="true" aria-label="Receiver demonstrator">Loading the demonstrator…</div>
@@ -216,6 +217,11 @@
         PRBs 6 to 17.</dd>
       <dt>Pilots (DMRS)</dt><dd>Known reference symbols, here on symbol 2, from which the receiver
         estimates the channel.</dd>
+      <dt>Jammer names</dt><dd>The first word is the pattern. A block jammer stays on the same four
+        adjacent PRBs, a hopping jammer moves its block to a random place in every symbol, and a
+        pulsed jammer keeps its block but transmits in each symbol with probability 0.5. The second
+        word is what it hits, the pilots, the data or both. “Every pilot” jams all of the user's
+        pilots.</dd>
       <dt>Jammer power (JSR)</dt><dd>The jammer's power per jammed cell relative to the user's
         signal, in dB. At +9 dB the jammer is about 8 times stronger than the user.</dd>
       <dt>SNR</dt><dd>The user's signal power relative to the receiver noise, in dB.</dd>

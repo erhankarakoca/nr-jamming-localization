@@ -128,7 +128,7 @@ async function demonstrator(host) {
   const scenarios = manifest.scenarios;
   const modulations = [...new Set(scenarios.map(s => s.modulation))];
   const jammers = [...new Set(scenarios.map(s => s.jammer))];
-  const state = { modulation: "QPSK", jammer: "Hopping on the data", slot: 0, receiver: "standard" };
+  const state = { modulation: "QPSK", jammer: "Hopping, data", slot: 0, receiver: "standard" };
   // A link can choose the view: ?scenario=q_hop_data&rx=nomap_shrink&slot=2
   const params = new URLSearchParams(window.location.search);
   const linked = scenarios.find(s => s.name === params.get("scenario"));
