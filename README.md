@@ -1,6 +1,10 @@
 # Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps
 
-Erhan Karakoca · Boğaziçi University, Istanbul
+Erhan Karakoca<sup>1,2</sup>, Ali Emre Pusane<sup>1</sup>, İbrahim Hökelek<sup>2,3</sup> and Ali
+Görçin<sup>2,3</sup>
+
+<sup>1</sup>Boğaziçi University, Istanbul · <sup>2</sup>HİSAR Lab., TÜBİTAK BİLGEM, Kocaeli ·
+<sup>3</sup>Istanbul Technical University, Istanbul
 
 **[Project page](https://erhankarakoca.github.io/nr-jamming-localization/)** ·
 [Results](docs/results.md) ·
@@ -104,7 +108,7 @@ from recorded seeds. CPU and GPU runs can draw different samples and train diffe
 
 ```bibtex
 @misc{karakoca2026jamming,
-  author = {Erhan Karakoca},
+  author = {Erhan Karakoca and Ali Emre Pusane and {\.I}brahim H{\"o}kelek and Ali G{\"o}r{\c{c}}in},
   title = {Jamming-Aware {5G NR} Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps},
   year = {2026},
   note = {Paper in preparation},
