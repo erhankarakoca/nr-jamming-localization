@@ -18,7 +18,7 @@ given with it.
 | Detection study (Pd, F1, calibration, unseen jammers) | Complete, three training seeds |
 | Link-level study (BLER at +9 dB and JSR sweeps, QPSK to 64-QAM) | Complete, three seeds, paired statistics |
 | Reference receivers with true power and true channel | Complete (8 December 2026) |
-| Paper draft | Version 22, seven pages, IEEE conference format, venue not yet chosen |
+| Paper draft | Version 22, six pages, IEEE conference format, venue not yet chosen |
 | Project page with an interactive demonstrator | Online at <https://erhankarakoca.github.io/nr-jamming-localization/> |
 | Test suite | 356 tests (`uv run pytest`) |
 
@@ -443,9 +443,10 @@ What the table and the JSR sweeps establish:
 
 - **H1 holds for QPSK.** With jammed data, adding the jamming estimate to the pilot weights lowers
   the BLER from 87% to 8.8% under a block jammer and from 55% to 2.1% under a hopping one. Under
-  hopping, one estimate per PRB fails on 60% of the blocks. A PRB-resolution oracle map raises the
-  PRB average to 71%, so pooling cells that receive different powers is the harm. Without any map,
-  shrinkage stays within 2.3 percentage points of the oracle map under QPSK hopping.
+  hopping, one estimate per PRB fails on 60% of the blocks. When hopping also hits the pilots, even
+  an oracle map that flags whole PRBs leaves the PRB average at 71% (`results/v14/numbers.md`), so
+  pooling cells that receive different powers is the harm. Without any map, shrinkage stays within
+  2.3 percentage points of the oracle map under QPSK hopping.
 - **H2 holds unless every pilot is jammed.** Against a jammed block of pilots, the LMMSE
   interpolator alone lowers the BLER from 45% to 21% (it passes on about 26% of the jamming energy
   against 49% for the baseline estimator, §33), and the pilot weights bring it to 3.4%. With two
@@ -468,10 +469,9 @@ What the table and the JSR sweeps establish:
   which LDPC decoding takes 18 ms). The U-Net's features and frozen forward pass take 0.84 ms on
   one M1 Pro core, more than the 0.5 ms slot (§31).
 
-**Deliverables.** Paper draft `conference-v22.tex` (seven pages, IEEE conference format) on
-Overleaf, with a six-page cut in `conference-v19.tex`. A results log with 36 sections, a claims
-register that traces every claim to its evidence, a reproduction guide, and the project page with
-an interactive receiver demonstrator.
+**Deliverables.** Paper draft `conference-v22.tex` (six pages, IEEE conference format) on
+Overleaf. A results log with 36 sections, a claims register that traces every claim to its
+evidence, a reproduction guide, and the project page with an interactive receiver demonstrator.
 
 ### 4.2 Scope of the verified results
 
@@ -513,7 +513,7 @@ Ordered by how much each limits the current results.
 8. **Ideas not yet tested.** The U-Net score as a prior for shrinkage instead of a hard map, other
    MCSs and link adaptation, asynchronous jammers, and the slot-level sliding-window BLER detector
    of the proposal (scoped out of the course timeline).
-9. **Publication.** Choose a venue, settle the page budget (seven or six pages), and submit.
+9. **Publication.** Choose a venue and submit.
 
 ---
 
