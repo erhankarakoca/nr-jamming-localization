@@ -1,12 +1,12 @@
 // The data-aided passes on a slot whose every pilot is jammed. Two rows show the same slot after
 // the first attempt and after the pass that decodes it, each with the cells used as pilots, the
 // channel estimate and the equalized symbols, so the reader compares them without any motion.
-import { conditions, loadCase, selectionText } from "./data.js?v=75e139349a";
-import { svgNode } from "./svg.js?v=75e139349a";
-import { element, reportError } from "./nav.js?v=75e139349a";
-import { EMPTY, INK, TRUTH, jamColor } from "./palette.js?v=75e139349a";
-import { outcomeBadge } from "./panels.js?v=75e139349a";
-import { BLUE, BOX, PILOT, constellationView, drawFrame, mean, symbols } from "./points.js?v=75e139349a";
+import { conditions, loadCase, selectionText } from "./data.js?v=b3f179f115";
+import { svgNode } from "./svg.js?v=b3f179f115";
+import { element, reportError } from "./nav.js?v=b3f179f115";
+import { EMPTY, INK, TRUTH, jamColor } from "./palette.js?v=b3f179f115";
+import { outcomeBadge } from "./panels.js?v=b3f179f115";
+import { BLUE, BOX, PILOT, constellationView, drawFrame, mean, symbols } from "./points.js?v=b3f179f115";
 
 // Every pilot here is jammed hard, so they share one colour from the jamming scale
 const JAMMED = jamColor(20);

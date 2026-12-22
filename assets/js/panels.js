@@ -1,9 +1,9 @@
 // The panels that the story and the demonstrator share: the allocation's resource grid and the
 // channel on the pilot symbol. Both are drawn at one size, so a panel looks the same wherever it
 // appears, and a reader who has met it in the story knows it in the demonstrator.
-import { svgNode } from "./svg.js?v=75e139349a";
-import { element } from "./nav.js?v=75e139349a";
-import { EMPTY, FAIL, INK, JAMMED_PRB, JAM_DB, MUTED, OURS, PILOT, STANDARD, TRUTH, jamColor, jammedDb } from "./palette.js?v=75e139349a";
+import { svgNode } from "./svg.js?v=b3f179f115";
+import { element } from "./nav.js?v=b3f179f115";
+import { EMPTY, FAIL, INK, JAMMED_PRB, JAM_DB, MUTED, OURS, PILOT, STANDARD, TRUTH, jamColor, jammedDb } from "./palette.js?v=b3f179f115";
 
 // The receivers that know nothing of the jammer, drawn in ink and dashed
 export const BASELINES = new Set(["standard", "lmmse"]);

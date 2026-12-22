@@ -3,9 +3,9 @@
 // then each receiver, like the panels of a figure, so the reader compares them at a glance and
 // nothing changes on its own. The panels are the demonstrator's, and every number, count and
 // outcome in the text is filled in from the slot, so the words cannot drift from the data.
-import { element, reportError } from "./nav.js?v=75e139349a";
-import { INK, JAMMED_PRB, JAM_DB, OURS, PILOT, TRUTH, jamColor, jamGradient, jammedDb } from "./palette.js?v=75e139349a";
-import { cellGrid, channelPlot, legend, outcomeBadge, percentText, powerColor } from "./panels.js?v=75e139349a";
+import { element, reportError } from "./nav.js?v=b3f179f115";
+import { INK, JAMMED_PRB, JAM_DB, OURS, PILOT, TRUTH, jamColor, jamGradient, jammedDb } from "./palette.js?v=b3f179f115";
+import { cellGrid, channelPlot, legend, outcomeBadge, percentText, powerColor } from "./panels.js?v=b3f179f115";
 
 const NAMES = {
   standard: "Standard receiver",
@@ -150,8 +150,8 @@ async function chapter(section) {
   link.href = `?scenario=${section.dataset.scenario}&rx=${choice.decoded}&slot=${choice.index + 1}#demo-heading`;
   note.replaceChildren(
     `✓ and ✗ say whether each receiver decodes this slot. ${choice.found
-      ? `It is slot ${choice.index + 1} of the demonstrator's ${document_.slots.length} for this jammer, the first in which ${inSentence(NAMES[choice.lost])} fails and ${inSentence(NAMES[choice.decoded])} decodes.`
-      : `It is slot 1 of the demonstrator's ${document_.slots.length} for this jammer.`} ${conditions}. `,
+      ? `It is slot ${choice.index + 1} of the demonstrator's ${document_.slots.length} for “${meta.jammer_title}”, the first in which ${inSentence(NAMES[choice.lost])} fails and ${inSentence(NAMES[choice.decoded])} decodes.`
+      : `It is slot 1 of the demonstrator's ${document_.slots.length} for “${meta.jammer_title}”.`} ${conditions}. `,
     link, ".",
   );
   section.querySelector(".strip").setAttribute("aria-busy", "false");

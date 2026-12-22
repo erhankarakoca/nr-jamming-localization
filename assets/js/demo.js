@@ -1,9 +1,9 @@
 // The receiver demonstrator: one simulated slot of a jammer from the paper's main table, as each
 // receiver of that table sees it. Everything was decoded offline (python -m jamloc.site demo);
 // the page only replays it.
-import { element, reportError } from "./nav.js?v=75e139349a";
-import { FAIL, INK, JAMMED_PRB, JAM_DB, OURS, PILOT, TRUST_GRADIENT, TRUTH, jamColor, jamGradient, trustColor } from "./palette.js?v=75e139349a";
-import { BASELINES, cellGrid, channelPlot, legend, percentText, powerColor } from "./panels.js?v=75e139349a";
+import { element, reportError } from "./nav.js?v=b3f179f115";
+import { FAIL, INK, JAMMED_PRB, JAM_DB, OURS, PILOT, TRUST_GRADIENT, TRUTH, jamColor, jamGradient, trustColor } from "./palette.js?v=b3f179f115";
+import { BASELINES, cellGrid, channelPlot, legend, percentText, powerColor } from "./panels.js?v=b3f179f115";
 
 const BITS = { "QPSK": 2, "16-QAM": 4, "64-QAM": 6 };
 // Target code rate of each MCS index, PUSCH MCS table 1 of TS 38.214 (Table 5.1.3.1-1), times 1024
@@ -128,7 +128,7 @@ async function demonstrator(host) {
   const scenarios = manifest.scenarios;
   const modulations = [...new Set(scenarios.map(s => s.modulation))];
   const jammers = [...new Set(scenarios.map(s => s.jammer))];
-  const state = { modulation: "QPSK", jammer: "Hopping on the data", slot: 0, receiver: "standard" };
+  const state = { modulation: "QPSK", jammer: "Hopping, data", slot: 0, receiver: "standard" };
   // A link can choose the view: ?scenario=q_hop_data&rx=nomap_shrink&slot=2
   const params = new URLSearchParams(window.location.search);
   const linked = scenarios.find(s => s.name === params.get("scenario"));

@@ -1,4 +1,4 @@
-import { element } from "./nav.js?v=75e139349a";
+import { element } from "./nav.js?v=b3f179f115";
 
 const dataRoot = new URL("../../data/", import.meta.url);
 const pending = new Map();

@@ -1,7 +1,7 @@
-import { loadCase, signedDb, slotDetails } from "./data.js?v=75e139349a";
-import { svgNode } from "./svg.js?v=75e139349a";
-import { element, reportError } from "./nav.js?v=75e139349a";
-import { FAIL as RED, OURS as BLUE } from "./palette.js?v=75e139349a";
+import { loadCase, signedDb, slotDetails } from "./data.js?v=b3f179f115";
+import { svgNode } from "./svg.js?v=b3f179f115";
+import { element, reportError } from "./nav.js?v=b3f179f115";
+import { FAIL as RED, OURS as BLUE } from "./palette.js?v=b3f179f115";
 
 function line(svg, x1, y1, x2, y2, attrs) {
   svg.append(svgNode("line", { x1, y1, x2, y2, ...attrs }));

@@ -15,37 +15,37 @@
  "scenarios": [
   {
    "name": "q_block_pilot",
-   "jammer": "Block on the pilots",
+   "jammer": "Block, pilot",
    "modulation": "QPSK",
    "file": "q_block_pilot.json"
   },
   {
    "name": "q_block_data",
-   "jammer": "Block on the data",
+   "jammer": "Block, data",
    "modulation": "QPSK",
    "file": "q_block_data.json"
   },
   {
    "name": "q_block_both",
-   "jammer": "Block on pilots and data",
+   "jammer": "Block, both",
    "modulation": "QPSK",
    "file": "q_block_both.json"
   },
   {
    "name": "q_hop_data",
-   "jammer": "Hopping on the data",
+   "jammer": "Hopping, data",
    "modulation": "QPSK",
    "file": "q_hop_data.json"
   },
   {
    "name": "q_hop_both",
-   "jammer": "Hopping on pilots and data",
+   "jammer": "Hopping, both",
    "modulation": "QPSK",
    "file": "q_hop_both.json"
   },
   {
    "name": "q_pulse_both",
-   "jammer": "Pulsed on pilots and data",
+   "jammer": "Pulsed, both",
    "modulation": "QPSK",
    "file": "q_pulse_both.json"
   },
@@ -57,25 +57,25 @@
   },
   {
    "name": "m16_block_both",
-   "jammer": "Block on pilots and data",
+   "jammer": "Block, both",
    "modulation": "16-QAM",
    "file": "m16_block_both.json"
   },
   {
    "name": "m16_hop_both",
-   "jammer": "Hopping on pilots and data",
+   "jammer": "Hopping, both",
    "modulation": "16-QAM",
    "file": "m16_hop_both.json"
   },
   {
    "name": "m64_block_both",
-   "jammer": "Block on pilots and data",
+   "jammer": "Block, both",
    "modulation": "64-QAM",
    "file": "m64_block_both.json"
   },
   {
    "name": "m64_hop_both",
-   "jammer": "Hopping on pilots and data",
+   "jammer": "Hopping, both",
    "modulation": "64-QAM",
    "file": "m64_hop_both.json"
   }
