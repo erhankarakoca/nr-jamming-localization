@@ -30,8 +30,8 @@ def test_v21_sweep_adds_a_row_with_two_dmrs_symbols():
     (label, panels), *others = layout[1]
     assert not others and label == "QPSK at 8 dB SNR, two DMRS symbols"
     assert [(p[0], p[2], p[3]) for p in panels] == [
-        ("d2_nom", "pilot", "(e) Block, pilot only"),
-        ("d2_hop", "partial", "(f) Hopping, pilot + data"),
+        ("d2_nom", "pilot", "(e) Block, pilot"),
+        ("d2_hop", "partial", "(f) Hopping, both"),
         ("d2_whole", resolution.WHOLE, "(g) Every pilot"),
     ]
     assert all(p[1] == resolution.V11_STEMS[p[0]] for p in panels)

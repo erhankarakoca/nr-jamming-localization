@@ -464,12 +464,12 @@ V17_LAYOUT = [
         (
             "QPSK at 8 dB SNR",
             [
-                _panel("q_nom", "pilot", "(a) Block, pilot only"),
-                _panel("q_hop", "partial", "(b) Hopping, pilot + data"),
+                _panel("q_nom", "pilot", "(a) Block, pilot"),
+                _panel("q_hop", "partial", "(b) Hopping, both"),
             ],
         ),
-        ("16-QAM at 15 dB SNR", [_panel("m16_hop", "partial", "(c) Hopping, pilot + data")]),
-        ("64-QAM at 18 dB SNR", [_panel("m64_hop", "partial", "(d) Hopping, pilot + data")]),
+        ("16-QAM at 15 dB SNR", [_panel("m16_hop", "partial", "(c) Hopping, both")]),
+        ("64-QAM at 18 dB SNR", [_panel("m64_hop", "partial", "(d) Hopping, both")]),
     ],
 ]
 
@@ -485,8 +485,8 @@ V21_LAYOUT = [
         (
             "QPSK at 8 dB SNR, two DMRS symbols",
             [
-                _panel("d2_nom", "pilot", "(e) Block, pilot only"),
-                _panel("d2_hop", "partial", "(f) Hopping, pilot + data"),
+                _panel("d2_nom", "pilot", "(e) Block, pilot"),
+                _panel("d2_hop", "partial", "(f) Hopping, both"),
                 _panel("d2_whole", WHOLE, "(g) Every pilot"),
             ],
         ),

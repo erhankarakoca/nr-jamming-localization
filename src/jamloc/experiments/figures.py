@@ -19,6 +19,7 @@ import numpy as np
 import torch
 from matplotlib.colors import ListedColormap, to_rgba
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import MultipleLocator
 from sionna.phy import config
@@ -28,7 +29,7 @@ from jamloc.config import SimConfig
 from jamloc.dataset import load
 from jamloc.evaluate import FA
 from jamloc.features import FEATURE_NAMES, delay_subspace, dmrs_ls, power_map, residual_map
-from jamloc.jammer import ATTACKS, cell_mask
+from jamloc.jammer import ATTACKS, cell_mask, pulse_mask
 from jamloc.link import JammedPUSCHLink, Scenario, seed_everything
 from jamloc.metrics import threshold_at_fa
 from jamloc.model import VARIANTS, select_inputs
@@ -245,6 +246,90 @@ def attack_patterns():
         "Attack patterns on a slot with the UE on PRBs 6-17 and the DMRS on symbol 2: (a) pilot "
         "jamming on 4 PRBs, (b) data jamming on 6 PRBs, (c) partial-band jamming on 8 PRBs, (d) "
         "pilot jamming of the whole allocation. Hatched: unjammed cells whose EVM rises."
+    )
+    return fig, caption
+
+
+# The attacks of the paper by the names of Table I: (name, attack, first PRB, PRBs, pattern). The
+# hopping jammer uses the whole carrier and draws one first PRB per OFDM symbol.
+ATTACK_TYPES = (
+    ("Block, pilot", "pilot", *JAM, "block"),
+    ("Block, data", "data", *JAM, "block"),
+    ("Block, both", "partial", *JAM, "block"),
+    ("Hopping, both", "partial", *JAM, "hopping"),
+    ("Pulsed, both", "partial", *JAM, "pulsed"),
+    ("Every pilot", "pilot", *ALLOC, "block"),
+)
+HOPS = (14, 3, 9, 19, 6, 0, 12, 17, 8, 2, 15, 5, 20, 11)  # example first PRBs of the hopping block
+
+
+def attack_type_masks():
+    """(name, jammed cells [PRB, symbol]) of every attack, from the masks of the simulator."""
+    out = []
+    for name, attack, start, size, pattern in ATTACK_TYPES:
+        cells = cell_mask(
+            torch.tensor([ATTACKS.index(attack)]),
+            torch.tensor([start]),
+            torch.tensor([size]),
+            CFG,
+            torch.tensor([HOPS]) if pattern == "hopping" else None,
+        )
+        if pattern == "pulsed":
+            cells = pulse_mask(cells, 0.5, torch.Generator().manual_seed(1))
+        out.append((name, cells[0].numpy()))
+    return out
+
+
+@paper_style()
+def attack_types():
+    """Every attack of the paper on one slot of the carrier, one row of grids in one column."""
+    width, left, gap, panel_w, panel_h = COLUMN_WIDTH, 0.29, 0.07, 0.468, 0.68
+    bottom, top = 0.33, 0.27
+    height = bottom + panel_h + top
+    fig = Figure(figsize=(width, height))
+    a0, n = ALLOC
+    dmrs = np.zeros((CFG.num_prb, CFG.num_symbols), dtype=bool)
+    dmrs[a0 : a0 + n, CFG.dmrs_symbol] = True
+    for i, (name, jammed) in enumerate(attack_type_masks()):
+        x0 = left + i * (panel_w + gap)
+        ax = fig.add_axes((x0 / width, bottom / height, panel_w / width, panel_h / height))
+        _marked_cells(ax, jammed, dmrs)
+        _cell_lines(ax, CFG.num_prb, CFG.num_symbols)
+        ax.hlines([a0 - 0.5, a0 + n - 0.5], -0.5, CFG.num_symbols - 0.5, color="k", lw=0.7, ls="--")
+        ax.set(
+            xlim=(-0.5, CFG.num_symbols - 0.5),
+            ylim=(-0.5, CFG.num_prb - 0.5),
+            xticks=[CFG.dmrs_symbol, CFG.num_symbols - 1],
+            yticks=[a0, a0 + n - 1],
+        )
+        ax.grid(False)
+        matlab_axes(ax)
+        ax.tick_params(pad=1.5, labelleft=i == 0, length=1.5)
+        ax.set_title(name.replace(" ", "\n", 1), pad=2, fontsize=8, linespacing=1.0)
+        if i == 0:
+            ax.set_ylabel("PRB", labelpad=1, fontsize=8)
+    fig.text(left / width, 0.075 / height, "OFDM symbol", va="center", fontsize=8)
+    handles = [
+        Patch(facecolor=MARKED, label="Jammed"),
+        Patch(facecolor=DMRS_CELL, edgecolor="#A0A0A0", lw=0.4, label="DMRS"),
+        Line2D([], [], color="k", lw=0.7, ls="--", label="Edge of the allocation"),
+    ]
+    boxed_legend(
+        fig,
+        handles,
+        loc="center right",
+        bbox_to_anchor=(1.0, 0.075 / height),
+        ncols=3,
+        borderaxespad=0.1,
+        borderpad=0.2,
+        handlelength=1.3,
+        handletextpad=0.4,
+        columnspacing=0.8,
+    )
+    caption = (
+        f"The attacks of the paper on one slot, with the UE on PRBs {a0} to {a0 + n - 1} and the "
+        f"DMRS on symbol {CFG.dmrs_symbol}. The hopping jammer draws a new block of PRBs in every "
+        "symbol, and the pulsed jammer keeps its block but transmits in about half of the symbols."
     )
     return fig, caption
 
@@ -1898,7 +1983,6 @@ def pilot_steps(jsr_db: float = 6.0, snr_db: float = 15.0):
     in four panels across the page that follow the receiver's steps: the LS values and their
     smooth fit, why the fit misses jamming, the residual of each PRB that sets the weights, and
     the channel estimate with every pilot alike and with the weights."""
-    from matplotlib.lines import Line2D
 
     a0, n = ALLOC
     ex = _pilot_weight_example(jsr_db, snr_db)
@@ -2118,8 +2202,8 @@ def shrinkage_example(jsr_db: float = 9.0, seed: int = 7):
 # The attacks of the attack-map figure: (row title, jammer settings, attack)
 # (the pulsed row of v12 to v16 left in v17, see tag paper-v16)
 ATTACK_MAP_ROWS = (
-    ("Block,\npilot only", {}, "pilot"),
-    ("Hopping,\npilot + data", {"jammer_hopping": True}, "partial"),
+    ("Block,\npilot", {}, "pilot"),
+    ("Hopping,\nboth", {"jammer_hopping": True}, "partial"),
 )
 TEXT_WIDTH = 7.16  # IEEE two-column layout, both columns [inch]
 
@@ -2619,6 +2703,7 @@ FIGURES = {
     "system_views": system_views,
     "data_aided_passes": data_aided_passes,
     "attack_patterns": attack_patterns,
+    "attack_types": attack_types,
     "residual_explained": residual_explained,
     "constellations": constellations,
     "feature_distributions": feature_distributions,

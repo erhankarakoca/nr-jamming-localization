@@ -544,5 +544,18 @@ CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v23 figure res
     --out results/v23/figures/width_sweep
 ```
 
+**Attack types.** Every figure and Table I name an attack by its pattern (block, hopping, pulsed) and
+its target (pilot, data, both). `attack_types` draws each of them on one slot, from the masks of the
+simulator. The width figure shows the pulsed jammer in its third panel.
+
+```bash
+ln -sfn ../models results/v23/models
+CUDA_VISIBLE_DEVICES="" JAMLOC_RESULTS_DIR="$PWD/results/v23" uv run python -m jamloc.experiments.figures \
+    --unet all --only attack_types attack_maps                                   # Figs. 3 and 4
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.resolution sweep-v22 results/v11 \
+    --out results/v23/figures/resolution_sweep_known \
+    --known results/v11_known results/v11_genie                                  # Fig. 7
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
 `plan-v10.md` to `plan-v20.md` list what each revision of the paper adds.

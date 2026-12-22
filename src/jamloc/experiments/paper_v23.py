@@ -53,11 +53,11 @@ CASES = {
     "m64_9": (*paper_v11.QAM64, *BOTH, *AT_9),
     "m64_9hop": (*paper_v11.QAM64, *paper_v11.HOP, *BOTH, *AT_9),
 }
-# Panels of the figure: (case, attack, title), QPSK in the first two and 64-QAM in the third
+# Panels of the figure: (case, attack, title), all with QPSK
 PANELS = (
     ("q9", "pilot", "(a) Block, pilot"),
     ("q9", "partial", "(b) Block, both"),
-    ("m64_9hop", "partial", "(c) Hopping, both"),
+    ("q9_pulse", "partial", "(c) Pulsed, both"),
 )
 # Curves of the figure, in the styles of the other figures, with names that fit on one line
 CURVES = {
@@ -137,7 +137,7 @@ def numbers(root: Path) -> str:
     return "\n".join(lines)
 
 
-def figure(root: Path, out: Path, panels=PANELS, curves=CURVES, height: float = 1.45) -> None:
+def figure(root: Path, out: Path, panels=PANELS, curves=CURVES, height: float = 1.38) -> None:
     """BLER against the number of jammed PRBs, one panel per case, with 95% confidence bands."""
     data = bler(root)
     with paper_style():

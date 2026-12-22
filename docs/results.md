@@ -2884,8 +2884,8 @@ Table I only.
 
 ## 37. A jammer of any width (current U-Net)
 
-Every run behind Table I and Fig. 6 jams a block of 4 PRBs. A real jammer picks its own bandwidth, so
-`experiments.paper_v23` repeats the +9 dB attacks with blocks of 2 to 12 PRBs, where 12 PRBs are the
+Every run behind Table I and the JSR sweeps jams a block of 4 PRBs. A real jammer picks its own
+bandwidth, so `experiments.paper_v23` repeats the +9 dB attacks with blocks of 2 to 12 PRBs, where 12 PRBs are the
 whole allocation. Nothing in the receiver changes. It works on single PRBs and is not told the width,
 and the U-Net was trained on blocks whose width was drawn between 2 and 12 PRBs in every slot. Section
 22 has an older sweep with the U-Net trained on block jammers and QPSK only.

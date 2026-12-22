@@ -12,6 +12,7 @@ from jamloc.paths import REPO_ROOT
 
 MODEL_FREE = [
     "attack_patterns",
+    "attack_types",
     "residual_explained",
     "constellations",
     "shrinkage_example",
@@ -50,6 +51,33 @@ def test_model_free_figures(name):
     fig, caption = figures.FIGURES[name]()
     assert isinstance(fig, Figure) and fig.axes
     assert caption.count(". ") >= 1 and len(caption) > 120  # at least two real sentences
+
+
+def test_attack_types_draw_the_masks_of_the_simulator():
+    cells = {name: mask for name, mask in figures.attack_type_masks()}
+    dmrs, (first, size) = figures.CFG.dmrs_symbol, figures.ALLOC
+    symbols = {name: mask.any(axis=0) for name, mask in cells.items()}
+    assert symbols["Block, pilot"].nonzero()[0].tolist() == [dmrs]
+    assert not symbols["Block, data"][dmrs] and symbols["Block, data"].sum() == 13
+    assert symbols["Block, both"].all() and symbols["Hopping, both"].all()
+    assert 0 < symbols["Pulsed, both"].sum() < 14
+    # only the hopping jammer changes its PRBs, and every pilot is the whole allocation
+    for name, mask in cells.items():
+        blocks = {tuple(column.nonzero()[0]) for column in mask.T if column.any()}
+        assert (len(blocks) > 1) == (name == "Hopping, both")
+    assert cells["Every pilot"][:, dmrs].nonzero()[0].tolist() == list(range(first, first + size))
+
+
+def test_every_figure_and_table_i_use_the_names_of_the_attack_types():
+    from jamloc.experiments import paper_v14, paper_v23, resolution
+
+    names = {name for name, _ in figures.attack_type_masks()}
+    table = {row[-1] for row in paper_v14.TABLE_ROWS}
+    assert names <= table  # the table adds the hopping data attack and the first DMRS symbol
+    assert {name.replace("\n", " ") for name, *_ in figures.ATTACK_MAP_ROWS} <= names
+    sweep = [p for row in resolution.V21_LAYOUT for _, group in row for p in group]
+    for *_, title in [*sweep, *paper_v23.PANELS]:
+        assert title.split(") ", 1)[1] in names
 
 
 def test_main_writes_files_and_captions(tmp_path, monkeypatch):
