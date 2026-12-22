@@ -2881,3 +2881,43 @@ runs every point has errors, so the figure in the paper shows eight. In the pape
 is `figures/v22/resolution_sweep_known.pdf`, with the caption and text unchanged. Pointing the +P
 paragraph to Fig. 6 as well would add a line and unbalance the last page, so the text still cites
 Table I only.
+
+## 37. A jammer of any width (current U-Net)
+
+Every run behind Table I and Fig. 6 jams a block of 4 PRBs. A real jammer picks its own bandwidth, so
+`experiments.paper_v23` repeats the +9 dB attacks with blocks of 2 to 12 PRBs, where 12 PRBs are the
+whole allocation. Nothing in the receiver changes. It works on single PRBs and is not told the width,
+and the U-Net was trained on blocks whose width was drawn between 2 and 12 PRBs in every slot. Section
+22 has an older sweep with the U-Net trained on block jammers and QPSK only.
+
+BLER in percent for the baseline receiver / the U-Net map with shrinkage / the oracle map with the
+true jamming power and channel (+H), by the number of jammed PRBs.
+
+| Attack | 2 | 4 | 6 | 8 | 10 | 12 |
+| --- | --- | --- | --- | --- | --- | --- |
+| QPSK, block, pilot | 19.6 / 0.701 / 0.0521 | 42.2 / 2.69 / 0.0521 | 64.3 / 7.38 / 0.0521 | 77.9 / 15.8 / 0.0521 | 88.3 / 32 / 0.0521 | 93 / 51.2 / 0.0521 |
+| QPSK, block, data | 50.5 / 1.43 / 0.736 | 85.2 / 7.67 / 4.94 | 95.3 / 33.8 / 28.6 | 99.5 / 85.9 / 82.6 | 100 / 97.1 / 94.3 | 100 / 99.7 / 99.2 |
+| QPSK, block, both | 68 / 1.74 / 0.746 | 94 / 10.4 / 5.11 | 99.2 / 43.4 / 29.1 | 100 / 91.9 / 82 | 100 / 99.5 / 97.7 | 100 / 100 / 99.7 |
+| QPSK, hopping, data | 20 / 0.573 / 0.221 | 62.8 / 1.89 / 0.841 | 92.2 / 6.31 / 3.68 | 99.5 / 28.3 / 20.3 | 99.5 / 73.4 / 62.8 | 99.7 / 95.1 / 92.4 |
+| QPSK, hopping, both | 36.6 / 1.16 / 0.264 | 76.8 / 5.89 / 0.859 | 96.6 / 24.5 / 3.83 | 99.5 / 60.4 / 21.3 | 100 / 91.4 / 64.1 | 100 / 99 / 89.8 |
+| QPSK, pulsed, both | 32.1 / 0.861 / 0.231 | 64.8 / 3.17 / 0.716 | 84.4 / 9.74 / 2.13 | 93 / 28.5 / 7.13 | 96.9 / 50.4 / 20.5 | 98.7 / 70.1 / 40.2 |
+| 16-QAM, block, both | 97.7 / 3.41 / 1.85 | 100 / 27 / 19.7 | 100 / 96.6 / 91.9 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| 16-QAM, hopping, both | 84.1 / 2.1 / 0.521 | 99.2 / 17.8 / 2.78 | 100 / 63.5 / 17.6 | 100 / 97.9 / 81 | 100 / 100 / 99.5 | 100 / 100 / 100 |
+| 64-QAM, block, both | 97.7 / 2.45 / 1.27 | 100 / 22.2 / 14 | 100 / 95.6 / 83.3 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| 64-QAM, hopping, both | 88 / 1.7 / 0.306 | 99.7 / 17.9 / 1.65 | 100 / 63.5 / 12 | 100 / 98.4 / 65.4 | 100 / 100 / 99.5 | 100 / 100 / 100 |
+
+- **The gain covers every attack up to half of the allocation.** Up to 6 PRBs the receiver beats the
+  baseline in all ten cases, and the 95% interval of the paired difference excludes zero each time.
+- **Beyond that the data is lost, not the estimate.** With a block of 8 PRBs on pilots and data, +H
+  itself loses 82% of the blocks with QPSK. With 16-QAM and 64-QAM it already loses 92% and 83% at 6
+  PRBs. No receiver of this kind can win there.
+- **Pilot-only jamming is different.** The data stays clean, so the gain holds at every width, from
+  0.70 against 20% at 2 PRBs to 51 against 93% when every pilot is jammed.
+- **The oracle map stays close.** The U-Net map is within 3.5 points of it at every width, with the
+  largest gap under the pulsed jammer, and never worse than no map. Shrinkage without a map stays
+  within 2.8 points of the better of the PRB average and the cell estimate.
+- **Check.** The sweep ran on a GPU and so on other slots than Table I. Its 4-PRB column agrees with
+  Table I within the noise (80 values, root mean square z-score 0.91, largest 2.7).
+
+The full numbers are in `results/v23/numbers.md`. The 126 runs took about 25 minutes on an RTX 4070
+laptop GPU, six at a time.

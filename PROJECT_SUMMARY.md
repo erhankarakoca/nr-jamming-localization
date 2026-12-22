@@ -369,7 +369,7 @@ slot passes 0.61 million edge messages. The BLER results use the full solve.
 | SNR | 8 dB (QPSK), 15 dB (16-QAM), 18 dB (64-QAM) in the paper, where the baseline BLER is below 1% without jamming. Detection datasets draw SNR from 5 to 25 dB |
 | Channels | 3GPP TDL-C (300 ns) and TDL-A (100 ns) at 3.5 GHz, up to 3 m/s. Robustness tests with 1000 ns delay spread and 30 m/s |
 | Receiver assumptions | Known noise power (unless stated), $\tau_{\max} = 3\ \mu$s |
-| Jammer | Gaussian, a block of 4 PRBs in the paper (2 to 12 PRBs in the detection datasets), JSR from −15 to +10 dB in training and −9 to +9 dB in the BLER sweeps |
+| Jammer | Gaussian, a block of 4 PRBs in the paper, and 2 to 12 PRBs in its width sweep and in the detection datasets, JSR from −15 to +10 dB in training and −9 to +9 dB in the BLER sweeps |
 
 The proposal listed an FFT size of 512. The link is simulated per resource element on the
 288-subcarrier grid, so no time-domain FFT is modelled.

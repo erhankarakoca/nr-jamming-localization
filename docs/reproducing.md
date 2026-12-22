@@ -533,5 +533,16 @@ errors. That is too few for +H in the three cases where only the pilots are jamm
 it the full 160 batches per seed at every point. `--known` takes each reference from the last
 folder that holds it, so +H comes from `results/v11_genie` in those three panels.
 
+**Jammer width with the current U-Net.** Every run above jams 4 of the 12 scheduled PRBs. This
+sweep repeats the +9 dB attacks with blocks of 2 to 12 PRBs (section 37 of `results.md`). It uses a
+GPU if there is one, so its 4-PRB slots differ from those of Table I and check it independently.
+
+```bash
+uv run python -m jamloc.experiments.paper_v23 run results/v23 --parallel 6
+uv run python -m jamloc.experiments.paper_v23 numbers results/v23
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v23 figure results/v23 \
+    --out results/v23/figures/width_sweep
+```
+
 The plans behind each round of studies are in `plan-v2.md` to `plan-v6.md` and `review-v6.md`, and
 `plan-v10.md` to `plan-v20.md` list what each revision of the paper adds.
