@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jamming-Aware 5G NR Uplink Receivers with Per-Cell Power Estimates and Learned Attack Maps</title>
-  <meta name="description" content="A 5G NR uplink receiver that estimates the jamming power of every resource block in every OFDM symbol, weights its pilots without a threshold and can add a learned map of the attacked cells.">
+  <meta name="description" content="A 5G NR uplink receiver that keeps decoding when the pilots, the data or both are jammed. It estimates the jamming power of every resource block in every OFDM symbol, weights its pilots without a threshold and can add a learned map of the attacked cells.">
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="assets/js/nav.js"></script>
   <script type="module" src="assets/js/hero.js"></script>
@@ -29,9 +29,10 @@
   <div class="shell hero-grid">
     <div class="hero-text">
       <p class="kicker">5G NR uplink · jamming-aware receivers</p>
-      <h1 id="hero-heading">Follow the jammer, cell by cell.</h1>
-      <p class="lede">A jammer that hops between OFDM symbols breaks a standard uplink receiver. Ours
-        estimates the jamming power of every resource block in every symbol and keeps decoding.</p>
+      <h1 id="hero-heading">Decode through jamming, cell&nbsp;by&nbsp;cell.</h1>
+      <p class="lede">A jammer can hit the pilots, the data or both, and a standard uplink receiver
+        trusts whatever arrives. Ours estimates the jamming power of every resource block in every
+        symbol and keeps decoding, without being told which attack it faces.</p>
       <p class="paper-title"><span class="tag">Paper in preparation</span>Jamming-Aware 5G NR Uplink
         Receivers with Per-Cell Power Estimates and Learned Attack Maps</p>
       <p class="authors">Erhan Karakoca</p>
@@ -60,23 +61,24 @@
 <div id="story" class="shell story-intro">
   <p class="kicker">The story</p>
   <h2>Three things the receiver gets right</h2>
-  <p>Each chapter follows one simulated slot through the receivers of the paper, side by side like
-    the panels of a figure. What the jammer hit comes first, then each receiver with whether it
-    decodes the slot. The slots come from the demonstrator below, where you can try the other
-    jammers.</p>
+  <p>Each chapter takes one attack, on the data, on the pilots or on both, and follows one simulated
+    slot through the receivers of the paper, side by side like the panels of a figure. What the
+    jammer hit comes first, then each receiver with whether it decodes the slot. None of the
+    receivers shown is told which attack it faces. The slots come from the demonstrator below, where
+    you can try the other jammers.</p>
 </div>
 
-<section class="chapter shell" id="chapter-hop" aria-labelledby="chapter-hop-title"
+<section class="chapter shell" id="chapter-data" aria-labelledby="chapter-data-title"
   data-scenario="q_hop_data" data-select="nomap_prb nomap_shrink" data-plots="grid">
   <header class="chapter-head">
     <p class="kicker">Chapter 1 · the jamming power of every cell</p>
-    <h2 id="chapter-hop-title">A jammer that hops</h2>
+    <h2 id="chapter-data-title">A jammer on the data</h2>
   </header>
   <p class="chapter-lede">The user holds 12 resource blocks (PRBs) for one slot of 14 OFDM symbols,
     and one PRB in one symbol is a cell. Symbol 2 carries the pilots (DMRS), from which the receiver
-    estimates the channel, and the other symbols carry coded data. In every data symbol the jammer
-    hits four adjacent PRBs at a new random place, 9 dB above the user. A receiver that knows how
-    hard each cell was hit can tell the decoder which bits to doubt.</p>
+    estimates the channel, and the other symbols carry coded data. Here the jammer hits only the
+    data, 9 dB above the user, on four adjacent PRBs at a new random place in every symbol. A
+    receiver that knows how hard each cell was hit can tell the decoder which bits to doubt.</p>
   <div class="strip" aria-busy="true">
     <figure class="panel">
       <div class="panel-head"><h3>What the jammer hit</h3></div>
@@ -101,8 +103,9 @@
       <div class="panel-head"><h3>One value per cell</h3></div>
       <div class="panel-plot"></div>
       <figcaption><p>Our receiver estimates the excess power of each cell and pulls it towards the
-        mean of its PRB only as far as the spread of the estimates says. The hops stay where they
-        are, so the decoder doubts the jammed bits.</p></figcaption>
+        mean of its PRB only as far as the spread of the estimates says. Here they differ, so the
+        jammed cells stand out. When a jammer stays on its PRBs they agree and are
+        averaged.</p></figcaption>
     </figure>
   </div>
   <div class="strip-key"></div>
