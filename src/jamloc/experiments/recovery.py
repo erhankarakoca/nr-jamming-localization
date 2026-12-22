@@ -179,6 +179,9 @@ RECEIVERS = {
     # shrinkage with the map of the classical block test, which also tests the pilots
     "nomap_pw": (None, "cell"),
     "block_shrink": ("block_test", "soft"),
+    # The closest published receiver (Li et al., MILCOM 2012): a power test of every resource
+    # element, pilot erasure and LLRs for an unknown interference variance
+    "power_test": (None, "power"),
     # References that know what the receivers estimate (KNOWN)
     "true_power": ("true", "soft"),
     "genie": ("true", "soft"),
@@ -303,6 +306,7 @@ JAMMERS = {
     "pulsed": {"jammer_duty": 0.5},
     "hopping": {"jammer_hopping": True},
     "first_dmrs": {"jammer_dmrs": "first"},
+    "spoof": {"jammer_waveform": "dmrs"},  # sends the UE's pilot sequence, on the pilots only
 }
 STYLE = {
     "standard": {"label": "No protection", "color": "#000000", "marker": "x", "linestyle": ":"},
@@ -773,19 +777,26 @@ def simulate(
     link = JammedPUSCHLink(cfg)
     nest = noise_estimate != "true"
     detectors = {}
+    # with --receivers, only the detectors whose maps they use
+    needed = {RECEIVERS[rx][0] for rx in only} if only else set(DETECTORS)
     for det in DETECTORS:
+        if det not in needed:
+            continue
         if nest and det not in NEST_DETECTORS:
             continue  # never trained or calibrated on the estimated noise power
         if det == "fused_gen" and unet == "general" and not set(only or ()) & GEN_RECEIVERS:
             continue  # the p_r_e_* receivers already use the general U-Net
         if det in ON_REQUEST and not set(only or ()) & ON_REQUEST[det]:
             continue
-        val_split = NEST_DETECTORS[det] if nest else None
+        # The U-Net of paper v11 also runs on the estimated noise power, which it never saw in
+        # training. The nominal one was trained again for it.
+        nest_model = nest and not (det == "fused" and unet == "all")
+        val_split = NEST_DETECTORS[det] if nest_model else None
         if det in NO_MODEL:
             model = None
         elif det == "block_test":
             model = load(val_split or "val")  # its empirical nulls
-        elif nest:
+        elif nest_model:
             model = load_model(det, seed, data="nest")
         elif det == "fused":
             options, val_split = unet_source(unet)
@@ -824,10 +835,13 @@ def simulate(
         whole += RESOLUTION
         whole += tuple(DATA_AIDED)
         whole += ("gen_soft", "gen_shrink", "pr_shrink", "resnet_shrink", "block_shrink")
+        whole += ("power_test",)
         whole += tuple(KNOWN)
         cases.append(("pilot", True, whole))  # per PRB = exact here
     elif jammer == "first_dmrs":  # its data attack is the nominal one
         cases = [(attack, False, tuple(RECEIVERS)) for attack in ("pilot", "partial")]
+    elif jammer == "spoof":
+        cases = [("pilot", False, tuple(RECEIVERS)), ("pilot", True, tuple(RECEIVERS))]
     else:  # a pulsed or hopping pilot attack is the nominal one (it has a single OFDM symbol)
         cases = [(attack, False, tuple(RECEIVERS)) for attack in ("data", "partial")]
     # leave out receivers whose detector is not available (e.g. a model that was not trained)
@@ -839,6 +853,13 @@ def simulate(
         cases = [c for c in cases if c[2]]
     if attacks:
         cases = [c for c in cases if ("pilot_whole_allocation" if c[1] else c[0]) in attacks]
+    if replay is not None:
+        points = [
+            tuple(slot_key("pilot_whole_allocation" if whole else attack, jsr, "").split(";")[:2])
+            for attack, whole, _ in cases
+            for jsr in (jsr_dbs[:1] if attack == "none" else jsr_dbs)
+        ]
+        last = [point for point in points if point in replay[0]][-1]
     rows, slots = [], {}
     for attack, whole, receivers in cases:
         name = "pilot_whole_allocation" if whole else attack
@@ -864,7 +885,7 @@ def simulate(
                     receivers,
                     batches[point],
                     target_block_errors,
-                    fixed=True,
+                    fixed=point != last,  # nothing is drawn after the last point
                 )
             for rx, f in failed.items():
                 slots[slot_key(name, jsr, rx)] = f

@@ -530,3 +530,54 @@ def test_known_quantities_are_checked():
         rx(*args, decode=False, mode="soft", jam_var=jam_var[..., :12])
     with pytest.raises(ValueError, match="iterations"):
         rx(*args, mode="soft", jam_var=jam_var, channel=h_true, iterations=1)
+
+
+def test_power_test_receiver_erases_loud_pilots_and_bounds_loud_symbols():
+    # The receiver of Li et al. (MILCOM 2012): a resource element is loud if its power exceeds
+    # 3 (max |s|^2 + N0). Loud pilots are erased, loud data get the LLR of an unknown variance.
+    out = link(_scenario(PARTIAL, 9.0, 15.0, n=16))
+    rx = MapAwareReceiver(out.tx)
+    got = rx(out.y_alloc, out.no, None, decode=False, mode="power")
+    h_ls, pilot_sc, pilot_power = dmrs_ls(out.y_alloc, out.tx)
+    quiet = h_ls.abs() ** 2 * pilot_power <= 3 * (pilot_power + out.no[:, None])
+    assert 0 < quiet.float().mean() < 1
+    num_sc = out.y_alloc.shape[-1]
+    s2 = out.no / pilot_power
+    h_sc, _ = lmmse_interpolation(h_ls, pilot_sc, quiet, s2, num_sc, cfg.scs, cfg.tau_max)
+    assert torch.allclose(got["h_hat"][:, 0, 0, 0, 0, 0], h_sc)
+
+    sym, sc = data_positions(out.tx)
+    y = out.y_alloc[:, 0, 0, sym, sc]
+    loud = y.abs() ** 2 > 3 * (1 + out.no[:, None])  # QPSK symbols have unit energy
+    assert 0 < loud.float().mean() < 1
+    llr = got["llr"][:, 0, 0].reshape(len(y), -1, 2)
+    points = rx.demapper.constellation.points.to(y.device)  # labels 00, 01, 10, 11
+    inverse = 1 / (y[..., None] - h_sc[:, sc, None] * points).abs() ** 2
+    first = torch.log(inverse[..., 2] + inverse[..., 3]) - torch.log(
+        inverse[..., 0] + inverse[..., 1]
+    )
+    assert torch.allclose(llr[..., 0][loud], first[loud], rtol=1e-3, atol=1e-3)
+    # the other data keep the LLRs of the noise and the channel error alone
+    plain = rx.demapper(got["x_hat"][:, None, None], got["no_eff"][:, None, None])
+    plain = plain[:, 0, 0].reshape(len(y), -1, 2)
+    assert torch.allclose(llr[~loud], plain[~loud])
+
+
+def test_power_test_receiver_beats_unprotected_under_strong_jamming():
+    out = link(_scenario(DATA, 20.0, 15.0), decode=True)
+    protected = MapAwareReceiver(out.tx)(out.y_alloc, out.no, None, mode="power")
+    assert _bler(protected) < _bler(out.rx)
+
+
+def test_power_test_receiver_bounds_symbols_of_any_modulation():
+    import dataclasses
+
+    qam = dataclasses.replace(cfg, mcs_index=13)  # 16-QAM, whose largest symbol has energy 1.8
+    out = JammedPUSCHLink(qam)(_scenario(DATA, 12.0, 20.0, n=8))
+    rx = MapAwareReceiver(out.tx, qam)
+    got = rx(out.y_alloc, out.no, None, decode=False, mode="power")
+    sym, sc = data_positions(out.tx)
+    loud = out.y_alloc[:, 0, 0, sym, sc].abs() ** 2 > 3 * (1.8 + out.no[:, None])
+    plain = rx.demapper(got["x_hat"][:, None, None], got["no_eff"][:, None, None])
+    same = (got["llr"] == plain)[:, 0, 0].reshape(len(loud), -1, 4).all(-1)
+    assert torch.equal(same, ~loud)

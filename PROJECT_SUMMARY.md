@@ -20,7 +20,7 @@ given with it.
 | Reference receivers with true power and true channel | Complete (8 December 2026) |
 | Paper draft | Version 22, six pages, IEEE conference format, venue not yet chosen |
 | Project page with an interactive demonstrator | Online at <https://erhankarakoca.github.io/nr-jamming-localization/> |
-| Test suite | 365 tests (`uv run pytest`) |
+| Test suite | 371 tests (`uv run pytest`) |
 
 ---
 
@@ -90,7 +90,7 @@ support its map stage.
 2. Threshold-free pilot weighting in the LMMSE channel estimate, driven by the pilot residual
    outside the channel's delay subspace (jammed block of QPSK pilots, BLER from 21% to 3.4%).
 3. A compact U-Net attack map (66,553 parameters) that, unlike an EVM map, detects jammed pilots,
-   and lowers the BLER of shrinkage by a further 15 to 34 percentage points with 16-QAM and 64-QAM
+   and lowers the BLER of shrinkage by a further 13 to 33 percentage points with 16-QAM and 64-QAM
    when pilots and data are jammed.
 4. An exact null distribution of the pilot residual, which gives a constant false-alarm rate (CFAR)
    test, and its extension to decoded data symbols for localization after decoding.
@@ -345,7 +345,7 @@ slot passes 0.61 million edge messages. The BLER results use the full solve.
 | Environment | `uv` with a locked environment, the same code on CPU (macOS, Windows, Linux) and CUDA (Colab) |
 | Hardware | MacBook Pro M1 Pro (CPU runs, all figures, timing), Google Colab T4 and L4 GPUs, an RTX 4070 laptop GPU |
 | Reproducibility | Datasets and checkpoints are not committed. Scripts rebuild them from recorded seeds (`docs/reproducing.md`) |
-| Code | `src/jamloc/` (20 modules), `src/jamloc/experiments/` (30 experiment and figure scripts), 365 tests |
+| Code | `src/jamloc/` (20 modules), `src/jamloc/experiments/` (30 experiment and figure scripts), 371 tests |
 
 | Module | Role |
 | --- | --- |
@@ -423,21 +423,21 @@ The proposal listed an FFT size of 512. The link is simulated per resource eleme
   to 9.1 dB). The margin shrinks to 3.5 dB at 8 dB SNR and turns negative (−6.1 dB) at 5 dB, where
   the link has little margin of its own (§17.6).
 
-**Link level, BLER (%) at +9 dB JSR (paper Table I, `results/v14_known`).** QPSK at 8 dB SNR, one
+**Link level, BLER (%) at +9 dB JSR (paper Table I, `results/v24`).** QPSK at 8 dB SNR, one
 DMRS symbol unless stated, three seeds pooled.
 
-| Jammer, target | Baseline | No map, shrinkage | U-Net map | Oracle map | + true power | + true channel |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Block, pilot | 44.9 | 3.54 | 2.72 | 2.72 | 2.15 | 0.06 |
-| Block, data | 88.5 | 8.76 | 8.07 | 8.07 | 7.45 | 4.72 |
-| Block, pilot + data | 92.2 | 12.4 | 11.0 | 10.6 | 9.80 | 5.92 |
-| Hopping, data | 57.3 | 2.12 | 1.51 | 1.45 | 1.39 | 0.78 |
-| Hopping, pilot + data | 79.2 | 8.00 | 5.53 | 5.23 | 4.41 | 0.52 |
-| Pulsed, pilot + data (unseen) | 65.1 | 3.30 | 3.25 | 2.70 | 2.40 | 0.57 |
-| Every pilot | 90.1 | 52.1 | 49.3 | 48.6 | 43.6 | 0.17 |
-| Two DMRS, first DMRS only | 15.6 | 0.14 | 0.12 | 0.12 | 0.12 | 0.04 |
-| 16-QAM, hopping, pilot + data | 99.0 | 34.1 | 19.2 | 17.3 | 16.1 | 2.68 |
-| 64-QAM, hopping, pilot + data | 99.2 | 48.8 | 15.6 | 14.3 | 13.1 | 1.69 |
+| Jammer, target | Baseline | Li et al. (2012) | No map, shrinkage | U-Net map | Oracle map | + true power | + true channel |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Block, pilot | 44.9 | 29.8 | 3.54 | 2.72 | 2.72 | 2.15 | 0.06 |
+| Block, data | 88.5 | 66.4 | 8.76 | 8.07 | 8.07 | 7.45 | 4.72 |
+| Block, pilot + data | 92.2 | 67.2 | 12.4 | 11.0 | 10.6 | 9.80 | 5.92 |
+| Hopping, data | 57.3 | 16.9 | 2.12 | 1.51 | 1.45 | 1.39 | 0.78 |
+| Hopping, pilot + data | 79.2 | 47.5 | 8.00 | 5.53 | 5.23 | 4.41 | 0.52 |
+| Pulsed, pilot + data (unseen) | 65.1 | 29.4 | 3.30 | 3.25 | 2.70 | 2.40 | 0.57 |
+| Every pilot | 90.1 | 93.5 | 52.1 | 49.3 | 48.6 | 43.6 | 0.17 |
+| Two DMRS, first DMRS only | 15.6 | 0.42 | 0.14 | 0.12 | 0.12 | 0.12 | 0.04 |
+| 16-QAM, hopping, pilot + data | 99.0 | 91.4 | 34.1 | 19.2 | 17.3 | 16.1 | 2.68 |
+| 64-QAM, hopping, pilot + data | 99.2 | 93.8 | 48.8 | 15.6 | 14.3 | 13.1 | 1.69 |
 
 What the table and the JSR sweeps establish:
 
@@ -446,20 +446,23 @@ What the table and the JSR sweeps establish:
   hopping, one estimate per PRB fails on 60% of the blocks. When hopping also hits the pilots, even
   an oracle map that flags whole PRBs leaves the PRB average at 71% (`results/v14/numbers.md`), so
   pooling cells that receive different powers is the harm. Without any map, shrinkage stays within
-  2.3 percentage points of the oracle map under QPSK hopping.
+  2.8 percentage points of the oracle map under QPSK hopping.
 - **H2 holds unless every pilot is jammed.** Against a jammed block of pilots, the LMMSE
   interpolator alone lowers the BLER from 45% to 21% (it passes on about 26% of the jamming energy
   against 49% for the baseline estimator, §33), and the pilot weights bring it to 3.4%. With two
   DMRS symbols and a jammer on the first only, the weights favor the clean symbol and reach 0.13%.
-- **H3 holds.** With QPSK the U-Net map adds only 0.9 to 2.1 points and stays within half a point
-  of the oracle map. With pilots and data jammed it lowers the BLER of shrinkage by 15 to 16 points
-  with 16-QAM and 27 to 34 points with 64-QAM, and stays within 3 points of the oracle map at every
+- **H3 holds.** With QPSK the U-Net map adds only 0.8 to 2.5 points and stays within half a point
+  of the oracle map. With pilots and data jammed it lowers the BLER of shrinkage by 13 to 15 points
+  with 16-QAM and 28 to 33 points with 64-QAM, and stays within 3 points of the oracle map at every
   tested JSR. An EVM map raises the BLER under pilot-only block jamming by 17 points, and the block
   test fails on 25% under block pilot + data jamming. The U-Net map never does worse than no map.
 - **Power is estimated almost as well as it could be.** Knowing the true jamming power gains at
   most 0.8 points with QPSK and 2.3 with QAM (except when every pilot is jammed). Knowing the
   channel gains up to 13 points under QAM hopping and 21 to 43 points when every pilot is jammed.
-  The channel estimate under jammed pilots, not the power estimate, limits the receiver.
+  The channel estimate under jammed pilots costs more than the power estimate. With only a block of
+  data jammed, the lost data dominate (4.7% with the true channel against 8.1%).
+- **It beats the closest published receiver** (Li et al., a power test on every resource element) in
+  every row, for example 1.5 to 11% against 17 to 67% with QPSK unless every pilot is jammed (§38).
 - **Data-aided passes** cut the BLER when every pilot is jammed, from 39.3% to 24.4% at +9 dB and
   15 dB SNR (U-Net map) and from 50.9% to 31.1% at 8 dB, within 0.3 points of the oracle map (§21).
 - **Localization after decoding** keeps its 1% design false-alarm rate on every grid and reaches F1
@@ -504,7 +507,8 @@ Ordered by how much each limits the current results.
 5. **Delay spread beyond $\tau_{\max}$ and mobility.** A 1000 ns delay spread inflates the residual
    (62.9% false alarms at the 1% level, §23), and recovery assumes a channel constant over the slot.
    The next step is an adaptive $\tau_{\max}$ per UE and time-varying channel estimation.
-6. **Harder or unseen jammers.** Multi-tone jammers (U-Net F1 0.77, exact post-decoding tests
+6. **Harder or unseen jammers.** A jammer that sends the pilot sequence on 4 PRBs leaves a gain of
+   only 5 points (56% against 61% BLER, §38). Multi-tone jammers (U-Net F1 0.77, exact post-decoding tests
    0.59), pilot spoofing (U-Net F1 0.03), and jammers that cover most of the allocation (38% BLER
    with 8 of 12 PRBs jammed at +3 dB, §22) remain weak points.
 7. **Real-time operation.** The U-Net exceeds the 0.5 ms slot on one CPU core, and the end-to-end

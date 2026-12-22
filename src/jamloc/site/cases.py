@@ -45,7 +45,7 @@ class Case:
         return tuple(dict.fromkeys((*NOMINAL, *self.decode_maps)))
 
     def config(self):
-        options = {"jammer_waveform": "dmrs"} if self.jammer == "spoof" else JAMMERS[self.jammer]
+        options = JAMMERS[self.jammer]
         return SimConfig(noise_estimate=self.noise_estimate, **options)
 
 

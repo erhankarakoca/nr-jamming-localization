@@ -45,6 +45,8 @@ ARMS = (*paper_v11.ALL, "lmmse", "nomap_pw")
 # the power and the channel costs (added after v22, decoded on the same slots as the rest)
 KNOWN = ("true_power", "genie")
 ARMS = (*ARMS, *KNOWN)
+# The closest published receiver, added after the review of v22 on the same slots
+ARMS = (*ARMS, "power_test")
 QPSK_ARMS = (*ARMS, "block_shrink")
 # case of paper_v11 (same options): receivers
 CASES = {
@@ -59,6 +61,18 @@ CASES["d2_9_first"] = ((*D2, "--jammer", "first_dmrs", "--attacks", "pilot", "--
 CASES["d2_9_both"] = ((*D2, "--attacks", "partial", "--jsr-db", "9"), ARMS)
 CASES["d2_9_hop"] = ((*D2, "--jammer", "hopping", "--attacks", "partial", "--jsr-db", "9"), ARMS)
 CASES["d2_9_whole"] = ((*D2, "--attacks", "pilot_whole_allocation", "--jsr-db", "9"), ARMS)
+# Two limits the text states: a jammer that sends the pilot sequence itself, which looks like a
+# second channel, and the noise power estimated in every slot from the empty DMRS comb
+LIMIT_ARMS = ("standard", "power_test", "lmmse", "nomap_pw", "nomap_shrink", "p_r_e_shrink")
+LIMIT_ARMS += ("true_shrink",)
+SPOOF = ("--jammer", "spoof", "--jsr-db", "9", "--target-block-errors", "700")
+NOISE = ("--noise-estimate", "comb", "--jsr-db", "9", "--attacks", "pilot", "data", "partial")
+NOISE += ("pilot_whole_allocation",)
+LIMITS = {
+    "q9_spoof": ((*paper_v11.QPSK, *SPOOF), LIMIT_ARMS),
+    "q9_noise": ((*paper_v11.QPSK, *NOISE), LIMIT_ARMS),
+}
+CASES.update(LIMITS)
 # Differences the text may quote: (receiver, reference), those of v11 first
 PAIRS = (
     *paper_v11.PAIRS,
@@ -76,6 +90,8 @@ PAIRS = (
     ("genie", "true_power"),
     ("genie", "true_shrink"),
     ("p_r_e_shrink", "genie"),
+    ("nomap_shrink", "power_test"),
+    ("p_r_e_shrink", "power_test"),
 )
 # Table III of the paper: (case, attack, JSR as the CSV writes it, group, row label), and the
 # receivers of its columns (the last two from the runs that add KNOWN to an earlier run)
@@ -97,7 +113,8 @@ TABLE_ROWS = (
     ("m64_9", "partial", "9.0", "64-QAM", "Block, both"),
     ("m64_9hop", "partial", "9.0", "64-QAM", "Hopping, both"),
 )
-TABLE_COLUMNS = (*ATTRIBUTION, "evm_shrink", "block_shrink", "p_r_e_shrink", "true_shrink", *KNOWN)
+TABLE_COLUMNS = ("standard", "power_test", *ATTRIBUTION[1:], "evm_shrink", "p_r_e_shrink")
+TABLE_COLUMNS += ("true_shrink", *KNOWN)
 # Groups whose name is too wide for the first column: its lines, one per row
 GROUP_LINES = {"QPSK, 2 DMRS": ("QPSK,", "2 DMRS")}
 

@@ -264,8 +264,8 @@ uv run python -m jamloc.experiments.figures --only jamming_estimates
 nominal, general and no-long-delay U-Nets with three seeds and evaluates them on eight test grids.
 The decoding runs then put the general U-Net's map next to no map, the nominal U-Net and the true
 map. These runs pass `--unet nominal`, so the `p_r_e_*` receivers use the nominal U-Net and the
-`gen_*` receivers use the general one. The recovery script loads every detector, so the nominal
-U-Net without the residual must be trained too.
+`gen_*` receivers use the general one. With `--receivers` the recovery script loads only the
+detectors those receivers use.
 
 ```bash
 uv run python -m jamloc.experiments.general_training --seeds 0 1 2
@@ -542,6 +542,21 @@ uv run python -m jamloc.experiments.paper_v23 run results/v23 --parallel 6
 uv run python -m jamloc.experiments.paper_v23 numbers results/v23
 CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v23 figure results/v23 \
     --out results/v23/figures/width_sweep
+```
+
+**The closest published receiver, and two limits.** `power_test` is the receiver of Li et al.
+(MILCOM 2012), added to the slots of Table I as the references were (section 38 of `results.md`).
+The oracle map is decoded again as a control. `q9_spoof` has a jammer that sends the pilot
+sequence, and `q9_noise` estimates the noise power in every slot.
+
+```bash
+cp -r results/v14_known results/v24
+CASES="q9 q9_hop q9_pulse q9_whole m16_9 m16_9hop m64_9 m64_9hop d2_9 d2_9_first d2_9_both d2_9_hop d2_9_whole"
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v14 run results/v24 \
+    --cases $CASES --receivers true_shrink power_test --parallel 18
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v14 run results/v24 \
+    --cases q9_spoof q9_noise --parallel 6
+uv run python -m jamloc.experiments.paper_v14 table results/v24                  # Table I
 ```
 
 **Attack types.** Every figure and Table I name an attack by its pattern (block, hopping, pulsed) and

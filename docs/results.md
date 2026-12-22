@@ -2921,3 +2921,73 @@ true jamming power and channel (+H), by the number of jammed PRBs.
 
 The full numbers are in `results/v23/numbers.md`. The 126 runs took about 25 minutes on an RTX 4070
 laptop GPU, six at a time.
+
+## 38. The closest published receiver, and two limits
+
+**Receiver.** `power_test` is the receiver of Li et al. (MILCOM 2012), mode `"power"` of
+`MapAwareReceiver`. A resource element is loud if its power exceeds 3 (max |s|^2 + N0), the threshold
+of their Table II, with the pilot energy in place of max |s|^2 on a pilot. Loud pilots are erased.
+Loud data symbols get their LLR for an interference variance that is unknown (their equation 8). Two
+things differ from their paper. The channel comes from our LMMSE interpolator, which helps it, and
+there is no decision feedback. In one-seed trials with QPSK, thresholds of 2, 3 and 5 gave 33, 28
+and 27% under a block on the pilots, 61, 60 and 69% on the data, and 14, 18 and 29% under data
+hopping, so 3 is close to the best choice.
+
+**Runs.** `results/v24` is a copy of `results/v14_known` with this receiver decoded on the same slots.
+The oracle map was decoded again and reproduced its counts in every run.
+
+BLER (%) at +9 dB JSR, three seeds pooled.
+
+| Case | Attack | Baseline | Li et al. | No map, shrinkage | U-Net map |
+| --- | --- | ---: | ---: | ---: | ---: |
+| QPSK | Block, pilot | 44.9 | 29.8 | 3.54 | 2.72 |
+| QPSK | Block, data | 88.5 | 66.4 | 8.76 | 8.07 |
+| QPSK | Block, both | 92.2 | 67.2 | 12.4 | 11.0 |
+| QPSK | Hopping, data | 57.3 | 16.9 | 2.12 | 1.51 |
+| QPSK | Hopping, both | 79.2 | 47.5 | 8.00 | 5.53 |
+| QPSK | Pulsed, both | 65.1 | 29.4 | 3.30 | 3.25 |
+| QPSK | Every pilot | 90.1 | 93.5 | 52.1 | 49.3 |
+| QPSK, 2 DMRS | Block, pilot | 36.2 | 16.4 | 1.51 | 1.29 |
+| QPSK, 2 DMRS | 1st DMRS | 15.6 | 0.42 | 0.14 | 0.12 |
+| QPSK, 2 DMRS | Block, both | 91.4 | 56.9 | 7.85 | 6.97 |
+| QPSK, 2 DMRS | Hopping, both | 79.9 | 24.0 | 2.26 | 1.81 |
+| QPSK, 2 DMRS | Every pilot | 92.2 | 82.3 | 30.3 | 27.9 |
+| 16-QAM | Block, both | 99.5 | 99.2 | 39.5 | 26.1 |
+| 16-QAM | Hopping, both | 99.0 | 91.4 | 34.1 | 19.2 |
+| 64-QAM | Block, both | 100 | 100 | 50.5 | 22.9 |
+| 64-QAM | Hopping, both | 99.2 | 93.8 | 48.8 | 15.6 |
+
+- Our receiver has the lower BLER in every row, with or without the map.
+- The test looks at one resource element at a time. With the UE and the jammer in Rayleigh fading,
+  45% of the jammed QPSK symbols stay below the threshold at +9 dB, 58% with 16-QAM at 15 dB SNR and
+  65% with 64-QAM at 18 dB SNR (Monte Carlo of the scalar model, 4 million draws). About 5% of the
+  clean ones exceed it with QPSK.
+
+**A jammer that sends the pilot sequence** (`q9_spoof`, QPSK, +9 dB JSR, 700 block errors per
+seed). It adds a second channel to the LS values, which the residual cannot see (section 16).
+
+| Attack | Baseline | Li et al. | No map, shrinkage | U-Net map | Oracle map |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Block of 4 PRBs | 61.4 | 46.5 | 61.3 | 56.3 | 53.1 |
+| Every pilot | 89.9 | 98.4 | 90.1 | 90.1 | 90.0 |
+
+On a block of 4 PRBs the U-Net map gains only 5.1 points on the baseline, and the power test does
+better by 9.8, because it erases strong pilots of any origin. No receiver helps when the whole
+allocation is attacked.
+
+**Noise power estimated in every slot** (`q9_noise`, QPSK, from the empty DMRS comb). The U-Net keeps
+the threshold set with the known noise power. BLER in percent, estimated / known.
+
+| Attack | Baseline | No map, shrinkage | U-Net map |
+| --- | ---: | ---: | ---: |
+| Block, pilot | 43.1 / 44.9 | 4.35 / 3.54 | 3.75 / 2.72 |
+| Block, data | 87.8 / 88.5 | 8.84 / 8.76 | 8.41 / 8.07 |
+| Block, both | 94.5 / 92.2 | 14.9 / 12.4 | 14.0 / 11.0 |
+| Every pilot | 99.0 / 90.1 | 99.0 / 52.1 | 99.0 / 49.3 |
+
+The gain stays under block attacks. When every pilot is jammed, the jammer also fills the empty comb
+and raises the noise estimate, and every receiver fails.
+
+**Quoted gains.** The text now quotes differences of the pooled BLERs, as the table prints them. It
+used to quote paired differences, which rest on fewer slots and differ from the table by up to 2.4
+points. The paired intervals still decide whether a gain is quoted.

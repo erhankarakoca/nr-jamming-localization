@@ -42,6 +42,14 @@ linear interpolation) only in the interpolator.
 multiplied by the mean residual over the allocation on its own DMRS symbol, and the mean excess
 energy over all data symbols of the slot is added to the variance of every data symbol.
 
+**power** (no map): the receiver of Li et al. (MILCOM 2012), the closest published one. A resource
+element is loud if its received power exceeds ``POWER_TEST (max |s|^2 + N0)``, with the largest
+symbol energy of the constellation, or the pilot energy on a pilot. Loud pilots are erased. Loud
+data symbols get the LLR of an interference variance that is unknown and estimated separately for
+every symbol hypothesis (their equation 8), and all other data symbols the usual LLR. The channel
+is interpolated with the same LMMSE filter as in the other modes, not linearly as in their paper,
+and there is no decision feedback.
+
 Why LMMSE and not a least-squares fit: dropping a block of pilots leaves a gap, and a plain fit
 across the gap amplifies the noise enormously. LMMSE also gives an error variance for every
 subcarrier. Where the gap is wider than the channel's coherence bandwidth, that variance
@@ -203,7 +211,10 @@ def lmmse_lowrank(
     return h_hat, err_var.clamp(0, 1).to(device=device, dtype=torch.float32)
 
 
-MODES = ("hard", "soft", "dmrs", "lmmse", "slot", "cell")
+MODES = ("hard", "soft", "dmrs", "lmmse", "slot", "cell", "power")
+# Threshold of the power mode, relative to the mean received power for a unit channel gain (Table
+# II of Li et al.). A clean pilot exceeds it with probability exp(-3), about 5%.
+POWER_TEST = 3.0
 
 
 def cell_threshold(num_re: int, alpha: float) -> float:
@@ -332,7 +343,7 @@ class MapAwareReceiver(Block):
         channel: torch.Tensor | None = None,
     ):
         """``mode``: ``"hard"``, ``"soft"`` (both use ``cells``), or ``"dmrs"``, ``"lmmse"``,
-        ``"slot"``, ``"cell"`` (no map, ``cells`` is ignored). ``iterations``: data-aided passes
+        ``"slot"``, ``"cell"``, ``"power"`` (no map, ``cells`` is ignored). ``iterations``: data-aided passes
         after the first decoding (they need ``decode``). With ``history=True``, return a list of
         pass records starting with that first attempt. Each contains ``h_sc`` and
         ``err_var`` on the first DMRS symbol, ``x_hat``, ``llr``, and the
@@ -686,6 +697,9 @@ class MapAwareReceiver(Block):
             flagged = cells[:, :, self.dmrs_symbols].transpose(1, 2)  # [B, num_dmrs, n]
         if mode == "hard":
             clean = ~flagged[:, pilot_dmrs, pilot_prb]
+        elif mode == "power":  # every pilot has the same energy
+            received = h_ls.abs() ** 2 * pilot_power
+            clean = received <= POWER_TEST * (pilot_power + no[:, None])
         elif mode != "lmmse":
             r = dmrs_residuals(h_ls, pilot_sc, no, pilot_power, cfg, num_dmrs).clamp_min(1)
             if mode == "slot":  # one allocation-wide level per DMRS symbol
@@ -805,6 +819,16 @@ class MapAwareReceiver(Block):
         elif mode == "lmmse":
             llr = self.demapper(x_hat, no_eff)
             extra = torch.zeros_like(x_hat[:, 0, 0].real)
+        elif mode == "power":
+            llr = self.demapper(x_hat, no_eff)
+            y_d = y[:, 0, 0, self.data_sym, self.data_sc]
+            points = self.demapper.constellation.points.to(y.device)
+            largest = (points.abs() ** 2).max()
+            loud = y_d.abs() ** 2 > POWER_TEST * (largest + no[:, None])
+            robust = self._unknown_variance_llr(y_d, h_sc[:, self.data_sc], points)
+            loud_bits = loud.repeat_interleave(bits, dim=1)[:, None, None, :]
+            llr = torch.where(loud_bits, robust[:, None, None, :], llr)
+            extra = torch.where(loud, math.inf, 0.0)
         else:
             if self._jam_var is not None:  # known: the true jamming power of every data symbol
                 extra = self._jam_var[:, self.data_sym, self.data_sc]
@@ -818,6 +842,24 @@ class MapAwareReceiver(Block):
             no_eff = no_eff + (extra / h2)[:, None, None, :]
             llr = self.demapper(x_hat, no_eff)
         return x_hat, no_eff, llr, extra
+
+    @staticmethod
+    def _unknown_variance_llr(y_d, h_d, points):
+        """LLRs ``[B, num_data * bits]`` of symbols hit by interference of unknown variance.
+
+        For every candidate symbol ``s``, the variance that makes ``y`` most likely is
+        ``|y - h s|^2``, and the likelihood is then proportional to ``1 / |y - h s|^2``. The LLR
+        of a bit compares the sums of these over the symbols whose label has a 1 and a 0 there
+        (Li et al., equation 8, with Sionna's sign)."""
+        bits = int(math.log2(len(points)))
+        distance = (y_d[..., None] - h_d[..., None] * points).abs() ** 2
+        likelihood = 1 / distance.clamp_min(1e-12)  # [B, num_data, num_points]
+        index = torch.arange(len(points), device=points.device)
+        llr = []
+        for i in range(bits):  # the first bit of a label is the most significant one
+            one = (index >> (bits - 1 - i)) & 1 == 1
+            llr.append(likelihood[..., one].sum(-1).log() - likelihood[..., ~one].sum(-1).log())
+        return torch.stack(llr, dim=-1).flatten(1)
 
     def _data_aided(self, y, no, h_ls, pilot_sc, clean, pilot_var, h_hat, mean, var, extra):
         """LMMSE channel estimate from the pilots and the data cells, whose symbols are known only

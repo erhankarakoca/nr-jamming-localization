@@ -136,6 +136,7 @@ def test_recovery_script_runs(tmp_path, monkeypatch):
         "true_shrink",
         "cell_shrink",
         "block_shrink",  # the classical map of paper v14
+        "power_test",  # the closest published receiver
         "true_power",  # the true map with its true jamming power
         "genie",  # ... and the true channel
         *recovery.DATA_AIDED,
@@ -346,7 +347,8 @@ def test_general_unet_without_val_gen_names_the_command(tmp_path, monkeypatch):
 
 def test_general_unet_is_loaded_once_unless_gen_receivers_are_asked_for(tmp_path, monkeypatch):
     # With --unet general the p_r_e_* receivers already use the general U-Net, so the gen_*
-    # receivers would repeat them: their detector is only loaded when they are asked for
+    # receivers would repeat them: their detector is only loaded when they are asked for. Naming
+    # the receivers loads only the detectors they use
     from jamloc.experiments import recovery
 
     class Loaded(Exception):
@@ -361,7 +363,7 @@ def test_general_unet_is_loaded_once_unless_gen_receivers_are_asked_for(tmp_path
     monkeypatch.setattr(recovery, "checkpoint_path", lambda *a, **k: Path(__file__))
     monkeypatch.setattr(recovery, "val_threshold", lambda *args, **kwargs: 0.0)
     monkeypatch.setattr(recovery, "seed_everything", stop)
-    for only, expected in ((None, 1), (["gen_soft"], 2)):
+    for only, expected in ((None, 1), (["gen_soft"], 1), (["gen_soft", "p_r_e_soft"], 2)):
         calls = []
 
         def record(variant, seed=0, calls=calls, **options):

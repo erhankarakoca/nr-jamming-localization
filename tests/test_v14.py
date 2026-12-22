@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from jamloc.experiments import paper_v14
-from jamloc.experiments.recovery import KNOWN, OPTIONS, RECEIVERS
+from jamloc.experiments.recovery import JAMMERS, KNOWN, OPTIONS, RECEIVERS
 
 
 def test_new_receivers():
@@ -15,13 +15,23 @@ def test_new_receivers():
     assert OPTIONS["block_shrink"] == OPTIONS["evm_shrink"]
 
 
+def test_power_test_receiver():
+    # the closest published receiver: no map, its own test of every resource element
+    assert RECEIVERS["power_test"] == (None, "power")
+    assert "power_test" in paper_v14.TABLE_COLUMNS
+    for _, receivers in paper_v14.CASES.values():
+        assert "power_test" in receivers
+    assert ("p_r_e_shrink", "power_test") in paper_v14.PAIRS
+
+
 def test_receivers_that_know_the_jamming_power_and_the_channel():
     # The oracle map, then also its jamming power, then also the channel: one estimate fewer at
     # each step, on the same receiver
     assert RECEIVERS["true_power"] == RECEIVERS["genie"] == RECEIVERS["true_shrink"]
     assert KNOWN == {"true_power": ("jam_var",), "genie": ("jam_var", "channel")}
-    for _, receivers in paper_v14.CASES.values():
-        assert {"true_shrink", "true_power", "genie"} <= set(receivers)
+    for case, (_, receivers) in paper_v14.CASES.items():
+        known = {"true_shrink", "true_power", "genie"}
+        assert case in paper_v14.LIMITS or known <= set(receivers)
     steps = {("true_power", "true_shrink"), ("genie", "true_power"), ("p_r_e_shrink", "genie")}
     assert steps <= set(paper_v14.PAIRS)
     # the table ends with the same steps: the oracle map, its true power, the true channel
@@ -49,8 +59,40 @@ def test_known_receivers_leave_the_slots_unchanged():
     assert counts["genie"][2] < counts["true_shrink"][2]
 
 
+def test_limit_cases():
+    # a jammer that sends the pilot sequence itself, and a noise power estimated in every slot
+    spoof, receivers = paper_v14.CASES["q9_spoof"]
+    assert spoof[spoof.index("--jammer") + 1] == "spoof"
+    assert JAMMERS["spoof"] == {"jammer_waveform": "dmrs"}
+    noise, same = paper_v14.CASES["q9_noise"]
+    assert noise[noise.index("--noise-estimate") + 1] == "comb"
+    assert receivers == same == paper_v14.LIMIT_ARMS
+    assert {"standard", "power_test", "nomap_shrink", "p_r_e_shrink"} <= set(receivers)
+    table = {row[0] for row in paper_v14.TABLE_ROWS}
+    assert not table & set(paper_v14.LIMITS)
+
+
+def test_limit_cases_simulate(tmp_path, monkeypatch):
+    # the spoofing jammer attacks the pilots only, and neither case needs a detector's data
+    from jamloc.experiments import recovery
+
+    monkeypatch.setenv("JAMLOC_RESULTS_DIR", str(tmp_path / "results"))
+    monkeypatch.setenv("JAMLOC_DATA_DIR", str(tmp_path / "data"))
+    small = ["--channel", "C", "--batch-size", "4", "--max-mc-iter", "1"]
+    for case in paper_v14.LIMITS:
+        options, _ = paper_v14.CASES[case]
+        recovery.main([*small, *options, "--receivers", "standard", "nomap_shrink"])
+    rows = recovery._read_rows(tmp_path / "results/recovery/recovery_C_spoof_snr8.csv")
+    assert {r["attack"] for r in rows} == {"pilot", "pilot_whole_allocation"}
+    rows = recovery._read_rows(tmp_path / "results/recovery/recovery_C_snr8_nest.csv")
+    assert {r["noise_estimate"] for r in rows} == {"comb"}
+    assert {"data", "partial"} <= {r["attack"] for r in rows}
+
+
 def test_cases():
-    for options, receivers in paper_v14.CASES.values():
+    for case, (options, receivers) in paper_v14.CASES.items():
+        if case in paper_v14.LIMITS:  # quoted in the text only
+            continue
         assert all(rx in RECEIVERS for rx in receivers)
         # every comparison of the attribution is decoded on the same slots
         assert set(paper_v14.ATTRIBUTION) <= set(receivers)
@@ -119,7 +161,7 @@ def test_two_dmrs_rows():
         options, receivers = paper_v14.CASES[case]
         assert "--dmrs2" in options and options[:2] == paper_v14.paper_v11.QPSK
         assert attack in options[options.index("--attacks") + 1 :] and jsr == "9.0"
-        assert set(paper_v14.TABLE_COLUMNS) - {"block_shrink"} <= set(receivers)
+        assert set(paper_v14.TABLE_COLUMNS) <= set(receivers)
     first = paper_v14.CASES[rows[1][0]][0]
     assert first[first.index("--jammer") + 1] == "first_dmrs"
 
