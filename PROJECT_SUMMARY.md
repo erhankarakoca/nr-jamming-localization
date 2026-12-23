@@ -20,7 +20,7 @@ given with it.
 | Reference receivers with true power and true channel | Complete (8 December 2026) |
 | Paper draft | Version 22, six pages, IEEE conference format, venue not yet chosen |
 | Project page with an interactive demonstrator | Online at <https://erhankarakoca.github.io/nr-jamming-localization/> |
-| Test suite | 371 tests (`uv run pytest`) |
+| Test suite | 374 tests (`uv run pytest`) |
 
 ---
 
@@ -345,7 +345,7 @@ slot passes 0.61 million edge messages. The BLER results use the full solve.
 | Environment | `uv` with a locked environment, the same code on CPU (macOS, Windows, Linux) and CUDA (Colab) |
 | Hardware | MacBook Pro M1 Pro (CPU runs, all figures, timing), Google Colab T4 and L4 GPUs, an RTX 4070 laptop GPU |
 | Reproducibility | Datasets and checkpoints are not committed. Scripts rebuild them from recorded seeds (`docs/reproducing.md`) |
-| Code | `src/jamloc/` (20 modules), `src/jamloc/experiments/` (30 experiment and figure scripts), 371 tests |
+| Code | `src/jamloc/` (20 modules), `src/jamloc/experiments/` (30 experiment and figure scripts), 374 tests |
 
 | Module | Role |
 | --- | --- |
@@ -451,11 +451,13 @@ What the table and the JSR sweeps establish:
   interpolator alone lowers the BLER from 45% to 21% (it passes on about 26% of the jamming energy
   against 49% for the baseline estimator, §33), and the pilot weights bring it to 3.4%. With two
   DMRS symbols and a jammer on the first only, the weights favor the clean symbol and reach 0.13%.
-- **H3 holds.** With QPSK the U-Net map adds only 0.8 to 2.5 points and stays within half a point
-  of the oracle map. With pilots and data jammed it lowers the BLER of shrinkage by 13 to 15 points
-  with 16-QAM and 28 to 33 points with 64-QAM, and stays within 3 points of the oracle map at every
-  tested JSR. An EVM map raises the BLER under pilot-only block jamming by 17 points, and the block
-  test fails on 25% under block pilot + data jamming. The U-Net map never does worse than no map.
+- **H3 holds.** With QPSK and one DMRS symbol, the U-Net map gains only 0.8 to 2.5 points under block
+  and hopping attacks that hit the pilots. With QPSK it stays within 0.7 points of the oracle map.
+  With pilots and data jammed it lowers the BLER of shrinkage by 13 to 15 points with 16-QAM and 28
+  to 33 points with 64-QAM, and stays within 3 points of the oracle map at every tested JSR. An EVM
+  map raises the BLER under pilot-only block jamming by 17 points, and the block test fails on 25%
+  under block pilot + data jamming. In Table I the U-Net map never does worse than shrinkage without
+  a map.
 - **Power is estimated almost as well as it could be.** Knowing the true jamming power gains at
   most 0.8 points with QPSK and 2.3 with QAM (except when every pilot is jammed). Knowing the
   channel gains up to 13 points under QAM hopping and 21 to 43 points when every pilot is jammed.
@@ -463,6 +465,9 @@ What the table and the JSR sweeps establish:
   data jammed, the lost data dominate (4.7% with the true channel against 8.1%).
 - **It beats the closest published receiver** (Li et al., a power test on every resource element) in
   every row, for example 1.5 to 11% against 17 to 67% with QPSK unless every pilot is jammed (§38).
+- **Measuring the jamming on the DMRS only is not enough.** A receiver that gives all data of a PRB
+  the jamming power of its DMRS comes close under a QPSK block jammer on pilots and data (16% against
+  11%), but it loses 87% of the blocks when only the data are jammed and 57 to 80% under hopping (§39).
 - **Data-aided passes** cut the BLER when every pilot is jammed, from 39.3% to 24.4% at +9 dB and
   15 dB SNR (U-Net map) and from 50.9% to 31.1% at 8 dB, within 0.3 points of the oracle map (§21).
 - **Localization after decoding** keeps its 1% design false-alarm rate on every grid and reaches F1

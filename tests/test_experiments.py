@@ -137,6 +137,7 @@ def test_recovery_script_runs(tmp_path, monkeypatch):
         "cell_shrink",
         "block_shrink",  # the classical map of paper v14
         "power_test",  # the closest published receiver
+        "prb_dmrs",  # one jamming power per PRB, measured on the DMRS
         "true_power",  # the true map with its true jamming power
         "genie",  # ... and the true channel
         *recovery.DATA_AIDED,

@@ -4,7 +4,7 @@ from sionna.phy.channel import OFDMChannel
 from sionna.phy.channel.tr38901 import TDL
 
 from jamloc.config import SimConfig
-from jamloc.features import dmrs_ls
+from jamloc.features import dmrs_ls, dmrs_residuals
 from jamloc.jammer import ATTACKS
 from jamloc.link import JammedPUSCHLink, Scenario, seed_everything
 from jamloc.receiver import PUSCHReceiverChain, data_positions
@@ -561,6 +561,36 @@ def test_power_test_receiver_erases_loud_pilots_and_bounds_loud_symbols():
     plain = rx.demapper(got["x_hat"][:, None, None], got["no_eff"][:, None, None])
     plain = plain[:, 0, 0].reshape(len(y), -1, 2)
     assert torch.allclose(llr[~loud], plain[~loud])
+
+
+def test_dmrs_receiver_gives_every_data_symbol_the_power_measured_on_the_pilots():
+    out = link(_scenario(PARTIAL, 9.0, 15.0, n=16))
+    rx = MapAwareReceiver(out.tx)
+    args = (out.y_alloc, out.no, None)
+    got = rx(*args, decode=False, mode="dmrs", pilot_weights="all")
+    # the pilot weights, and so the channel estimate, are those of the receiver without a map
+    weights = {"mode": "cell", "cellwise": "shrink", "pilot_weights": "all"}
+    ours = rx(*args, decode=False, scale=0.0, **weights)  # no jamming power on the data
+    assert torch.allclose(got["h_hat"], ours["h_hat"])
+    # each data symbol of a PRB gets the excess N0 (R - 1) of that PRB's pilots, if positive
+    h_ls, pilot_sc, pilot_power = dmrs_ls(out.y_alloc, out.tx)
+    r = dmrs_residuals(h_ls, pilot_sc, out.no, pilot_power, cfg, 1)[:, 0]
+    sym, sc = data_positions(out.tx)
+    power = (out.no[:, None] * (r - 1).clamp_min(0))[:, sc // 12]
+    h2 = got["h_hat"][:, 0, 0, 0, 0, sym, sc].abs() ** 2
+    assert torch.allclose((got["no_eff"] - ours["no_eff"]) * h2, power, rtol=1e-2, atol=1e-3)
+
+
+def test_dmrs_receiver_misses_a_jammer_that_spares_the_pilots():
+    # it works against a jammer that covers the whole slot and fails against one on the data only
+    def bler(attack, **options):
+        out = link(_scenario(attack, 12.0, 15.0))
+        return _bler(MapAwareReceiver(out.tx)(out.y_alloc, out.no, None, **options))
+
+    dmrs = {"mode": "dmrs", "pilot_weights": "all"}
+    shrink = {"mode": "cell", "cellwise": "shrink", "pilot_weights": "all"}
+    assert bler(PARTIAL, **dmrs) < 0.5
+    assert bler(DATA, **dmrs) > bler(DATA, **shrink) + 0.3
 
 
 def test_power_test_receiver_beats_unprotected_under_strong_jamming():

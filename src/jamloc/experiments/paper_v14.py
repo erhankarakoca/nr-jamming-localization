@@ -45,8 +45,9 @@ ARMS = (*paper_v11.ALL, "lmmse", "nomap_pw")
 # the power and the channel costs (added after v22, decoded on the same slots as the rest)
 KNOWN = ("true_power", "genie")
 ARMS = (*ARMS, *KNOWN)
-# The closest published receiver, added after the review of v22 on the same slots
-ARMS = (*ARMS, "power_test")
+# The closest published receiver, and one that measures the jamming on the DMRS only, both added
+# after reviews of v22 on the same slots
+ARMS = (*ARMS, "power_test", "prb_dmrs")
 QPSK_ARMS = (*ARMS, "block_shrink")
 # case of paper_v11 (same options): receivers
 CASES = {
@@ -92,9 +93,14 @@ PAIRS = (
     ("p_r_e_shrink", "genie"),
     ("nomap_shrink", "power_test"),
     ("p_r_e_shrink", "power_test"),
+    ("prb_dmrs", "standard"),
+    ("prb_dmrs", "power_test"),
+    ("nomap_shrink", "prb_dmrs"),
+    ("p_r_e_shrink", "prb_dmrs"),
 )
-# Table III of the paper: (case, attack, JSR as the CSV writes it, group, row label), and the
-# receivers of its columns (the last two from the runs that add KNOWN to an earlier run)
+# The BLER table of the paper: (case, attack, JSR as the CSV writes it, group, row label), and the
+# receivers of its columns. First the baseline and the other two receivers, then the steps of ours.
+# The text gives what the true jamming power alone adds to the oracle map (true_power).
 TABLE_ROWS = (
     ("q9", "pilot", "9.0", "QPSK", "Block, pilot"),
     ("q9", "data", "9.0", "QPSK", "Block, data"),
@@ -113,8 +119,8 @@ TABLE_ROWS = (
     ("m64_9", "partial", "9.0", "64-QAM", "Block, both"),
     ("m64_9hop", "partial", "9.0", "64-QAM", "Hopping, both"),
 )
-TABLE_COLUMNS = ("standard", "power_test", *ATTRIBUTION[1:], "evm_shrink", "p_r_e_shrink")
-TABLE_COLUMNS += ("true_shrink", *KNOWN)
+TABLE_COLUMNS = ("standard", "power_test", "prb_dmrs", *ATTRIBUTION[1:], "evm_shrink")
+TABLE_COLUMNS += ("p_r_e_shrink", "true_shrink", "genie")
 # Groups whose name is too wide for the first column: its lines, one per row
 GROUP_LINES = {"QPSK, 2 DMRS": ("QPSK,", "2 DMRS")}
 

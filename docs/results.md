@@ -2991,3 +2991,73 @@ and raises the noise estimate, and every receiver fails.
 **Quoted gains.** The text now quotes differences of the pooled BLERs, as the table prints them. It
 used to quote paired differences, which rest on fewer slots and differ from the table by up to 2.4
 points. The paired intervals still decide whether a gain is quoted.
+
+## 39. A receiver that measures the jamming on the DMRS
+
+The introduction of the paper says that one interference value per PRB, measured on the DMRS as an
+O-RAN radio unit can report it, misses a jammer that attacks only the data. No column of Table I
+showed this.
+
+**Receiver.** `prb_dmrs` is mode `"dmrs"` of `MapAwareReceiver` with the pilot weights of
+`nomap_shrink`. The jamming power of a PRB is N0 (R - 1) from the residual of its pilots, set to zero
+if negative and averaged over the DMRS symbols, and every data symbol of the PRB gets it. It differs
+from shrinkage without a map only in where the power on the data comes from.
+
+**Runs.** `results/v25` holds this receiver on the slots of Table I. The oracle map was decoded again
+as a control and reproduced its counts in every run. Like `results/v14`, the runs used the CPU of the
+Mac. The columns of Li et al. and +H come from `results/v24`, another computer on the same slots.
+
+BLER (%) at +9 dB JSR, three seeds pooled. "Pilot weights" is `nomap_pw`, which assigns no jamming
+power to the data.
+
+| Case | Attack | Baseline | Li et al. | DMRS only | Pilot weights | No map, shrinkage | U-Net map |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| QPSK | Block, pilot | 44.9 | 29.8 | 10.1 | 3.36 | 3.54 | 2.72 |
+| QPSK | Block, data | 88.5 | 66.4 | 87.2 | 87.0 | 8.76 | 8.07 |
+| QPSK | Block, both | 92.2 | 67.2 | 16.0 | 75.5 | 12.4 | 11.0 |
+| QPSK | Hopping, data | 57.3 | 16.9 | 56.5 | 54.7 | 2.12 | 1.51 |
+| QPSK | Hopping, both | 79.2 | 47.5 | 80.2 | 69.5 | 8.00 | 5.53 |
+| QPSK | Pulsed, both | 65.1 | 29.4 | 31.1 | 43.8 | 3.30 | 3.25 |
+| QPSK | Every pilot | 90.1 | 93.5 | 96.9 | 48.6 | 52.1 | 49.3 |
+| QPSK, 2 DMRS | Block, pilot | 36.2 | 16.4 | 7.34 | 1.35 | 1.51 | 1.29 |
+| QPSK, 2 DMRS | 1st DMRS | 15.6 | 0.42 | 2.88 | 0.13 | 0.14 | 0.12 |
+| QPSK, 2 DMRS | Block, both | 91.4 | 56.9 | 10.4 | 76.6 | 7.85 | 6.97 |
+| QPSK, 2 DMRS | Hopping, both | 79.9 | 24.0 | 80.2 | 60.3 | 2.26 | 1.81 |
+| QPSK, 2 DMRS | Every pilot | 92.2 | 82.3 | 96.1 | 27.5 | 30.3 | 27.9 |
+| 16-QAM | Block, both | 99.5 | 99.2 | 53.5 | 96.9 | 39.5 | 26.1 |
+| 16-QAM | Hopping, both | 99.0 | 91.4 | 98.2 | 97.9 | 34.1 | 19.2 |
+| 64-QAM | Block, both | 100 | 100 | 65.4 | 98.4 | 50.5 | 22.9 |
+| 64-QAM | Hopping, both | 99.2 | 93.8 | 99.2 | 99.0 | 48.8 | 15.6 |
+
+Shrinkage without a map and the U-Net map beat it in every row, and the 95% interval of the paired
+difference excludes zero each time.
+
+- **It works when the pilots show the jammer.** Under a block jammer on pilots and data it is much
+  better than the baseline and the receiver of Li et al., and with QPSK it comes within 4 points of
+  shrinkage.
+- **It misses what the pilots do not show.** When only the data are jammed, it does no better than
+  the pilot weights alone. Under a hopping jammer the pilots of a PRB say nothing about its later
+  symbols, and it loses about as many blocks as the baseline.
+- **It also discounts clean data.** When only pilots are jammed, the data of their PRBs is clean but
+  gets the power measured on them, so it does worse than the pilot weights alone. When every pilot is
+  jammed, it is worse than the baseline.
+
+**Table I of paper v23.** The new column stands next to that of Li et al. The column with the true
+jamming power alone (+P) made room for it, and the text states its small gain, at most 2.3 points
+unless every pilot is jammed. The gain of +H is now quoted against the oracle map, up to 14.7 points
+under hopping, and 48.4 and 27.5 points with one and two DMRS symbols when every pilot is jammed.
+
+**What shrinkage adds to the cell estimate.** With QPSK, `nomap_cell` is within 0.8 points of
+`nomap_shrink` in every row of the table (9.42 against 8.76% under a block jammer on data, 2.02
+against 2.12% under a hopping one). The drop from 87 to 9% therefore comes from estimating the power
+of every cell, and the paper now says so. Shrinkage pays off under a block jammer with 16-QAM and
+64-QAM, where it lowers the BLER from 52.2 to 39.5% and from 72.7 to 50.5% on pilots and data.
+
+**The residual around a jammed block.** Jamming of power S raises the mean of the residual to
+1 + g S / N0. The paper used to say g = 1, which holds when the whole allocation is jammed. For a
+block of 4 PRBs, g is 0.954 to 0.994 on the jammed PRBs and up to 0.065 on the adjacent ones over all
+positions, because the projection mixes neighbouring PRBs (`theory.weights(12, b, jnr).sum()` is this
+mean). For a jammer that sends the DMRS sequence, the covariance of the TDL-C channel on the block
+takes the place of white jamming, which gives 0.005 to 0.10 on the block and 0.09 to 0.12 on the
+adjacent PRBs, and zero when every pilot is jammed. The residual therefore misses most of such a
+jammer but not all of it, and the paper now says so.
