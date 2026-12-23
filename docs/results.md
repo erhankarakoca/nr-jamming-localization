@@ -3004,8 +3004,8 @@ if negative and averaged over the DMRS symbols, and every data symbol of the PRB
 from shrinkage without a map only in where the power on the data comes from.
 
 **Runs.** `results/v25` holds this receiver on the slots of Table I. The oracle map was decoded again
-as a control and reproduced its counts in every run. The runs used the CPU of a Mac, another computer
-than the other columns of Table I.
+as a control and reproduced its counts in every run. Like `results/v14`, the runs used the CPU of the
+Mac. The columns of Li et al. and +H come from `results/v24`, another computer on the same slots.
 
 BLER (%) at +9 dB JSR, three seeds pooled. "Pilot weights" is `nomap_pw`, which assigns no jamming
 power to the data.
