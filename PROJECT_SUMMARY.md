@@ -2,7 +2,7 @@
 
 **Project summary.** Erhan Karakoca, Department of Electrical and Electronics Engineering, Boğaziçi
 University. State of the repository on 18 December 2026 (`main` at commit `56ce593`), updated on
-22 December 2026 to the current text of the paper draft `conference-v22.tex` on Overleaf, whose PDF
+23 December 2026 to the current text of the paper draft `conference-v23.tex` on Overleaf, whose PDF
 is in [`docs/paper.pdf`](docs/paper.pdf).
 
 This summary is written for readers with a graduate background in wireless communications. It
@@ -18,7 +18,8 @@ given with it.
 | Detection study (Pd, F1, calibration, unseen jammers) | Complete, three training seeds |
 | Link-level study (BLER at +9 dB and JSR sweeps, QPSK to 64-QAM) | Complete, three seeds, paired statistics |
 | Reference receivers with true power and true channel | Complete (8 December 2026) |
-| Paper draft | Version 22, six pages, IEEE conference format, venue not yet chosen |
+| Comparison with other receivers (Li et al., DMRS only) | Complete (23 December 2026) |
+| Paper draft | Version 23, six pages, IEEE conference format, venue not yet chosen |
 | Project page with an interactive demonstrator | Online at <https://erhankarakoca.github.io/nr-jamming-localization/> |
 | Test suite | 374 tests (`uv run pytest`) |
 
@@ -205,12 +206,14 @@ mean under noise alone,
 $$
 \mathbf{r} = \tilde{\mathbf{h}} - \mathbf{U}\mathbf{U}^\mathrm{H}\tilde{\mathbf{h}}, \qquad
 R_b = \frac{1}{\sigma^2 d_b} \sum_{p \in \mathcal{P}_b} |r_p|^2, \qquad
-\mathbb{E}[R_b] = 1 + \frac{S}{N_0},
+\mathbb{E}[R_b] \approx 1 + \frac{S}{N_0},
 $$
 
 with $\sigma^2 = N_0/E_\mathrm{p}$ and $d_b = \sum_{p \in \mathcal{P}_b}[\mathbf{I} -
-\mathbf{U}\mathbf{U}^\mathrm{H}]_{p,p}$. The receiver turns it into the noise variance of each pilot
-of the PRB, without a threshold,
+\mathbf{U}\mathbf{U}^\mathrm{H}]_{p,p}$. The mean is exact when the whole allocation is jammed. Around
+a jammed block of 4 PRBs the projection mixes neighbors, so the factor of $S/N_0$ is 0.95 to 0.99 on
+the jammed PRBs and up to 0.07 on the adjacent ones (§39). The receiver turns the residual into the
+noise variance of each pilot of the PRB, without a threshold,
 
 $$
 q_p = \sigma^2 \max(R_b, 1) = \frac{N_0 + N_0\,[R_b - 1]_+}{E_\mathrm{p}},
@@ -307,6 +310,12 @@ classical *block test* (exact or benign-calibrated p-values of PRB statistics on
 the averaged EVM), the *oracle map* $Y_{b,l}$, and a PRB-resolution oracle map. The detection study
 also compares a per-cell MLP, a power threshold, an empty-comb test and the residual CFAR test
 (`jamloc.baselines`).
+
+**Other receivers.** The receiver of Li et al. (MILCOM 2012) tests the power of every resource element
+against a threshold, erases the loud pilots and computes the LLRs of the loud data for an unknown
+interference variance. It runs without its decoder feedback. The DMRS-only receiver gives all data of
+a PRB the jamming power measured on its DMRS, as an O-RAN radio unit can report it. Both use the
+interpolator of this project, and the second also its pilot weights.
 
 **Unrealizable references.** Receiver +P also knows the jamming power of every resource element,
 and receiver +H also knows the channel. They bound what better power and channel estimates could
@@ -423,21 +432,22 @@ The proposal listed an FFT size of 512. The link is simulated per resource eleme
   to 9.1 dB). The margin shrinks to 3.5 dB at 8 dB SNR and turns negative (−6.1 dB) at 5 dB, where
   the link has little margin of its own (§17.6).
 
-**Link level, BLER (%) at +9 dB JSR (paper Table I, `results/v24`).** QPSK at 8 dB SNR, one
-DMRS symbol unless stated, three seeds pooled.
+**Link level, BLER (%) at +9 dB JSR (paper Table I, `results/v24` and `results/v25`).** QPSK at 8 dB
+SNR, one DMRS symbol unless stated, three seeds pooled. The column with the true power is not in the
+paper's table (§36).
 
-| Jammer, target | Baseline | Li et al. (2012) | No map, shrinkage | U-Net map | Oracle map | + true power | + true channel |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Block, pilot | 44.9 | 29.8 | 3.54 | 2.72 | 2.72 | 2.15 | 0.06 |
-| Block, data | 88.5 | 66.4 | 8.76 | 8.07 | 8.07 | 7.45 | 4.72 |
-| Block, pilot + data | 92.2 | 67.2 | 12.4 | 11.0 | 10.6 | 9.80 | 5.92 |
-| Hopping, data | 57.3 | 16.9 | 2.12 | 1.51 | 1.45 | 1.39 | 0.78 |
-| Hopping, pilot + data | 79.2 | 47.5 | 8.00 | 5.53 | 5.23 | 4.41 | 0.52 |
-| Pulsed, pilot + data (unseen) | 65.1 | 29.4 | 3.30 | 3.25 | 2.70 | 2.40 | 0.57 |
-| Every pilot | 90.1 | 93.5 | 52.1 | 49.3 | 48.6 | 43.6 | 0.17 |
-| Two DMRS, first DMRS only | 15.6 | 0.42 | 0.14 | 0.12 | 0.12 | 0.12 | 0.04 |
-| 16-QAM, hopping, pilot + data | 99.0 | 91.4 | 34.1 | 19.2 | 17.3 | 16.1 | 2.68 |
-| 64-QAM, hopping, pilot + data | 99.2 | 93.8 | 48.8 | 15.6 | 14.3 | 13.1 | 1.69 |
+| Jammer, target | Baseline | Li et al. (2012) | DMRS only | No map, shrinkage | U-Net map | Oracle map | + true power | + true channel |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Block, pilot | 44.9 | 29.8 | 10.1 | 3.54 | 2.72 | 2.72 | 2.15 | 0.06 |
+| Block, data | 88.5 | 66.4 | 87.2 | 8.76 | 8.07 | 8.07 | 7.45 | 4.72 |
+| Block, pilot + data | 92.2 | 67.2 | 16.0 | 12.4 | 11.0 | 10.6 | 9.80 | 5.92 |
+| Hopping, data | 57.3 | 16.9 | 56.5 | 2.12 | 1.51 | 1.45 | 1.39 | 0.78 |
+| Hopping, pilot + data | 79.2 | 47.5 | 80.2 | 8.00 | 5.53 | 5.23 | 4.41 | 0.52 |
+| Pulsed, pilot + data (unseen) | 65.1 | 29.4 | 31.1 | 3.30 | 3.25 | 2.70 | 2.40 | 0.57 |
+| Every pilot | 90.1 | 93.5 | 96.9 | 52.1 | 49.3 | 48.6 | 43.6 | 0.17 |
+| Two DMRS, first DMRS only | 15.6 | 0.42 | 2.88 | 0.14 | 0.12 | 0.12 | 0.12 | 0.04 |
+| 16-QAM, hopping, pilot + data | 99.0 | 91.4 | 98.2 | 34.1 | 19.2 | 17.3 | 16.1 | 2.68 |
+| 64-QAM, hopping, pilot + data | 99.2 | 93.8 | 99.2 | 48.8 | 15.6 | 14.3 | 13.1 | 1.69 |
 
 What the table and the JSR sweeps establish:
 
@@ -446,7 +456,9 @@ What the table and the JSR sweeps establish:
   hopping, one estimate per PRB fails on 60% of the blocks. When hopping also hits the pilots, even
   an oracle map that flags whole PRBs leaves the PRB average at 71% (`results/v14/numbers.md`), so
   pooling cells that receive different powers is the harm. Without any map, shrinkage stays within
-  2.8 percentage points of the oracle map under QPSK hopping.
+  2.8 percentage points of the oracle map under QPSK hopping. With QPSK the unpooled cell estimate is
+  within 0.8 points of shrinkage. Pooling pays off under a block jammer on pilots and data, by 13
+  points with 16-QAM and 22 points with 64-QAM (§39).
 - **H2 holds unless every pilot is jammed.** Against a jammed block of pilots, the LMMSE
   interpolator alone lowers the BLER from 45% to 21% (it passes on about 26% of the jamming energy
   against 49% for the baseline estimator, §33), and the pilot weights bring it to 3.4%. With two
@@ -460,7 +472,8 @@ What the table and the JSR sweeps establish:
   a map.
 - **Power is estimated almost as well as it could be.** Knowing the true jamming power gains at
   most 0.8 points with QPSK and 2.3 with QAM (except when every pilot is jammed). Knowing the
-  channel gains up to 13 points under QAM hopping and 21 to 43 points when every pilot is jammed.
+  channel as well lowers the BLER of the oracle map by up to 15 points under hopping and by 27 to 48
+  points when every pilot is jammed.
   The channel estimate under jammed pilots costs more than the power estimate. With only a block of
   data jammed, the lost data dominate (4.7% with the true channel against 8.1%).
 - **It beats the closest published receiver** (Li et al., a power test on every resource element) in
@@ -477,8 +490,8 @@ What the table and the JSR sweeps establish:
   which LDPC decoding takes 18 ms). The U-Net's features and frozen forward pass take 0.84 ms on
   one M1 Pro core, more than the 0.5 ms slot (§31).
 
-**Deliverables.** Paper draft `conference-v22.tex` (six pages, IEEE conference format) on
-Overleaf. A results log with 36 sections, a claims register that traces every claim to its
+**Deliverables.** Paper draft `conference-v23.tex` (six pages, IEEE conference format) on
+Overleaf. A results log with 39 sections, a claims register that traces every claim to its
 evidence, a reproduction guide, and the project page with an interactive receiver demonstrator.
 
 ### 4.2 Scope of the verified results
