@@ -24,6 +24,20 @@ def test_power_test_receiver():
     assert ("p_r_e_shrink", "power_test") in paper_v14.PAIRS
 
 
+def test_dmrs_receiver():
+    # one jamming power per PRB, measured on its DMRS, with the pilot weights of nomap_shrink: it
+    # differs from the proposed receiver only in where the power on the data comes from
+    assert RECEIVERS["prb_dmrs"] == (None, "dmrs")
+    assert OPTIONS["prb_dmrs"] == {"pilot_weights": OPTIONS["nomap_shrink"]["pilot_weights"]}
+    for case, (_, receivers) in paper_v14.CASES.items():
+        assert case in paper_v14.LIMITS or "prb_dmrs" in receivers
+    # the table lists it next to the published receiver, before the steps of our own
+    columns = paper_v14.TABLE_COLUMNS
+    assert columns[:3] == ("standard", "power_test", "prb_dmrs")
+    pairs = {("nomap_shrink", "prb_dmrs"), ("p_r_e_shrink", "prb_dmrs")}
+    assert pairs <= set(paper_v14.PAIRS)
+
+
 def test_receivers_that_know_the_jamming_power_and_the_channel():
     # The oracle map, then also its jamming power, then also the channel: one estimate fewer at
     # each step, on the same receiver
@@ -34,8 +48,10 @@ def test_receivers_that_know_the_jamming_power_and_the_channel():
         assert case in paper_v14.LIMITS or known <= set(receivers)
     steps = {("true_power", "true_shrink"), ("genie", "true_power"), ("p_r_e_shrink", "genie")}
     assert steps <= set(paper_v14.PAIRS)
-    # the table ends with the same steps: the oracle map, its true power, the true channel
-    assert paper_v14.TABLE_COLUMNS[-3:] == ("true_shrink", "true_power", "genie")
+    # the table ends with the oracle map and the receiver that knows all of it; the text gives the
+    # small step in between, from the true jamming power alone
+    assert paper_v14.TABLE_COLUMNS[-2:] == ("true_shrink", "genie")
+    assert "true_power" not in paper_v14.TABLE_COLUMNS
 
 
 def test_known_receivers_leave_the_slots_unchanged():

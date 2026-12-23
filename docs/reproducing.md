@@ -556,7 +556,19 @@ CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v14 run result
     --cases $CASES --receivers true_shrink power_test --parallel 18
 CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v14 run results/v24 \
     --cases q9_spoof q9_noise --parallel 6
-uv run python -m jamloc.experiments.paper_v14 table results/v24                  # Table I
+```
+
+**A receiver that measures the jamming on the DMRS.** `prb_dmrs` gives all data of a PRB the jamming
+power of its DMRS (section 39 of `results.md`). It decodes the slots of Table I like the receiver
+above, and the oracle map is decoded again as a control.
+
+```bash
+cp -r results/v24 results/v25
+CASES="q9 q9_hop q9_pulse q9_whole m16_9 m16_9hop m64_9 m64_9hop d2_9 d2_9_first d2_9_both d2_9_hop d2_9_whole"
+CUDA_VISIBLE_DEVICES="" uv run python -m jamloc.experiments.paper_v14 run results/v25 \
+    --cases $CASES --receivers true_shrink prb_dmrs --parallel 6
+uv run python -m jamloc.experiments.paper_v14 pool results/v25                   # paired intervals
+uv run python -m jamloc.experiments.paper_v14 table results/v25                  # Table I
 ```
 
 **Attack types.** Every figure and Table I name an attack by its pattern (block, hopping, pulsed) and

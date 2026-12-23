@@ -182,6 +182,9 @@ RECEIVERS = {
     # The closest published receiver (Li et al., MILCOM 2012): a power test of every resource
     # element, pilot erasure and LLRs for an unknown interference variance
     "power_test": (None, "power"),
+    # One jamming power per PRB, measured on its DMRS, as an O-RAN radio unit can report it. Every
+    # data symbol of the PRB gets it, and the pilots are weighted as in nomap_shrink
+    "prb_dmrs": (None, "dmrs"),
     # References that know what the receivers estimate (KNOWN)
     "true_power": ("true", "soft"),
     "genie": ("true", "soft"),
@@ -245,6 +248,7 @@ OPTIONS = {
     # Every pilot weighted by its residual as in nomap_shrink, but no jamming power on the data
     "nomap_pw": {"cellwise": "shrink", "pilot_weights": "all", "scale": 0.0},
     "block_shrink": {"cellwise": "shrink"},
+    "prb_dmrs": {"pilot_weights": "all"},
 }
 DETECTORS = (
     "power_threshold",
@@ -835,7 +839,7 @@ def simulate(
         whole += RESOLUTION
         whole += tuple(DATA_AIDED)
         whole += ("gen_soft", "gen_shrink", "pr_shrink", "resnet_shrink", "block_shrink")
-        whole += ("power_test",)
+        whole += ("power_test", "prb_dmrs")
         whole += tuple(KNOWN)
         cases.append(("pilot", True, whole))  # per PRB = exact here
     elif jammer == "first_dmrs":  # its data attack is the nominal one
